@@ -1,0 +1,5 @@
+# Development (with auto-reload)
+uvicorn suqcd.asgi:application --host 0.0.0.0 --port 8000 --reload
+
+# Production (no reload, optimized for speed)
+uvicorn suqcd.asgi:application --host 0.0.0.0 --port 8000
