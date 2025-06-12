@@ -1,0 +1,195 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Shipments - SUQCD{% endblock %}
+
+{% block navbar_toggler %}
+  <button class="btn btn-outline-primary me-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasShipments" aria-controls="offcanvasShipments">
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-list" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5"/></svg>
+  </button>
+{% endblock %}
+
+{% block content %}
+  <div class="offcanvas offcanvas-start" tabindex="-1" id="offcanvasShipments" aria-labelledby="offcanvasShipmentsLabel">
+    <div class="offcanvas-header border-bottom">
+      <h5 class="offcanvas-title" id="offcanvasShipmentsLabel">Local Draft Shipments</h5>
+      <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+      <ul id="shipmentOffcanvasList" class="list-group list-group-flush"></ul>
+      <div class="p-3 border-top">
+        <button id="btnNewShipmentOffcanvas" class="btn btn-primary w-100">New Shipment</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="mainContent">
+    <div id="overviewContainer">
+        <ul class="nav nav-tabs mb-3" id="shipmentTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="drafts-tab" data-bs-toggle="tab" data-bs-target="#drafts-content" type="button" role="tab">Draft Shipments</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="recorded-tab" data-bs-toggle="tab" data-bs-target="#recorded-content" type="button" role="tab">Recorded Shipments</button>
+            </li>
+        </ul>
+
+        <div class="tab-content" id="shipmentTabsContent">
+            <div class="tab-pane fade show active" id="drafts-content" role="tabpanel">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h1>Ongoing Drafts</h1>
+                    <button id="btnNewShipmentOverview" class="btn btn-lg btn-success">New Draft</button>
+                </div>
+                <div id="shipmentCardListContainer"></div>
+                <div id="noShipmentsMessage" class="hidden">
+                    <p class="lead">No drafts found. Start a new one!</p>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="recorded-content" role="tabpanel">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h1>Submitted Shipments</h1>
+                </div>
+                <div id="recordedShipmentCardListContainer"></div>
+                <div id="noRecordedShipmentsMessage" class="hidden">
+                    <p class="lead">No recorded shipments found in the database.</p>
+                </div>
+                <nav id="recordedPagination" class="mt-4 hidden" aria-label="Recorded shipments navigation">
+                    <ul class="pagination justify-content-center">
+                        <li class="page-item" id="prevPageItem"><a class="page-link" href="#">Previous</a></li>
+                        <li class="page-item" id="nextPageItem"><a class="page-link" href="#">Next</a></li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+
+    <div id="editorContainer" class="hidden">
+      <div class="shipment-header">
+        <h2 id="shipmentEditorTitle">Shipment Details</h2>
+        <div id="shipmentForm" class="shipment-metadata">
+          <div class="row g-2">
+            <div class="col-5">
+              <label for="inpTruck" class="form-label">Truck Number</label>
+              <input id="inpTruck" class="form-control uppercase" />
+            </div>
+            <div class="col-4">
+              <label for="inpPalletQty" class="form-label">Pallet Qty</label>
+              <input id="inpPalletQty" type="number" class="form-control" />
+            </div>
+            <div class="col-3">
+              <label for="selShipmentGrade" class="form-label">Grade</label>
+              <select id="selShipmentGrade" class="form-select no-arrow"></select>
+            </div>
+            <div class="col-12">
+              <label for="inpDest" class="form-label">Destination</label>
+              <input id="inpDest" class="form-control" />
+            </div>
+            <div class="col-6">
+              <label for="selTruckType" class="form-label">Truck Type</label>
+              <select id="selTruckType" class="form-select no-arrow"></select>
+            </div>
+             <div class="col-6">
+                <div class="ai-remarks-group">
+                    <label for="inpRemarks" class="form-label">Remarks</label>
+                    <button id="btnGenerateRemarks" class="btn btn-sm btn-outline-primary btn-ai-remarks">✨ Generate</button>
+                </div>
+                <input type="text" id="inpRemarks" class="form-control" />
+                <div id="remarksApiStatus" class="form-text"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="mt-4">Shipment Pallets</h3>
+      <button id="btnAddPallet" class="btn btn-info mb-3 btn-sm">Add Pallet</button>
+      <div id="palletContainer"></div>
+
+      <div class="editor-footer-actions">
+          <button id="btnReturnToOverview" class="btn btn-outline-secondary">Return to Overview</button>
+          <div class="main-actions">
+              <button id="btnDeleteShipment" class="btn btn-danger">Delete</button>
+              <button id="btnSubmitShipment" class="btn btn-primary">Submit Shipment</button>
+          </div>
+      </div>
+    </div>
+  </div>
+
+  <template id="shipmentCardTpl">
+    <div class="card shipment-card">
+      <div class="card-header d-flex justify-content-between align-items-center" data-bs-toggle="collapse">
+        <div>
+          <strong class="truck-number"></strong>
+          <small class="shipment-date text-muted ms-2"></small>
+        </div>
+        <div class="card-actions">
+            <button class="btn btn-sm btn-outline-primary btn-modify">Modify</button>
+            <button class="btn btn-sm btn-outline-danger btn-delete-draft">Delete Draft</button>
+        </div>
+      </div>
+      <div class="collapse">
+        <div class="card-body">
+          <p class="mb-1"><strong>Destination:</strong> <span class="dest"></span></p>
+          <p class="mb-1"><strong>Type:</strong> <span class="type"></span>, <strong>Grade:</strong> <span class="grade-symbol"></span></p>
+          <p class="mb-0"><strong>Remarks:</strong> <span class="remarks"></span></p>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <template id="palletTpl">
+    <div class="card pallet-item-card">
+      <div class="card-row card-row-top">
+        <div>
+          <label class="form-label">Flavour</label>
+          <select class="form-select sel-flavour no-arrow"></select>
+        </div>
+        <div>
+          <label class="form-label">Pallet Grade</label>
+          <input type="text" class="form-control pallet-grade-display" readonly placeholder="—" />
+        </div>
+      </div>
+      <div class="mid-group">
+        <div class="row g-2">
+          <div class="col-6">
+            <label class="form-label">BB Date</label>
+            <input type="date" class="form-control readonly-bb" readonly />
+          </div>
+          <div class="col-6">
+            <label class="form-label">Batch No</label>
+            <input type="text" class="form-control inp-batch uppercase" maxlength="10" />
+          </div>
+        </div>
+        <div class="row g-2 mt-2">
+          <div class="col-5">
+            <label class="form-label">Prod Date</label>
+            <input type="date" class="form-control inp-date" />
+          </div>
+          <div class="col-2">
+            <label class="form-label">Line</label>
+            <select class="form-select sel-line no-arrow"></select>
+          </div>
+          <div class="col-5">
+            <label class="form-label">Prod Time</label>
+            <input type="time" class="form-control inp-time" />
+          </div>
+        </div>
+      </div>
+      <p class="mt-2 mb-1"><small><strong>Date Code Info:</strong> <span class="datacode-info"></span></small></p>
+      <div class="card-actions">
+        <div class="left-actions">
+          <span class="badge bg-secondary pallet-number"></span>
+          <button class="btn btn-danger btn-sm btn-delete-pallet">Delete</button>
+        </div>
+        <div class="right-actions">
+          <button class="btn btn-secondary btn-sm btn-duplicate-pallet">Duplicate</button>
+        </div>
+      </div>
+    </div>
+  </template>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/utils.js' %}"></script>
+  <script src="{% static 'js/shipments.js' %}"></script>
+{% endblock %}

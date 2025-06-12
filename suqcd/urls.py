@@ -1,22 +1,16 @@
-"""
-URL configuration for suqcd project.
-
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/5.2/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
-"""
 from django.contrib import admin
-from django.urls import path
+from django.urls import path, include
 
 urlpatterns = [
+    # Admin Dashboard
     path('admin/', admin.site.urls),
+    
+    # Fronend URLs
+    path('', include('frontend.urls', namespace='frontend')),
+    path('auth/', include('authentication.urls', namespace='auth')),
+
+    # Backend APIs
+    #path('api/auth/', include('auth.api_urls', namespace='auth-api')),
+    path('api/lab/', include('laboratory.urls', namespace='lab-api')),
+    path('api/trace/', include('traceability.urls', namespace='trace-api')),
 ]

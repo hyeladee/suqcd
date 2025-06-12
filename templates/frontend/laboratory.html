@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Laboratory - SUQCD{% endblock %}
+
+{% block content %}
+<div id="mainContent">
+    <ul class="nav nav-tabs mb-3" id="labTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="entry-tab" data-bs-toggle="tab" data-bs-target="#entry-content" type="button" role="tab">New Log Entry</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="recorded-logs-tab" data-bs-toggle="tab" data-bs-target="#recorded-logs-content" type="button" role="tab">Recorded Logs</button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="labTabsContent">
+        <div class="tab-pane fade show active" id="entry-content" role="tabpanel">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Hourly Lab Analysis</h2>
+                </div>
+                <div class="card-body">
+                    <form id="labLogForm">
+                        <h4 class="mb-3">Product Information</h4>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="selFlavour" class="form-label">Flavour</label>
+                                <select id="selFlavour" class="form-select"></select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="inpProdDate" class="form-label">Production Date</label>
+                                <input type="date" id="inpProdDate" class="form-control">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="inpBatch" class="form-label">Batch No</label>
+                                <input type="text" id="inpBatch" class="form-control uppercase" maxlength="10">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="selLine" class="form-label">Line</label>
+                                <select id="selLine" class="form-select"></select>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="inpTime" class="form-label">Production Time</label>
+                                <input type="time" id="inpTime" class="form-control">
+                            </div>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <h4 class="mb-3">Test Results</h4>
+                        <div class="row g-3">
+                            <div class="col-sm-4">
+                                <label for="inpCo2" class="form-label">CO₂</label>
+                                <input type="number" id="inpCo2" class="form-control">
+                            </div>
+                            <div class="col-sm-4">
+                                <label for="inpTa" class="form-label">Titratable Acid</label>
+                                <input type="number" id="inpTa" class="form-control">
+                            </div>
+                            <div class="col-sm-4 hidden" id="brixGroup">
+                                <label for="inpBrix" class="form-label">Brix</label>
+                                <input type="number" id="inpBrix" class="form-control">
+                            </div>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <div id="gradeCheckResult" class="alert alert-secondary" role="alert">
+                            Fill out the form to check the grade.
+                        </div>
+
+                        <button id="btnSubmitLabLog" class="w-100 btn btn-primary btn-lg" type="button" disabled>Submit Lab Log</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tab-pane fade" id="recorded-logs-content" role="tabpanel">
+            <h2 class="mb-3">Recorded Lab Logs</h2>
+            <div id="recordedLogsContainer"></div>
+            <div id="noRecordedLogsMessage" class="hidden">
+                <p class="lead">No lab logs found in the database.</p>
+            </div>
+            <nav id="logsPagination" class="mt-4 hidden" aria-label="Recorded logs navigation">
+                <ul class="pagination justify-content-center">
+                    <li class="page-item" id="logsPrevPageItem"><a class="page-link" href="#">Previous</a></li>
+                    <li class="page-item" id="logsNextPageItem"><a class="page-link" href="#">Next</a></li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/lab.js' %}"></script>
+{% endblock %}
