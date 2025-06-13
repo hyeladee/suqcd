@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}You Are Not Authorized- SUQCD{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-5">
+    <div class="col-md-8 text-center">
+        <h1 class="display-1 fw-bold">403</h1>
+        <h2 class="mb-3">You're not Authorized</h2>
+        <p class="lead">
+            It seems you do not have the permission to view this page.
+            Kindly contact the Team Lead if you believe this is a mistake.
+        </p>
+        <a href="{% url 'frontend:landing-page' %}" class="btn btn-primary btn-lg mt-4">
+            <i class="bi bi-house-door-fill me-2"></i> Go Back Home
+        </a>
+    </div>
+</div>
+{% endblock %}

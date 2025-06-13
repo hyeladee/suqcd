@@ -292,7 +292,12 @@
         const btnDelPallet = node.querySelector('.btn-delete-pallet');
         const btnDupPallet = node.querySelector('.btn-duplicate-pallet');
 
-        populateSelect(selFlavour, masterData.flavours, 'id', 'flavour');
+        //populateSelect(selFlavour, masterData.flavours, 'id', 'flavour');
+        // where you call populateSelect(selFlavour, masterData.flavours, 'id', 'flavour');
+        // change the textField parameter from 'flavour' to 'display_name':
+        populateSelect(selFlavour, masterData.flavours, 'id', 'display_name');
+        // This call in addPalletToDOM is now correct and will work with the updated function
+        //populateSelect(selFlavour, masterData.flavours, 'id', 'display_name');
         populateSelect(selLine, masterData.lines, 'id', 'line');
 
         // Populate with existing data from draft or API response
@@ -638,12 +643,27 @@
             } else { el.value = 'N/A'; }
         } catch (error) { el.value = 'Error'; el.placeholder = 'Error'; }
     }
-    
+    /***
     function populateSelect(el, items, valueField = 'id', textField = 'name') {
         el.innerHTML = '<option value="" disabled selected>-- Select --</option>';
         items.forEach(i => {
             const opt = document.createElement('option'); opt.value = i[valueField];
             opt.textContent = i[textField] || i.name || i.type || i.flavour || i.grade || i.line;
+            el.appendChild(opt);
+        });
+    }
+    ***/
+    function populateSelect(el, items, valueField = 'id', textField = 'name') {
+        el.innerHTML = '<option value="" disabled selected>-- Select --</option>';
+        if (!items) return; // Add a guard for safety
+    
+        items.forEach(i => {
+            const opt = document.createElement('option');
+            opt.value = i[valueField];
+            
+            // This is the corrected line. It now ONLY uses the textField you specify.
+            opt.textContent = i[textField]; 
+            
             el.appendChild(opt);
         });
     }

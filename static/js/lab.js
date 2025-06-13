@@ -64,7 +64,7 @@
             });
         };
 
-        populate(selFlavour, masterData.flavours, 'id', 'flavour');
+        populate(selFlavour, masterData.flavours, 'id', 'display_name');
         populate(selLine, masterData.lines, 'id', 'line');
     }
 

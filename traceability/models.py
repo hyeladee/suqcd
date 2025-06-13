@@ -11,22 +11,31 @@ class Container(models.Model):
   container = models.CharField(max_length=3, unique=True)
   name = models.CharField(max_length=100, blank=True)
   def __str__(self):
-    return f"{self.container} - {self.name}"
+    return f"{self.container}"
 
 class Size(models.Model):
   size = models.PositiveSmallIntegerField()
   unit = models.CharField(max_length=10, blank=True)
   def __str__(self):
-    return f"{self.size} - {self.unit}"
+    return f"{self.size}{self.unit}"
 
 class Flavour(models.Model):
-  flavour = models.CharField(max_length=20, unique=True)
-  full_name = models.CharField(max_length=200)
-  container = models.ForeignKey(Container, on_delete=models.PROTECT)
-  size = models.ForeignKey(Size, on_delete=models.PROTECT)
-  sugar = models.BooleanField()
-  def __str__(self):
-    return self.flavour
+    flavour = models.CharField(max_length=20)
+    full_name = models.CharField(max_length=200)
+    container = models.ForeignKey(Container, on_delete=models.PROTECT)
+    size = models.ForeignKey(Size, on_delete=models.PROTECT)
+    sugar = models.BooleanField()
+
+    def __str__(self):
+        return f"{self.flavour} {self.size} {self.container}"
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['flavour', 'container', 'size'],
+                name='unique_flavour_container_size'
+            )
+        ]
 
 class Line(models.Model):
   line = models.CharField(max_length=1, unique=True)

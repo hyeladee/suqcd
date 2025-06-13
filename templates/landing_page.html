@@ -12,11 +12,18 @@
         
         {% if user.is_authenticated %}
             <div class="d-grid gap-2 col-md-6 mx-auto landing-buttons">
-                <a href="{% url 'frontend:shipments' %}" class="btn btn-primary btn-lg px-4">
+              {% if is_manager or is_traceability %}
+                <a href="{% url 'frontend:shipments' %}" class="btn btn-primary btn-lg px-5 my-2">
                     <i class="bi bi-truck me-2"></i>Traceability
                 </a>
-                <a href="{% url 'frontend:laboratory' %}" class="btn btn-outline-secondary btn-lg px-4">
+                {% endif %}
+                {% if is_manager or is_laboratory %}
+                <a href="{% url 'frontend:laboratory' %}" class="btn btn-primary btn-lg px-5 my-2">
                     <i class="bi bi-beaker me-2"></i>Lab Analysis
+                </a>
+                {% endif %}
+                <a href="{% url 'frontend:search-grade' %}" class="btn btn-primary btn-lg px-5 my-2">
+                    <i class="bi bi-truck me-2"></i>Check Grade
                 </a>
             </div>
         {% else %}

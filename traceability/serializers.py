@@ -44,9 +44,20 @@ class TruckTypeSerializer(serializers.ModelSerializer):
     fields = ['id', 'type']
 
 class FlavourSerializer(serializers.ModelSerializer):
+    display_name = serializers.SerializerMethodField()
+    class Meta:
+        model = Flavour
+        fields = ['id', 'flavour', 'full_name', 'container', 'size', 'sugar', 'display_name']
+    def get_display_name(self, obj):
+        # this calls your model’s __str__()
+        return str(obj)
+
+"""
+class FlavourSerializer(serializers.ModelSerializer):
   class Meta:
     model = Flavour
     fields = ['id', 'flavour', 'full_name', 'container', 'size', 'sugar']
+"""
 
 class LineSerializer(serializers.ModelSerializer):
   class Meta:

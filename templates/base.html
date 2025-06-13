@@ -13,11 +13,14 @@
   <nav class="navbar fixed-top navbar-expand-lg navbar-light bg-light border-bottom">
     <div class="container-fluid">
       {% block navbar_toggler %}{% endblock %}
-      
-      <a class="navbar-brand mb-0 h1" href="{% url 'frontend:landing-page' %}">SUQCD</a>
+      <a class="navbar-brand mb-0 h1 fw-bold" href="{% url 'frontend:landing-page' %}">SUQCD</a>
       
       <div class="ms-auto d-flex align-items-center">
-        {% if user.is_authenticated %}
+      {% if request.user.is_authenticated %}
+          <p class="mb-0 ms-3">Logged in as: {{request.user.username | capfirst }}</p>
+      {% endif %}
+        
+        {% if dont_load_this %}
           <ul class="navbar-nav flex-row">
             <li class="nav-item">
               <a class="nav-link {% if request.resolver_match.view_name == 'frontend:shipments' %}active{% endif %}" href="{% url 'frontend:shipments' %}">Shipments</a>
@@ -26,9 +29,11 @@
               <a class="nav-link {% if request.resolver_match.view_name == 'frontend:laboratory' %}active{% endif %}" href="{% url 'frontend:laboratory' %}">Laboratory</a>
             </li>
           </ul>
-
-          <a href="{% url 'auth:logout' %}" class="btn btn-outline-danger btn-sm ms-3">Logout</a>
-        {% endif %}
+      {% endif %}
+          
+          {% if request.user.is_authenticated %}
+            <a href="{% url 'auth:logout' %}" class="btn btn-outline-danger btn-sm ms-3">Logout</a>
+          {% endif %}
       </div>
     </div>
   </nav>
