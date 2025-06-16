@@ -4,9 +4,86 @@
 {% block title %}Check Grade - SUQCD{% endblock %}
 
 {% block content %}
-<div>
-  <h1>Grade Check Page</h1>
-  <p>Yet to be implemented.This page is supposed to take in a flavour ans datecode and provide a quick grading for product (Metropolis or Outstation)</p>
-</div>
+<div id="mainContent">
+    <ul class="nav nav-tabs mb-3" id="gradeTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="check-grade-tab" data-bs-toggle="tab" data-bs-target="#check-grade-content" type="button" role="tab">Check Production Grade</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="check-expiry-tab" data-bs-toggle="tab" data-bs-target="#check-expiry-content" type="button" role="tab">Check Expiry Date</button>
+        </li>
+    </ul>
 
+    <div class="tab-content" id="gradeTabsContent">
+        <div class="tab-pane fade show active" id="check-grade-content" role="tabpanel">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Find Production Grade</h2>
+                </div>
+                <div class="card-body">
+                    <form id="checkGradeForm">
+                        <div class="row g-3 mb-3">
+                            <div class="col-7">
+                                <label for="selFlavourGrade" class="form-label">Flavour</label>
+                                <select id="selFlavourGrade" class="form-select no-arrow"></select>
+                            </div>
+                            <div class="col-5">
+                                <label for="inpBatchGrade" class="form-label">Batch No</label>
+                                <input type="text" id="inpBatchGrade" class="form-control uppercase" maxlength="10">
+                            </div>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-5">
+                                <label for="inpProdDateGrade" class="form-label">Production Date</label>
+                                <input type="date" id="inpProdDateGrade" class="form-control">
+                            </div>
+                            <div class="col-2">
+                                <label for="selLineGrade" class="form-label">Line</label>
+                                <select id="selLineGrade" class="form-select no-arrow"></select>
+                            </div>
+                            <div class="col-5">
+                                <label for="inpTimeGrade" class="form-label">Production Time</label>
+                                <input type="time" id="inpTimeGrade" class="form-control">
+                            </div>
+                        </div>
+                        <hr class="my-4">
+                        <div id="gradeResult" class="alert alert-secondary" role="alert">
+                            Fill out all fields to find the production grade.
+                        </div>
+                        </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="check-expiry-content" role="tabpanel">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Calculate Best Before Date</h2>
+                </div>
+                <div class="card-body">
+                    <form id="checkExpiryForm">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="selFlavourExpiry" class="form-label">Flavour</label>
+                                <select id="selFlavourExpiry" class="form-select no-arrow"></select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="inpProdDateExpiry" class="form-label">Production Date</label>
+                                <input type="date" id="inpProdDateExpiry" class="form-control">
+                            </div>
+                        </div>
+                        <hr class="my-4">
+                        <div id="expiryResult" class="alert alert-secondary" role="alert">
+                            Select a flavour and production date to calculate the Best Before date.
+                        </div>
+                         </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/search_grade.js' %}"></script>
 {% endblock %}

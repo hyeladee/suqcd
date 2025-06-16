@@ -3,7 +3,7 @@ from django.urls import path, include
 
 urlpatterns = [
     # Admin Dashboard
-    path('admin/', admin.site.urls),
+    path('suqcd-admin/', admin.site.urls),
     
     # Fronend URLs
     path('', include('frontend.urls', namespace='frontend')),

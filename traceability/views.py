@@ -72,17 +72,17 @@ class CheckExpiryAPIView(APIView):
             # Subtract 1 day
             bb_date = calculated_date + relativedelta(days=-1)
 
-        # Rule 2: If flavour container is RGB and flavour.flavour is not "MD 35cl RGB"
+        # Rule 2: If flavour container is RGB and flavour.flavour is not "MD"
         # expiry is last day of the next 9th month (if prod is 03 06 2025 expiry is 31 03 2026)
-        elif flavour.container.container == 'RGB' and flavour.flavour != 'MD 35cl RGB':
+        elif flavour.container.container == 'RGB' and flavour.flavour != 'MD':
             # Add 9 months to the production date
             calculated_date = prod_date + relativedelta(months=+9)
             # Set to the last day of that month
             last_day_of_month = monthrange(calculated_date.year, calculated_date.month)[1]
             bb_date = date(calculated_date.year, calculated_date.month, last_day_of_month)
 
-        # Rule 3: Flavour is "MD 35cl RGB" expiry is like 2 above but 12 months
-        elif flavour.flavour == 'MD 35cl RGB': # Implicitly this implies RGB container from previous conditions
+        # Rule 3: Flavour is "MD" expiry is like 2 above but 12 months
+        elif flavour.flavour == 'MD': # Implicitly this implies RGB container from previous conditions
             # Add 12 months to the production date
             calculated_date = prod_date + relativedelta(months=+12)
             # Set to the last day of that month

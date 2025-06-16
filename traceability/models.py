@@ -6,6 +6,8 @@ class TruckType(models.Model):
   type = models.CharField(max_length=100, unique=True)
   def __str__(self):
     return self.type
+  class Meta:
+    ordering = ['type']
 
 class Container(models.Model):
   container = models.CharField(max_length=3, unique=True)
@@ -18,6 +20,8 @@ class Size(models.Model):
   unit = models.CharField(max_length=10, blank=True)
   def __str__(self):
     return f"{self.size}{self.unit}"
+  class Meta:
+    ordering = ['size']
 
 class Flavour(models.Model):
     flavour = models.CharField(max_length=20)
@@ -36,18 +40,24 @@ class Flavour(models.Model):
                 name='unique_flavour_container_size'
             )
         ]
+        ordering = ['flavour', 'size', 'container']
 
 class Line(models.Model):
   line = models.CharField(max_length=1, unique=True)
   name = models.CharField(max_length=100, blank=True)
   def __str__(self):
     return self.line
+  
+  class Meta:
+    ordering = ['line']
 
 class Grade(models.Model):
   grade = models.CharField(max_length=1, unique=True)
   name = models.CharField(max_length=100, blank=True)
   def __str__(self):
     return self.grade
+  class Meta:
+    ordering = ['id']
 
 class Shipment(models.Model):
   created_at = models.DateTimeField(auto_now_add=True)
@@ -60,6 +70,8 @@ class Shipment(models.Model):
   grade = models.ForeignKey(Grade, on_delete=models.PROTECT)
   def __str__(self):
     return f"{self.truck_number} - {self.created_at.date()}"
+  class Meta:
+    ordering = ['created_at', 'truck_number']
 
 
 # --- DEFINITIVE MODELS FOR PALLET AND DATECODE ---
@@ -89,4 +101,4 @@ class Pallet(models.Model):
     datecode = models.OneToOneField(DateCode, on_delete=models.PROTECT)
 
     def __str__(self):
-        return f"Pallet {self.id} for Shipment {self.shipment.id}"
+        return f"{self.flavour} pallet in {self.shipment} shipment"
