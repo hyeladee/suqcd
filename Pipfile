@@ -12,6 +12,7 @@ dj-database-url = "*"
 whitenoise = {extras = ["brotli"], version = "*"}
 djangorestframework = "*"
 python-dateutil = "*"
+psycopg = "*"
 
 [dev-packages]
 

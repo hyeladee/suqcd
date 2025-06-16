@@ -1,9 +1,13 @@
 from rest_framework import serializers
 from traceability.models import Flavour, Line, Grade
 from traceability.models import DateCode as TraceDateCode
-from traceability.serializers import FlavourSerializer, GradeSerializer, DateCodeSerializer
+from traceability.serializers import (
+    FlavourSerializer,
+    GradeSerializer,
+    DateCodeSerializer,
+)
 from .models import LabLog
-from .utils import compute_grade_from_values # 👈 Import the new utility
+from .utils import compute_grade_from_values  # 👈 Import the new utility
 
 
 #
@@ -16,8 +20,7 @@ class DateCodeNestedSerializer(serializers.Serializer):
     batch = serializers.CharField(max_length=10)
     prod_date = serializers.DateField()
     line = serializers.PrimaryKeyRelatedField(
-        queryset=Line.objects.all(),
-        help_text="ID of an existing Line"
+        queryset=Line.objects.all(), help_text="ID of an existing Line"
     )
     prod_time = serializers.TimeField()
 
@@ -31,28 +34,32 @@ class DateCodeNestedSerializer(serializers.Serializer):
 #
 class ComputeGradeSerializer(serializers.Serializer):
     flavour = serializers.PrimaryKeyRelatedField(
-        queryset=Flavour.objects.all(),
-        help_text="PK of the Flavour being tested"
+        queryset=Flavour.objects.all(), help_text="PK of the Flavour being tested"
     )
-    co2 = serializers.IntegerField(min_value=0, help_text="Measured CO₂ (non-negative).")
-    t_acid = serializers.IntegerField(min_value=0, help_text="Measured Titratable Acid (non-negative).")
+    co2 = serializers.IntegerField(
+        min_value=0, help_text="Measured CO₂ (non-negative)."
+    )
+    t_acid = serializers.IntegerField(
+        min_value=0, help_text="Measured Titratable Acid (non-negative)."
+    )
     brix = serializers.IntegerField(
         min_value=0,
         required=False,
         allow_null=True,
-        help_text="Measured Brix (non-negative). Required if flavour.sugar=True"
+        help_text="Measured Brix (non-negative). Required if flavour.sugar=True",
     )
 
     def validate(self, data):
-        
-        #If flavour.sugar == True, brix must be provided (non-null).
-        
+        # If flavour.sugar == True, brix must be provided (non-null).
+
         flavour = data["flavour"]
         brix_val = data.get("brix")
         if flavour.sugar and brix_val is None:
-            raise serializers.ValidationError({
-                "brix": "Brix value is required for this flavour (flavour.sugar=True)."
-            })
+            raise serializers.ValidationError(
+                {
+                    "brix": "Brix value is required for this flavour (flavour.sugar=True)."
+                }
+            )
         return data
 
     def to_representation(self, instance):
@@ -63,11 +70,11 @@ class ComputeGradeSerializer(serializers.Serializer):
         return super().to_representation(instance)
 
 
-
 #######
 
 
 # ... (DateCodeNestedSerializer and ComputeGradeSerializer are unchanged) ...
+
 
 #
 # ──────────────────────────────────────────────────────────────────────────────
@@ -76,17 +83,18 @@ class ComputeGradeSerializer(serializers.Serializer):
 #
 class LabLogCreateSerializer(serializers.Serializer):
     flavour = serializers.PrimaryKeyRelatedField(
-        queryset=Flavour.objects.all(),
-        help_text="PK of the Flavour being tested"
+        queryset=Flavour.objects.all(), help_text="PK of the Flavour being tested"
     )
     datecode = DateCodeNestedSerializer()
     co2 = serializers.IntegerField(min_value=0, help_text="Measured CO₂.")
-    t_acid = serializers.IntegerField(min_value=0, help_text="Measured Titratable Acid.")
+    t_acid = serializers.IntegerField(
+        min_value=0, help_text="Measured Titratable Acid."
+    )
     brix = serializers.IntegerField(
-        min_value=0, 
-        required=False, 
-        allow_null=True, 
-        help_text="Measured Brix. Required if flavour.sugar=True"
+        min_value=0,
+        required=False,
+        allow_null=True,
+        help_text="Measured Brix. Required if flavour.sugar=True",
     )
     # --- REMOVED ---
     # The 'grade' field is no longer needed; the server will compute it.
@@ -105,7 +113,7 @@ class LabLogCreateSerializer(serializers.Serializer):
                 flavour=validated_data["flavour"],
                 co2_val=validated_data["co2"],
                 ta_val=validated_data["t_acid"],
-                brix_val=validated_data.get("brix")
+                brix_val=validated_data.get("brix"),
             )
             grade_obj = grade_result["grade_obj"]
         except (ValueError, Grade.DoesNotExist) as e:
@@ -113,7 +121,7 @@ class LabLogCreateSerializer(serializers.Serializer):
             raise serializers.ValidationError(str(e))
 
         datecode_data = validated_data["datecode"]
-        
+
         # 1) Persist DateCode (pallet left NULL)
         datecode_obj = TraceDateCode.objects.create(
             bb_date=datecode_data["bb_date"],
@@ -121,7 +129,7 @@ class LabLogCreateSerializer(serializers.Serializer):
             prod_date=datecode_data["prod_date"],
             line=datecode_data["line"],
             prod_time=datecode_data["prod_time"],
-            #pallet=None
+            # pallet=None
         )
 
         # 2) Persist LabLog, using the grade we just computed
@@ -131,15 +139,15 @@ class LabLogCreateSerializer(serializers.Serializer):
             datecode=datecode_obj,
             co2=validated_data["co2"],
             t_acid=validated_data["t_acid"],
-            brix=validated_data.get("brix", 0), # Use 0 if brix is not applicable
-            grade=grade_obj, # Use the computed grade
-            user=user
+            brix=validated_data.get("brix", 0),  # Use 0 if brix is not applicable
+            grade=grade_obj,  # Use the computed grade
+            user=user,
         )
         return lablog
 
     # ... (to_representation method is unchanged, but you could enhance it
     #      with a nested GradeSerializer in the future if needed) ...
-    
+
     def to_representation(self, instance):
         """
         After saving, return a payload like:
@@ -187,6 +195,7 @@ class LabLogSerializer(serializers.ModelSerializer):
     This is the "Read" serializer for the LabLogViewSet.
     It provides a full, nested representation of a LabLog instance.
     """
+
     # Use nested serializers for rich, contextual output
     flavour = FlavourSerializer(read_only=True)
     grade = GradeSerializer(read_only=True)
@@ -197,15 +206,13 @@ class LabLogSerializer(serializers.ModelSerializer):
     class Meta:
         model = LabLog
         fields = [
-            'id',
-            'flavour',
-            'datecode',
-            'co2',
-            't_acid',
-            'brix',
-            'grade',
-            'user',
-            'created_at',
+            "id",
+            "flavour",
+            "datecode",
+            "co2",
+            "t_acid",
+            "brix",
+            "grade",
+            "user",
+            "created_at",
         ]
-
-

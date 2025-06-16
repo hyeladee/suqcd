@@ -6,15 +6,17 @@ from django.contrib.auth.views import PasswordResetView, PasswordResetConfirmVie
 from django.contrib import messages
 from .forms import CustomPasswordResetForm, CustomSetPasswordForm, SignupForm
 
+
 class SignupView(CreateView):
     form_class = SignupForm
-    template_name = 'registration/signup.html'
-    success_url = reverse_lazy('auth:login')
+    template_name = "registration/signup.html"
+    success_url = reverse_lazy("auth:login")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['title'] = 'Sign Up - SUQCD'
+        context["title"] = "Sign Up - SUQCD"
         return context
+
 
 # ---- Add this new function ----
 def logout_view(request):
@@ -24,27 +26,27 @@ def logout_view(request):
     (e.g., from the admin logout page).
     """
     logout(request)
-    return render(request, 'registration/logout.html')
+    return render(request, "registration/logout.html")
 
 
 class CustomPasswordResetView(PasswordResetView):
     form_class = CustomPasswordResetForm
-    template_name = 'registration/password_reset_form.html'
-    email_template_name = 'registration/password_reset_email.txt'
-    html_email_template_name = 'registration/password_reset_email.html'
-    subject_template_name = 'registration/password_reset_subject.txt'
-    success_url = reverse_lazy('auth:password_reset_done')
-    
+    template_name = "registration/password_reset_form.html"
+    email_template_name = "registration/password_reset_email.txt"
+    html_email_template_name = "registration/password_reset_email.html"
+    subject_template_name = "registration/password_reset_subject.txt"
+    success_url = reverse_lazy("auth:password_reset_done")
+
     def form_valid(self, form):
-        messages.success(self.request, 'Password reset email has been sent.')
+        messages.success(self.request, "Password reset email has been sent.")
         return super().form_valid(form)
 
 
 class CustomPasswordResetConfirmView(PasswordResetConfirmView):
     form_class = CustomSetPasswordForm
-    template_name = 'registration/password_reset_confirm.html'
-    success_url = reverse_lazy('auth:password_reset_complete')
-    
+    template_name = "registration/password_reset_confirm.html"
+    success_url = reverse_lazy("auth:password_reset_complete")
+
     def form_valid(self, form):
-        messages.success(self.request, 'Your password has been reset successfully.')
+        messages.success(self.request, "Your password has been reset successfully.")
         return super().form_valid(form)

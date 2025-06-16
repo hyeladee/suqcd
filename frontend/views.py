@@ -18,19 +18,24 @@ class LandingPageView(TemplateView):
 
 """
 
+
 class LandingPageView(TemplateView):
-    template_name = 'landing_page.html'
-    
+    template_name = "landing_page.html"
+
+
 class ShipmentPageView(GroupRequiredMixin, TemplateView):
-    template_name = 'frontend/shipments.html'
-    group_required = ['Traceability', 'Manager']
+    template_name = "frontend/shipments.html"
+    group_required = ["Traceability", "Manager"]
+
 
 class LaboratoryPageView(GroupRequiredMixin, TemplateView):
-    template_name = 'frontend/laboratory.html'
-    group_required = ['Laboratory', 'Manager']
+    template_name = "frontend/laboratory.html"
+    group_required = ["Laboratory", "Manager"]
+
 
 class SearchGradePageView(LoginRequiredMixin, TemplateView):
-    template_name = 'frontend/search_grade.html'
+    template_name = "frontend/search_grade.html"
+
 
 # Add this new function to your views.py
 def test_500_error_view(request):
@@ -38,8 +43,6 @@ def test_500_error_view(request):
     This view deliberately raises an exception to test the custom 500 error page.
     """
     raise Exception("This is a deliberate test to trigger a 500 error.")
-
-
 
 
 """

@@ -1,6 +1,7 @@
 from traceability.models import Grade
 from .models import CarbonDioxide, TitratableAcid, Brix
 
+
 def compute_grade_from_values(flavour, co2_val, ta_val, brix_val):
     """
     Computes the grade and generates remarks based on lab values.
@@ -8,7 +9,7 @@ def compute_grade_from_values(flavour, co2_val, ta_val, brix_val):
 
     Returns:
         A dictionary like: {"grade_obj": <Grade instance>, "remarks": "ok"}
-    
+
     Raises:
         ValueError: If a required spec is not found for the flavour.
         Grade.DoesNotExist: If the required Grade records ('M' or 'O') are not in the database.
@@ -49,11 +50,10 @@ def compute_grade_from_values(flavour, co2_val, ta_val, brix_val):
     if remarks_list:
         final_remark = ", ".join(remarks_list)
         # Assumes you have a Grade with the code 'O' for "Out of Spec"
-        grade_obj = Grade.objects.get(grade='O') 
+        grade_obj = Grade.objects.get(grade="O")
     else:
         final_remark = "ok"
         # Assumes you have a Grade with the code 'M' for "Metro" (in-spec)
-        grade_obj = Grade.objects.get(grade='M')
+        grade_obj = Grade.objects.get(grade="M")
 
     return {"grade_obj": grade_obj, "remarks": final_remark}
-
