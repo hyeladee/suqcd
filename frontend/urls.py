@@ -8,6 +8,7 @@ urlpatterns = [
     path("trace-shipments", views.ShipmentPageView.as_view(), name="shipments"),
     path("laboratory", views.LaboratoryPageView.as_view(), name="laboratory"),
     path("search-grade", views.SearchGradePageView.as_view(), name="search-grade"),
+    path("search-batch", views.SearchByBatchPageView.as_view(), name="search-batch"),
     # Add this new path for testing the 500 error
     path("test-500/", views.test_500_error_view, name="test-500"),
 ]

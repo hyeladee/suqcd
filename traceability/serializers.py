@@ -230,3 +230,17 @@ class ShipmentSerializer(serializers.ModelSerializer):
 class CheckExpirySerializer(serializers.Serializer):
     flavour = serializers.PrimaryKeyRelatedField(queryset=Flavour.objects.all())
     prod_date = serializers.DateField()
+
+
+# In serializers.py...
+
+# ... (other serializers) ...
+
+class ShipmentSearchSerializer(serializers.Serializer):
+    """
+    Serializer to validate the query parameters for shipment search
+    by month and year.
+    """
+    batch = serializers.CharField(max_length=10, required=True)
+    year = serializers.IntegerField(required=True, help_text="The four-digit year, e.g., 2025")
+    month = serializers.IntegerField(required=True, min_value=1, max_value=12, help_text="The month number (1-12)")

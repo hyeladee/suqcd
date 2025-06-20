@@ -15,6 +15,7 @@ from .serializers import (
     CheckExpirySerializer,
     CheckGradeSerializer,
     ShipmentSerializer,
+    ShipmentSearchSerializer
 )
 from laboratory.models import LabLog
 
@@ -168,3 +169,31 @@ class CheckGradeAPIView(APIView):
                 )
 
         return Response({"grade": grade_pk}, status=status.HTTP_200_OK)
+
+
+class BatchShipmentSearchAPIView(APIView):
+    """
+    An API view to search for shipments containing pallets that match
+    a specific batch number and a given year/month of production.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    # Changed from get() to post()
+    def post(self, request, *args, **kwargs):
+        # Changed from request.query_params to request.data
+        query_params_serializer = ShipmentSearchSerializer(data=request.data)
+        query_params_serializer.is_valid(raise_exception=True)
+        
+        batch = query_params_serializer.validated_data['batch']
+        year = query_params_serializer.validated_data['year']
+        month = query_params_serializer.validated_data['month']
+
+        queryset = Shipment.objects.filter(
+            pallets__datecode__batch__iexact=batch,
+            pallets__datecode__prod_date__year=year,
+            pallets__datecode__prod_date__month=month
+        ).distinct()
+        
+        response_serializer = ShipmentSerializer(queryset, many=True, context={'request': request})
+
+        return Response(response_serializer.data, status=status.HTTP_200_OK)

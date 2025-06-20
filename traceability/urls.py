@@ -10,6 +10,7 @@ from .views import (
     ContainerViewSet,
     CheckGradeAPIView,
     CheckExpiryAPIView,
+    BatchShipmentSearchAPIView,
 )
 
 app_name = "trace-api"
@@ -29,4 +30,5 @@ urlpatterns = [
     # NEW URL pattern for Check Expiry API
     path("check-expiry/", CheckExpiryAPIView.as_view(), name="check-expiry"),
     path("check-grade/", CheckGradeAPIView.as_view(), name="check-grade"),
+    path("check-batch/", BatchShipmentSearchAPIView.as_view(), name="check-grade"),
 ]

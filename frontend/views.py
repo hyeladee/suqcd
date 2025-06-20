@@ -37,6 +37,11 @@ class SearchGradePageView(LoginRequiredMixin, TemplateView):
     template_name = "frontend/search_grade.html"
 
 
+class SearchByBatchPageView(LoginRequiredMixin, TemplateView):
+    template_name = "frontend/search_batch.html"
+    group_required = ["Manager"]
+
+
 # Add this new function to your views.py
 def test_500_error_view(request):
     """

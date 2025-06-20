@@ -22,6 +22,11 @@
                     <i class="bi bi-beaker me-2"></i>Lab Analysis
                 </a>
                 {% endif %}
+                {% if is_manager %}
+                <a href="{% url 'frontend:search-batch' %}" class="btn btn-primary btn-lg px-5 my-2">
+                    <i class="bi bi-beaker me-2"></i>Trace Batch
+                </a>
+                {% endif %}
                 <a href="{% url 'frontend:search-grade' %}" class="btn btn-primary btn-lg px-5 my-2">
                     <i class="bi bi-truck me-2"></i>Check Grade
                 </a>

@@ -292,20 +292,13 @@
         const btnDelPallet = node.querySelector('.btn-delete-pallet');
         const btnDupPallet = node.querySelector('.btn-duplicate-pallet');
 
-        //populateSelect(selFlavour, masterData.flavours, 'id', 'flavour');
-        // where you call populateSelect(selFlavour, masterData.flavours, 'id', 'flavour');
-        // change the textField parameter from 'flavour' to 'display_name':
         populateSelect(selFlavour, masterData.flavours, 'id', 'display_name');
-        // This call in addPalletToDOM is now correct and will work with the updated function
-        //populateSelect(selFlavour, masterData.flavours, 'id', 'display_name');
         populateSelect(selLine, masterData.lines, 'id', 'line');
 
         // Populate with existing data from draft or API response
         selFlavour.value = isEditable ? palletData.flavourId : (palletData.flavour?.id || '');
         inpBatch.value = isEditable ? palletData.batch : (palletData.datecode?.batch || '');
         inpDate.value  = isEditable ? palletData.date : (palletData.datecode?.prod_date || '');
-        // --- CORRECTED PART ---
-        // When viewing a saved record (not editable), the API sends a nested line object. We need its ID.
         selLine.value  = isEditable ? palletData.lineId : (palletData.datecode?.line?.id || '');
         inpTime.value  = isEditable ? palletData.time : (palletData.datecode?.prod_time || '');
         readBBDate.value = isEditable ? palletData.bbDate : (palletData.datecode?.bb_date || '');
@@ -365,7 +358,6 @@
                 const draft = findActiveDraft();
                 if (draft) {
                     const originalPallet = JSON.parse(JSON.stringify(draft.pallets[index]));
-                    // Reset fields that need recalculation
                     originalPallet.bbDate = '';
                     originalPallet.gradeId = null;
                     originalPallet.gradeCode = null;
@@ -375,7 +367,6 @@
                 }
             };
             
-            // Initial fetch for existing data when editor loads
             (async () => {
                 const draft = findActiveDraft();
                 if (!draft) return;
@@ -431,7 +422,6 @@
                     await fetchFromAPI(`${API_ENDPOINTS.shipments}${activeShipment.id}/`, { method: 'DELETE' });
                     showGlobalApiSuccess("Shipment deleted from server.");
                     showOverviewView();
-                    // After deleting, refresh the recorded list
                     fetchAndRenderRecordedShipments();
                 } catch (error) {
                     // Error is shown by fetchFromAPI
@@ -443,72 +433,80 @@
     }
 
     async function handleSubmitShipment() {
-    const draft = findActiveDraft();
-    if (!draft) {
-        showGlobalApiError("No active draft to submit.");
-        return;
-    }
-
-    // --- Validation (No changes here) ---
-    const { metadata, pallets } = draft;
-    if (!metadata.truckNumber) { showGlobalApiError("Truck Number is required."); inpTruck.focus(); return; }
-    const pQty = parseInt(metadata.palletQty, 10);
-    if (isNaN(pQty) || pQty <= 0) { showGlobalApiError("Pallet Quantity must be a positive number."); inpPalletQty.focus(); return; }
-    if (pallets.length !== pQty) { showGlobalApiError(`Pallet count (${pallets.length}) mismatches Pallet Qty (${pQty}).`); return; }
-    for (const [i, p] of pallets.entries()) {
-        if (!p.flavourId || !p.batch || !p.date || !p.lineId || !p.time || !p.bbDate || !p.gradeId) {
-            showGlobalApiError(`Pallet #${i + 1} has incomplete data. Ensure all fields are filled and grade/BB date are calculated.`);
+        const draft = findActiveDraft();
+        if (!draft) {
+            showGlobalApiError("No active draft to submit.");
             return;
         }
-    }
-    
-    // --- Construct Payload (Corrected Section) ---
-    const palletsPayload = pallets.map(p => ({
-        flavour_id: parseInt(p.flavourId, 10),
-        grade_id: parseInt(p.gradeId, 10),
-        // FIX: The datecode is now a single object, NOT an array.
-        // The square brackets [] have been removed.
-        datecode: {
-            bb_date: p.bbDate, 
-            batch: p.batch, 
-            prod_date: p.date, 
-            line_id: parseInt(p.lineId, 10),
-            prod_time: p.time
-        }
-    }));
 
-    const payload = {
-        truck_number: metadata.truckNumber,
-        destination: metadata.destination,
-        type_id: parseInt(metadata.truckTypeId, 10),
-        grade_id: parseInt(metadata.shipmentGradeId, 10),
-        pallet_quantity: pQty,
-        remarks: metadata.remarks,
-        pallets: palletsPayload
-    };
-    
-    console.log('Submitting payload:', JSON.stringify(payload, null, 2));
-    
-    
-    // --- API Call (No changes here) ---
-    setElementDisabled(btnSubmitShipment, true);
-    remarksApiStatus.innerHTML='Submitting... <div class="loading-spinner"></div>';
-    try {
-        const submitted = await fetchFromAPI(API_ENDPOINTS.shipments, { method:'POST', body:JSON.stringify(payload) });
-        drafts = drafts.filter(d => d.tempId !== activeShipment.id);
-        saveDrafts();
-        showGlobalApiSuccess(`Shipment "${submitted.truck_number}" submitted!`);
-        remarksApiStatus.innerHTML='';
-        showOverviewView();
-        const recordedTab = new bootstrap.Tab(document.getElementById('recorded-tab'));
-        recordedTab.show();
-        fetchAndRenderRecordedShipments();
-    } catch(error) {
-        remarksApiStatus.innerHTML=`<span class="text-danger">Submit failed.</span>`;
-    } finally {
-        setElementDisabled(btnSubmitShipment, false);
+        const { metadata, pallets } = draft;
+        if (!metadata.truckNumber) { showGlobalApiError("Truck Number is required."); inpTruck.focus(); return; }
+        
+        const pQty = parseInt(metadata.palletQty, 10);
+        if (isNaN(pQty) || pQty <= 0) { showGlobalApiError("Pallet Quantity must be a positive number."); inpPalletQty.focus(); return; }
+        
+        if (pallets.length !== pQty) { showGlobalApiError(`Pallet count (${pallets.length}) mismatches Pallet Qty (${pQty}).`); return; }
+        
+        for (const [i, p] of pallets.entries()) {
+            if (!p.flavourId || !p.batch || !p.date || !p.lineId || !p.time || !p.bbDate || !p.gradeId) {
+                showGlobalApiError(`Pallet #${i + 1} has incomplete data. Ensure all fields are filled and grade/BB date are calculated.`);
+                return;
+            }
+        }
+
+        // --- NEWLY IMPLEMENTED: Grade Consistency Check ---
+        const shipmentGradeObject = masterData.grades.find(g => g.id == metadata.shipmentGradeId);
+        if (shipmentGradeObject && shipmentGradeObject.grade === 'M') {
+            for (const [i, p] of pallets.entries()) {
+                if (!p.gradeCode || p.gradeCode !== 'M') {
+                    showGlobalApiError(`Shipment grade is Metro, but pallet #${i + 1} is not a Metro grade pallet.`);
+                    return; // Stop the submission
+                }
+            }
+        }
+        
+        // --- Construct Payload ---
+        const palletsPayload = pallets.map(p => ({
+            flavour_id: parseInt(p.flavourId, 10),
+            grade_id: parseInt(p.gradeId, 10),
+            datecode: {
+                bb_date: p.bbDate, 
+                batch: p.batch, 
+                prod_date: p.date, 
+                line_id: parseInt(p.lineId, 10),
+                prod_time: p.time
+            }
+        }));
+
+        const payload = {
+            truck_number: metadata.truckNumber,
+            destination: metadata.destination,
+            type_id: parseInt(metadata.truckTypeId, 10),
+            grade_id: parseInt(metadata.shipmentGradeId, 10),
+            pallet_quantity: pQty,
+            remarks: metadata.remarks,
+            pallets: palletsPayload
+        };
+        
+        // --- API Call ---
+        setElementDisabled(btnSubmitShipment, true);
+        remarksApiStatus.innerHTML='Submitting... <div class="loading-spinner"></div>';
+        try {
+            const submitted = await fetchFromAPI(API_ENDPOINTS.shipments, { method:'POST', body:JSON.stringify(payload) });
+            drafts = drafts.filter(d => d.tempId !== activeShipment.id);
+            saveDrafts();
+            showGlobalApiSuccess(`Shipment "${submitted.truck_number}" submitted!`);
+            remarksApiStatus.innerHTML='';
+            showOverviewView();
+            const recordedTab = new bootstrap.Tab(document.getElementById('recorded-tab'));
+            recordedTab.show();
+            fetchAndRenderRecordedShipments();
+        } catch(error) {
+            remarksApiStatus.innerHTML=`<span class="text-danger">Submit failed.</span>`;
+        } finally {
+            setElementDisabled(btnSubmitShipment, false);
+        }
     }
-}
 
     // --- INITIALIZATION ---
     
@@ -517,19 +515,16 @@
         btnNewShipmentOffcanvas.onclick = handleNewShipment;
         btnReturnToOverview.onclick = showOverviewView;
         btnSubmitShipment.onclick = handleSubmitShipment;
-        // The delete button's onclick is set dynamically in `populateEditor`
 
-        // Add pallet button
         btnAddPallet.onclick = () => {
             const draft = findActiveDraft();
             if (draft) {
                 draft.pallets.push({ flavourId:'', batch:'', date:'', lineId:'', time:'', bbDate:'', gradeId:null, gradeCode:null });
                 saveDrafts();
-                populateEditor(draft, true); // Re-render editor view
+                populateEditor(draft, true); 
             }
         };
 
-        // Live update for draft metadata from editor form
         const onMetadataChange = debounce(() => {
             const draft = findActiveDraft();
             if (draft) {
@@ -541,7 +536,7 @@
                 draft.metadata.remarks = inpRemarks.value;
                 draft.metadata.modifiedDate = new Date().toISOString();
                 saveDrafts();
-                renderOffcanvasList(); // Update offcanvas in real-time
+                renderOffcanvasList(); 
                 if (draft.metadata.truckNumber) {
                     shipmentEditorTitle.textContent = `Edit Draft: ${draft.metadata.truckNumber}`;
                 }
@@ -552,14 +547,11 @@
             el.addEventListener('input', onMetadataChange);
         });
 
-        // Tab listener to load recorded shipments
         document.getElementById('recorded-tab').addEventListener('shown.bs.tab', () => fetchAndRenderRecordedShipments());
         
-        // Pagination listeners
         prevPageItem.addEventListener('click', (e) => { e.preventDefault(); if (!e.currentTarget.classList.contains('disabled')) fetchAndRenderRecordedShipments(e.currentTarget.dataset.url); });
         nextPageItem.addEventListener('click', (e) => { e.preventDefault(); if (!e.currentTarget.classList.contains('disabled')) fetchAndRenderRecordedShipments(e.currentTarget.dataset.url); });
 
-        // AI Remarks generator (assuming it's still needed, keeping logic from old file)
         btnGenerateRemarks.onclick = async () => { /* ...existing logic... */ };
     }
 
@@ -587,13 +579,11 @@
             setElementDisabled(btnNewShipmentOverview, false);
         }
         setupEventListeners();
-        showOverviewView(); // Start on the overview page
+        showOverviewView(); 
     }
     
-    // Using utility functions defined in utils.js
-    // Make sure utils.js is loaded before this script in your HTML.
-    
-    // Datecode and pallet grade helpers (copied from old logic, assuming they are correct)
+    // --- UTILITY AND HELPER FUNCTIONS ---
+
     function generatePalletDateCodeInfo(p) {
         const batch_no = (p.batch || "").toUpperCase();
         const prod_date = p.date || "";
@@ -643,27 +633,15 @@
             } else { el.value = 'N/A'; }
         } catch (error) { el.value = 'Error'; el.placeholder = 'Error'; }
     }
-    /***
+
     function populateSelect(el, items, valueField = 'id', textField = 'name') {
         el.innerHTML = '<option value="" disabled selected>-- Select --</option>';
-        items.forEach(i => {
-            const opt = document.createElement('option'); opt.value = i[valueField];
-            opt.textContent = i[textField] || i.name || i.type || i.flavour || i.grade || i.line;
-            el.appendChild(opt);
-        });
-    }
-    ***/
-    function populateSelect(el, items, valueField = 'id', textField = 'name') {
-        el.innerHTML = '<option value="" disabled selected>-- Select --</option>';
-        if (!items) return; // Add a guard for safety
+        if (!items) return; 
     
         items.forEach(i => {
             const opt = document.createElement('option');
             opt.value = i[valueField];
-            
-            // This is the corrected line. It now ONLY uses the textField you specify.
             opt.textContent = i[textField]; 
-            
             el.appendChild(opt);
         });
     }
@@ -671,6 +649,19 @@
         if (el) { el.disabled = disabled; el.classList.toggle('opacity-50', disabled); }
     }
     
-    // Start the application
+    // Assuming debounce and other global utilities are defined elsewhere, e.g., in a utils.js file
+    function debounce(func, wait) {
+        let timeout;
+        return function executedFunction(...args) {
+            const later = () => {
+                clearTimeout(timeout);
+                func(...args);
+            };
+            clearTimeout(timeout);
+            timeout = setTimeout(later, wait);
+        };
+    };
+
+
     document.addEventListener('DOMContentLoaded', initializeApp);
 })();
