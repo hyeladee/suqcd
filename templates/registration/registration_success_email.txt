@@ -1,0 +1,13 @@
+Welcome to 7up QC Platform!
+
+Dear {{ user.get_full_name|default:user.username }},
+
+Thank you for registering with 7up QC Platform. Your account has been successfully created.
+
+You can now log in to your account using your email address and password at:
+{{ login_url }}
+
+If you have any questions or need assistance, please don't hesitate to contact us.
+
+Best regards,
+The 7up QC Team

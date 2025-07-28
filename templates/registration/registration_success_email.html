@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Welcome to 7up QC Platform</title>
+</head>
+<body>
+    <h2>Welcome to 7up QC Platform!</h2>
+    <p>Dear {{ user.get_full_name|default:user.username }},</p>
+    
+    <p>Thank you for registering with 7up QC Platform. Your account has been successfully created.</p>
+    
+    <p>You can now log in to your account using your email address and password at:</p>
+    <p><a href="{{ login_url }}">{{ login_url }}</a></p>
+    
+    <p>If you have any questions or need assistance, please don't hesitate to contact us.</p>
+    
+    <p>Best regards,<br>The 7up QC Team</p>
+</body>
+</html>
