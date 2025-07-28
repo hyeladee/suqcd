@@ -1,164 +1,82 @@
+/* --- THEME VARIABLES --- */
+/* Defines the color palette for the entire application. */
+:root {
+    --primary-color: #0d6efd;
+    --primary-hover-color: #0b5ed7;
+    --background-color: #f8f9fa;
+    --foreground-color: #ffffff;
+    --text-color: #212529;
+    --muted-text-color: #6c757d;
+    --border-color: #dee2e6;
+    --card-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+    --input-bg: #fff;
+}
+
+[data-bs-theme="dark"] {
+    --primary-color: #4dabf7;
+    --primary-hover-color: #74c0fc;
+    --background-color: #121212;
+    --foreground-color: #1e1e1e;
+    --text-color: #e9ecef;
+    --muted-text-color: #adb5bd;
+    --border-color: #495057;
+    --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    --input-bg: #2b2b2b;
+}
+
+/* --- GLOBAL STYLES --- */
 body {
     padding-top: 70px;
+    background-color: var(--background-color);
+    color: var(--text-color);
+    transition: background-color 0.3s ease, color 0.3s ease;
 }
+
 .main-container {
     padding-top: 20px;
 }
-#globalApiStatus {
-    position: fixed;
-    bottom: 10px;
-    right: 10px;
-    z-index: 1050;
-    min-width: 200px;
-}
 
-@media (max-width: 767.98px) {
-    .offcanvas.offcanvas-start {
-        width: 75% !important;
-    }
-}
-@media (min-width: 768px) {
-    .offcanvas.offcanvas-start {
-        width: 380px !important;
-    }
-}
-.offcanvas-body {
-    padding: 0;
-}
-#shipmentOffcanvasList .list-group-item {
-    cursor: pointer;
-}
-#shipmentOffcanvasList .list-group-item.active {
-    background-color: #0d6efd;
-    color: white;
-}
-
-#overviewContainer .card {
-    margin-bottom: 1rem;
-    border: 1px solid #ddd;
+/* --- REUSABLE COMPONENTS --- */
+.card {
+    background-color: var(--foreground-color);
+    border: 1px solid var(--border-color);
     border-radius: 12px;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
-}
-#overviewContainer .card-header {
-    cursor: pointer;
-    background: #e9ecef;
-}
-#overviewContainer .card-body {
-    padding: 1rem;
-}
-#overviewContainer .card-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 0.5rem;
-}
-#overviewContainer .collapse.show .card-body {
-    border-top: 1px solid #ddd;
-}
-#noShipmentsMessage,
-#noRecordedShipmentsMessage,
-#noRecordedLogsMessage {
-    text-align: center;
-    padding: 2rem;
-    border: 2px dashed #ddd;
-    border-radius: 8px;
-    background-color: #f8f9fa;
-}
-
-.shipment-header {
-    background: #f0f2f5;
-    padding: 1rem;
-    border-radius: 8px;
+    box-shadow: var(--card-shadow);
     margin-bottom: 1rem;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-}
-.shipment-header h2 {
-    font-size: 1.5rem;
-    margin-bottom: 0.5rem;
-}
-.shipment-metadata .form-label {
-    font-weight: 600;
-    color: #495057;
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    margin-bottom: 0.25rem;
+    transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 
-#editorContainer .card.pallet-item-card {
-    background-color: #fff;
-    margin-bottom: 1rem;
-    padding: 1rem;
-    border: 1px solid #ddd;
-    border-radius: 12px;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
-}
-#editorContainer .card-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    margin-bottom: 0.75rem;
-}
-#editorContainer .card-row-top > div {
-    flex-grow: 1;
-}
-#editorContainer .card-row-top > div:first-child {
-    flex-basis: 60%;
-}
-#editorContainer .card-row-top > div:last-child {
-    flex-basis: 35%;
-}
-#editorContainer .mid-group {
-    background: #f8f9fa;
-    border-radius: 8px;
-    padding: 0.75rem;
-    margin-bottom: 0.75rem;
-}
-#editorContainer .mid-group .row > [class*="col-"] {
-    margin-bottom: 0.5rem;
+.card-header {
+    background-color: var(--background-color);
+    border-bottom: 1px solid var(--border-color);
+    transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 
-#editorContainer .card-actions {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.5rem;
-    margin-top: 0.5rem;
-}
-#editorContainer .left-actions {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-#editorContainer .right-actions {
-    display: flex;
-    gap: 0.5rem;
-}
-
-.form-label,
-.form-control,
-.form-select {
-    font-size: 0.9rem;
-}
-.form-control,
-.form-select {
+.form-control, .form-select {
+    background-color: var(--input-bg);
+    color: var(--text-color);
+    border-color: var(--border-color);
     border-radius: 6px;
     padding: 0.375rem 0.75rem;
+    font-size: 0.9rem;
 }
+
+.form-control:focus, .form-select:focus {
+    background-color: var(--input-bg);
+    color: var(--text-color);
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 0.25rem rgba(var(--primary-color), 0.25);
+}
+
 .form-control.uppercase {
     text-transform: uppercase;
 }
 
-.form-select.no-arrow {
-    background-image: none !important;
-    -webkit-appearance: none;
-    -moz-appearance: none;
-    appearance: none;
-    padding-right: 0.75rem;
-}
-
+/* --- UTILITIES --- */
 .hidden {
     display: none !important;
 }
+
 .loading-spinner {
     display: inline-block;
     width: 1rem;
@@ -170,71 +88,49 @@ body {
     vertical-align: text-bottom;
     margin-left: 0.5rem;
 }
+
 @keyframes spinner-border {
-    to {
-        transform: rotate(360deg);
-    }
+    to { transform: rotate(360deg); }
 }
 
-.ai-remarks-group {
-    position: relative;
-    margin-top: 0.5rem;
-}
-.ai-remarks-group .btn-ai-remarks {
-    position: absolute;
-    top: -2px;
-    right: 0;
-    font-size: 0.75rem;
-    padding: 0.1rem 0.4rem;
-}
-#remarksApiStatus {
-    font-size: 0.8rem;
-    margin-top: 0.25rem;
+/* --- SPECIFIC PAGE STYLES --- */
+
+/* Shipments Page */
+#overviewContainer .card-header {
+    cursor: pointer;
 }
 
-.editor-footer-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    margin-top: 1.5rem;
-    padding-top: 1rem;
-    border-top: 1px solid #dee2e6;
-}
-.editor-footer-actions .btn.btn-sm {
-    font-size: 0.75rem;
-    padding: 0.25rem 0.5rem;
-}
-.editor-footer-actions .main-actions {
-    display: flex;
-    gap: 0.5rem;
+#editorContainer .pallet-item-card {
+    background-color: var(--background-color);
+    padding: 1rem;
 }
 
-@media (max-width: 575.98px) {
-    .editor-footer-actions {
-        flex-direction: column;
-        align-items: stretch;
-    }
-    .editor-footer-actions .btn-return-overview {
-        margin-bottom: 0.5rem;
-    }
-    .editor-footer-actions .main-actions {
-        width: 100%;
-        justify-content: space-between;
-    }
-    .editor-footer-actions .main-actions .btn {
-        flex-grow: 1;
-    }
-}
-
-/* Laboratory Specific styles */
+/* Laboratory Page */
 #recorded-logs-content .log-card {
-    background-color: #f8f9fa;
-    border: 1px solid #dee2e6;
+    background-color: var(--background-color);
+    border: 1px solid var(--border-color);
     border-radius: 8px;
     padding: 1rem;
     margin-bottom: 1rem;
 }
-#recorded-logs-content .log-card p {
-    margin-bottom: 0.25rem;
+
+/* --- RESPONSIVENESS --- */
+@media (max-width: 767.98px) {
+    .offcanvas.offcanvas-start {
+        width: 75% !important;
+    }
+    /* Stack form elements on mobile */
+    .form-row-stack-mobile {
+        flex-direction: column;
+    }
+    .form-row-stack-mobile > * {
+        width: 100% !important;
+        margin-bottom: 1rem;
+    }
+}
+
+@media (min-width: 768px) {
+    .offcanvas.offcanvas-start {
+        width: 380px !important;
+    }
 }

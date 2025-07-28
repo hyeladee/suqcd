@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Admin Dashboard - SUQCD{% endblock %}
+
+{% block content %}
+<div id="mainContent" class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h2">Admin Dashboard</h1>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <ul class="nav nav-tabs mb-4" id="adminTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="trace-shipments-tab" data-bs-toggle="tab" data-bs-target="#trace-shipments-content" type="button" role="tab">Trace Shipments</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="trace-logs-tab" data-bs-toggle="tab" data-bs-target="#trace-logs-content" type="button" role="tab">Trace Lab Analysis</button>
+        </li>
+    </ul>
+
+    <!-- Tab Content -->
+    <div class="tab-content" id="adminTabsContent">
+        <!-- Shipments Trace Tab -->
+        <div class="tab-pane fade show active" id="trace-shipments-content" role="tabpanel">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Filter Shipments</h5>
+                </div>
+                <div class="card-body">
+                    <form id="shipmentSearchForm" class="row g-3 align-items-end">
+                        <div class="col-md-4">
+                            <label for="shipmentBatch" class="form-label">Batch Number (Optional)</label>
+                            <input type="text" id="shipmentBatch" class="form-control uppercase">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="shipmentStartDate" class="form-label">Start Date (Optional)</label>
+                            <input type="date" id="shipmentStartDate" class="form-control">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="shipmentEndDate" class="form-label">End Date (Optional)</label>
+                            <input type="date" id="shipmentEndDate" class="form-control">
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-primary w-100">Search</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <div id="shipmentResultsContainer" class="mt-4">
+                <!-- Search results will be injected here -->
+            </div>
+        </div>
+
+        <!-- Lab Analysis Trace Tab -->
+        <div class="tab-pane fade" id="trace-logs-content" role="tabpanel">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Filter Lab Logs</h5>
+                </div>
+                <div class="card-body">
+                    <form id="logSearchForm" class="row g-3 align-items-end">
+                        <div class="col-md-4">
+                            <label for="logBatch" class="form-label">Batch Number (Optional)</label>
+                            <input type="text" id="logBatch" class="form-control uppercase">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="logStartDate" class="form-label">Start Date (Optional)</label>
+                            <input type="date" id="logStartDate" class="form-control">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="logEndDate" class="form-label">End Date (Optional)</label>
+                            <input type="date" id="logEndDate" class="form-control">
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-primary w-100">Search</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <div id="logResultsContainer" class="mt-4">
+                <!-- Search results will be injected here -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Template for a single Shipment Result Card -->
+<template id="shipmentCardTpl">
+    <div class="card shipment-card mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center" style="cursor: pointer;" data-bs-toggle="collapse">
+            <h6 class="mb-0">Truck: <span class="truck-number text-primary"></span></h6>
+            <small class="text-muted created-date"></small>
+        </div>
+        <div class="collapse">
+            <div class="card-body">
+                <p><strong>Destination:</strong> <span class="destination"></span></p>
+                <p><strong>Remarks:</strong> <span class="remarks"></span></p>
+                <hr>
+                <h6>Pallets</h6>
+                <div class="pallets-container"></div>
+            </div>
+        </div>
+    </div>
+</template>
+
+<!-- Template for a single Pallet Item -->
+<template id="palletItemTpl">
+    <div class="pallet-item p-2 mb-2 rounded" style="background-color: var(--background-color);">
+        <div class="row">
+            <div class="col-sm-6"><strong>Flavour:</strong> <span class="flavour-name"></span></div>
+            <div class="col-sm-6"><strong>Batch:</strong> <span class="batch-no"></span></div>
+        </div>
+    </div>
+</template>
+
+<!-- Template for a single Lab Log Card -->
+<template id="logCardTpl">
+    <div class="card log-card mb-3">
+        <div class="card-body">
+            <p><strong>Flavour:</strong> <span class="log-flavour"></span> | <strong>Grade:</strong> <span class="log-grade"></span></p>
+            <p><strong>Batch:</strong> <span class="log-batch"></span> | <strong>Line:</strong> <span class="log-line"></span></p>
+            <p><small class="text-muted">Recorded at: <span class="log-date"></span> by <span class="log-user"></span></small></p>
+        </div>
+    </div>
+</template>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/admin.js' %}"></script>
+{% endblock %}

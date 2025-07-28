@@ -23,6 +23,11 @@ class LandingPageView(TemplateView):
     template_name = "landing_page.html"
 
 
+class AdminDashboardPageView(GroupRequiredMixin, TemplateView):
+    template_name = "frontend/admin_dashboard.html"
+    group_required = ["Manager"]
+
+
 class ShipmentPageView(GroupRequiredMixin, TemplateView):
     template_name = "frontend/shipments.html"
     group_required = ["Traceability", "Manager"]

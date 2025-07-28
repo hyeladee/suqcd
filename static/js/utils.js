@@ -1,4 +1,36 @@
-// Global utility functions shared across all pages
+// --- THEME MANAGEMENT ---
+/**
+ * Applies a theme to the document and saves it to local storage.
+ * @param {string} theme - The theme to apply ('light' or 'dark').
+ */
+function applyTheme(theme) {
+    document.documentElement.setAttribute('data-bs-theme', theme);
+    localStorage.setItem('theme', theme);
+}
+
+/**
+ * Toggles between light and dark themes.
+ */
+function toggleTheme() {
+    const currentTheme = document.documentElement.getAttribute('data-bs-theme');
+    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+    applyTheme(newTheme);
+}
+
+/**
+ * Initializes the theme based on user preference or system settings.
+ */
+function initializeTheme() {
+    const savedTheme = localStorage.getItem('theme');
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (savedTheme) {
+        applyTheme(savedTheme);
+    } else {
+        applyTheme(prefersDark ? 'dark' : 'light');
+    }
+}
+
+// --- API & UTILITIES ---
 
 /**
  * Retrieves a cookie value by name.
@@ -23,9 +55,10 @@ function getCookie(name) {
 // --- Global Toast Notification System ---
 const globalApiStatusEl = document.getElementById('globalApiStatus');
 const globalApiStatusText = document.getElementById('globalApiStatusText');
-const globalApiStatusToast = new bootstrap.Toast(globalApiStatusEl, { delay: 5000 });
+const globalApiStatusToast = globalApiStatusEl ? new bootstrap.Toast(globalApiStatusEl, { delay: 5000 }) : null;
 
 function showGlobalApiError(message) {
+    if (!globalApiStatusToast) return;
     globalApiStatusText.textContent = message;
     globalApiStatusEl.classList.remove('bg-success');
     globalApiStatusEl.classList.add('bg-danger');
@@ -33,6 +66,7 @@ function showGlobalApiError(message) {
 }
 
 function showGlobalApiSuccess(message) {
+    if (!globalApiStatusToast) return;
     globalApiStatusText.textContent = message;
     globalApiStatusEl.classList.remove('bg-danger');
     globalApiStatusEl.classList.add('bg-success');
@@ -57,34 +91,31 @@ async function fetchFromAPI(endpoint, options = {}) {
     options.credentials = 'include';
 
     try {
-      const response = await fetch(endpoint, options);
-      if (!response.ok) {
-        let errorData;
-        try { errorData = await response.json(); } catch (e) { errorData = { message: response.statusText }; }
-        console.error("API Response Error Data:", errorData);
-
-        // Comprehensive error message parsing from DRF
-        let detail = 'Unknown API error';
-        if (typeof errorData === 'string') detail = errorData;
-        else if (errorData.detail) detail = errorData.detail;
-        else if (Array.isArray(errorData) && errorData.length > 0 && typeof errorData[0] === 'string') detail = errorData[0];
-        else if (typeof errorData === 'object' && errorData !== null) {
-            const fieldErrorKey = Object.keys(errorData)[0];
-            if (fieldErrorKey && Array.isArray(errorData[fieldErrorKey])) {
-                detail = `${fieldErrorKey}: ${errorData[fieldErrorKey][0]}`;
-            } else if (fieldErrorKey) {
-                detail = `${fieldErrorKey}: ${errorData[fieldErrorKey]}`;
-            }
-        } else if (errorData.message) detail = errorData.message;
-        throw new Error(`API Error (${response.status}): ${detail}`);
-      }
-      // Handle 204 No Content response
-      if (response.status === 204) return null;
-      return response.json();
+        const response = await fetch(endpoint, options);
+        if (!response.ok) {
+            let errorData;
+            try { errorData = await response.json(); } catch (e) { errorData = { message: response.statusText }; }
+            
+            let detail = 'Unknown API error';
+            if (typeof errorData === 'string') detail = errorData;
+            else if (errorData.detail) detail = errorData.detail;
+            else if (Array.isArray(errorData) && errorData.length > 0 && typeof errorData[0] === 'string') detail = errorData[0];
+            else if (typeof errorData === 'object' && errorData !== null) {
+                const fieldErrorKey = Object.keys(errorData)[0];
+                if (fieldErrorKey && Array.isArray(errorData[fieldErrorKey])) {
+                    detail = `${fieldErrorKey}: ${errorData[fieldErrorKey][0]}`;
+                } else if (fieldErrorKey) {
+                    detail = `${fieldErrorKey}: ${errorData[fieldErrorKey]}`;
+                }
+            } else if (errorData.message) detail = errorData.message;
+            throw new Error(`API Error (${response.status}): ${detail}`);
+        }
+        if (response.status === 204) return null; // Handle 204 No Content
+        return response.json();
     } catch (error) {
-      console.error(`Fetch error from ${endpoint}:`, error);
-      showGlobalApiError(error.message);
-      throw error;
+        console.error(`Fetch error from ${endpoint}:`, error);
+        showGlobalApiError(error.message);
+        throw error;
     }
 }
 
@@ -105,3 +136,24 @@ function debounce(func, wait) {
         timeout = setTimeout(later, wait);
     };
 };
+
+/**
+ * Initializes a TomSelect instance on a given element.
+ * @param {string} selector - The CSS selector for the element.
+ * @param {object} options - Optional TomSelect configuration.
+ * @returns {TomSelect|null}
+ */
+function initializeTomSelect(selector, options = {}) {
+    const el = document.querySelector(selector);
+    if (el) {
+        return new TomSelect(el, {
+            create: false,
+            sortField: { field: "text", direction: "asc" },
+            ...options
+        });
+    }
+    return null;
+}
+
+// --- Initialize Theme on page load ---
+document.addEventListener('DOMContentLoaded', initializeTheme);

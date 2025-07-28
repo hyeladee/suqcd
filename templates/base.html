@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{% block title %}SUQCD{% endblock %}</title>
+  <title>{% block title %}7up QC{% endblock %}</title>
   
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
   
@@ -15,14 +15,27 @@
   </head>
 <body>
 
-  <nav class="navbar fixed-top navbar-expand-lg navbar-light bg-light border-bottom">
+  <nav class="navbar fixed-top navbar-expand-lg navbar-light border-bottom">
     <div class="container-fluid">
       {% block navbar_toggler %}{% endblock %}
-      <a class="navbar-brand mb-0 h1 fw-bold" href="{% url 'frontend:landing-page' %}">SUQCD</a>
+      <a class="navbar-brand mb-0 h1 fw-bold" href="{% url 'frontend:landing-page' %}">7up QC</a>
+
+
       
       <div class="ms-auto d-flex align-items-center">
+      
+        <button class="btn btn-outline-secondary ms-3" id="theme-toggler" onclick="toggleTheme()">
+          <i class="bi bi-sun-fill"></i> <!-- You'll need Bootstrap Icons for this -->
+        </button>
+        
+      {% comment %} {% if request.user.is_staff %} {# or is_manager #}
+        <li class="nav-item">
+          <a class="nav-link" href="{% url 'frontend:admin-dashboard' %}">Admin</a>
+        </li>
+      {% endif %} {% endcomment %}
+
       {% if request.user.is_authenticated %}
-          <p class="mb-0 ms-3">Logged in as: {{request.user.username | capfirst }}</p>
+          <p class="mb-0 ms-3">Hi {{request.user.username | capfirst }}</p>
       {% endif %}
         
         {% if dont_load_this %}
