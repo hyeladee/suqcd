@@ -20,12 +20,14 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "django.contrib.sites",
+    # "django.contrib.sites",
+
     # Local apps
     "authentication.apps.AuthenticationConfig",
     "frontend.apps.FrontendConfig",
     "laboratory.apps.LaboratoryConfig",
     "traceability.apps.TraceabilityConfig",
+    
     # 3rd party apps
     "rest_framework",
 ]
