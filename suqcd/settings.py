@@ -119,6 +119,9 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 10,
 }
 
+CSRF_TRUSTED_ORIGINS = ["https://7up.fly.dev"]
+
+
 if not DEBUG:
     STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
     SECURE_SSL_REDIRECT = True
