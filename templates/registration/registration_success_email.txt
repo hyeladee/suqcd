@@ -1,6 +1,6 @@
 Welcome to 7up QC Platform!
 
-Dear {{ user.get_full_name|default:user.username }},
+Dear {{ user.first_name|default:user.username | capfirst }},
 
 Thank you for registering with 7up QC Platform. Your account has been successfully created.
 

@@ -5,12 +5,17 @@
 </head>
 <body>
     <h2>Welcome to 7up QC Platform!</h2>
-    <p>Dear {{ user.get_full_name|default:user.username }},</p>
+    <p>Dear {{ user.first_name|default:user.username | capfirst }},</p>
     
     <p>Thank you for registering with 7up QC Platform. Your account has been successfully created.</p>
     
     <p>You can now log in to your account using your email address and password at:</p>
-    <p><a href="{{ login_url }}">{{ login_url }}</a></p>
+
+    <div style="text-align: center; margin: 30px 0;">
+        <a href="{{ login_url }}" style="background-color: #007bff; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; display: inline-block;">
+            log in to your account
+        </a>
+    </div>
     
     <p>If you have any questions or need assistance, please don't hesitate to contact us.</p>
     
