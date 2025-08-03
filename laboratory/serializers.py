@@ -6,7 +6,7 @@ from traceability.serializers import (
     GradeSerializer,
     DateCodeSerializer,
 )
-from .models import LabLog
+from .models import LabLog, Batch
 from .utils import compute_grade_from_values  # 👈 Import the new utility
 
 
@@ -82,6 +82,7 @@ class ComputeGradeSerializer(serializers.Serializer):
 # ──────────────────────────────────────────────────────────────────────────────
 #
 class LabLogCreateSerializer(serializers.Serializer):
+    batch = serializers.PrimaryKeyRelatedField(queryset=Batch.objects.all(), help_text="Batch this log belongs to")
     flavour = serializers.PrimaryKeyRelatedField(
         queryset=Flavour.objects.all(), help_text="PK of the Flavour being tested"
     )
@@ -134,7 +135,9 @@ class LabLogCreateSerializer(serializers.Serializer):
 
         # 2) Persist LabLog, using the grade we just computed
         user = self.context["request"].user
+        batch = validated_data.pop("batch")
         lablog = LabLog.objects.create(
+            batch=batch,
             flavour=validated_data["flavour"],
             datecode=datecode_obj,
             co2=validated_data["co2"],
@@ -197,6 +200,7 @@ class LabLogSerializer(serializers.ModelSerializer):
     """
 
     # Use nested serializers for rich, contextual output
+    batch = serializers.PrimaryKeyRelatedField(queryset=Batch.objects.all(), help_text="Batch this log belongs to")
     flavour = FlavourSerializer(read_only=True)
     grade = GradeSerializer(read_only=True)
     datecode = DateCodeSerializer(read_only=True)
@@ -207,6 +211,7 @@ class LabLogSerializer(serializers.ModelSerializer):
         model = LabLog
         fields = [
             "id",
+            "batch",
             "flavour",
             "datecode",
             "co2",
@@ -216,3 +221,17 @@ class LabLogSerializer(serializers.ModelSerializer):
             "user",
             "created_at",
         ]
+
+
+class BatchSerializer(serializers.ModelSerializer):
+    flavour = FlavourSerializer(read_only=True)
+    flavour_id = serializers.PrimaryKeyRelatedField(queryset=Flavour.objects.all(), source="flavour", write_only=True)
+    user = serializers.StringRelatedField(read_only=True)
+
+    class Meta:
+        model = Batch
+        fields = [
+            "id", "user", "flavour", "flavour_id", "batch_number", "start_time", "stop_time",
+            "control_ta", "control_brix", "control_co2", "created_at"
+        ]
+        read_only_fields = ["id", "user", "flavour", "created_at"]

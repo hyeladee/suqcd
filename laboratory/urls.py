@@ -1,11 +1,12 @@
 from django.urls import path, include
 from rest_framework.routers import SimpleRouter
-from .views import ComputeGradeAPIView, LabLogCreateAPIView, LabLogViewSet
+from .views import ComputeGradeAPIView, LabLogCreateAPIView, LabLogViewSet, BatchViewSet
 
 app_name = "lab-api"
 
 router = SimpleRouter()
 router.register(r"logs", LabLogViewSet)
+router.register(r"batches", BatchViewSet)
 
 urlpatterns = [
     # 1) Compute grade (no DB writes)

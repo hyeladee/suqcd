@@ -2,11 +2,12 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework import viewsets, permissions, status
-from .models import LabLog
+from .models import LabLog, Batch
 from .serializers import (
     ComputeGradeSerializer,
     LabLogCreateSerializer,
     LabLogSerializer,
+    BatchSerializer,
 )
 from .utils import compute_grade_from_values
 from traceability.models import Grade
@@ -87,4 +88,14 @@ class LabLogViewSet(viewsets.ReadOnlyModelViewSet):
         "flavour", "datecode", "grade", "user"
     ).order_by("-created_at")
     serializer_class = LabLogSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+
+class BatchViewSet(viewsets.ModelViewSet):
+    """
+    A viewset for viewing and editing batch instances.
+    """
+
+    queryset = Batch.objects.all()
+    serializer_class = BatchSerializer
     permission_classes = [permissions.IsAuthenticated]
