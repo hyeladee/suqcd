@@ -3,96 +3,215 @@
 
 {% block title %}Laboratory - SUQCD{% endblock %}
 
+{% block navbar_toggler %}
+  <button class="btn btn-outline-primary me-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasBatches" aria-controls="offcanvasBatches">
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-list" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5"/></svg>
+  </button>
+{% endblock %}
+
 {% block content %}
-<div id="mainContent">
-    <ul class="nav nav-tabs mb-3" id="labTabs" role="tablist">
-        <li class="nav-item" role="presentation">
-            <button class="nav-link active" id="entry-tab" data-bs-toggle="tab" data-bs-target="#entry-content" type="button" role="tab">New Log Entry</button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link" id="recorded-logs-tab" data-bs-toggle="tab" data-bs-target="#recorded-logs-content" type="button" role="tab">Recorded Logs</button>
-        </li>
-    </ul>
+  <div class="offcanvas offcanvas-start" tabindex="-1" id="offcanvasBatches" aria-labelledby="offcanvasBatchesLabel">
+    <div class="offcanvas-header border-bottom">
+      <h5 class="offcanvas-title" id="offcanvasBatchesLabel">Local Draft Batches</h5>
+      <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+      <ul id="batchOffcanvasList" class="list-group list-group-flush"></ul>
+      <div class="p-3 border-top">
+        <button id="btnNewBatchOffcanvas" class="btn btn-primary w-100">New Batch</button>
+      </div>
+    </div>
+  </div>
 
-    <div class="tab-content" id="labTabsContent">
-        <div class="tab-pane fade show active" id="entry-content" role="tabpanel">
-            <div class="card">
-                <div class="card-header">
-                    <h2>Hourly Lab Analysis</h2>
+  <div id="mainContent">
+    <div id="overviewContainer">
+        <ul class="nav nav-tabs mb-3" id="labTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="drafts-tab" data-bs-toggle="tab" data-bs-target="#drafts-content" type="button" role="tab">Draft Batches</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="recorded-tab" data-bs-toggle="tab" data-bs-target="#recorded-content" type="button" role="tab">Recorded Batches</button>
+            </li>
+        </ul>
+
+        <div class="tab-content" id="labTabsContent">
+            <div class="tab-pane fade show active" id="drafts-content" role="tabpanel">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h1>Ongoing Drafts</h1>
+                    <button id="btnNewBatchOverview" class="btn btn-lg btn-success">New Draft</button>
                 </div>
-                <div class="card-body">
-                    <form id="labLogForm">
-                        <h4 class="mb-3">Product Information</h4>
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label for="selFlavour" class="form-label">Flavour</label>
-                                <select id="selFlavour" class="form-select"></select>
-                            </div>
-                            <div class="col-md-6">
-                                <label for="inpProdDate" class="form-label">Production Date</label>
-                                <input type="date" id="inpProdDate" class="form-control">
-                            </div>
-                            <div class="col-md-4">
-                                <label for="inpBatch" class="form-label">Batch No</label>
-                                <input type="text" id="inpBatch" class="form-control uppercase" maxlength="10">
-                            </div>
-                            <div class="col-md-4">
-                                <label for="selLine" class="form-label">Line</label>
-                                <select id="selLine" class="form-select"></select>
-                            </div>
-                            <div class="col-md-4">
-                                <label for="inpTime" class="form-label">Production Time</label>
-                                <input type="time" id="inpTime" class="form-control">
-                            </div>
-                        </div>
-
-                        <hr class="my-4">
-
-                        <h4 class="mb-3">Test Results</h4>
-                        <div class="row g-3">
-                            <div class="col-sm-4">
-                                <label for="inpCo2" class="form-label">CO₂</label>
-                                <input type="number" id="inpCo2" class="form-control">
-                            </div>
-                            <div class="col-sm-4">
-                                <label for="inpTa" class="form-label">Titratable Acid</label>
-                                <input type="number" id="inpTa" class="form-control">
-                            </div>
-                            <div class="col-sm-4 hidden" id="brixGroup">
-                                <label for="inpBrix" class="form-label">Brix</label>
-                                <input type="number" id="inpBrix" class="form-control">
-                            </div>
-                        </div>
-
-                        <hr class="my-4">
-
-                        <div id="gradeCheckResult" class="alert alert-secondary" role="alert">
-                            Fill out the form to check the grade.
-                        </div>
-
-                        <button id="btnSubmitLabLog" class="w-100 btn btn-primary btn-lg" type="button" disabled>Submit Lab Log</button>
-                    </form>
+                <div id="batchCardListContainer"></div>
+                <div id="noBatchesMessage" class="hidden">
+                    <p class="lead">No drafts found. Start a new one!</p>
                 </div>
             </div>
-        </div>
-        
-        <div class="tab-pane fade" id="recorded-logs-content" role="tabpanel">
-            <h2 class="mb-3">Recorded Lab Logs</h2>
-            <div id="recordedLogsContainer"></div>
-            <div id="noRecordedLogsMessage" class="hidden">
-                <p class="lead">No lab logs found in the database.</p>
+
+            <div class="tab-pane fade" id="recorded-content" role="tabpanel">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h1>Submitted Batches</h1>
+                </div>
+                <div id="recordedBatchCardListContainer"></div>
+                <div id="noRecordedBatchesMessage" class="hidden">
+                    <p class="lead">No recorded batches found in the database.</p>
+                </div>
+                <nav id="recordedPagination" class="mt-4 hidden" aria-label="Recorded batches navigation">
+                    <ul class="pagination justify-content-center">
+                        <li class="page-item" id="prevPageItem"><a class="page-link" href="#">Previous</a></li>
+                        <li class="page-item" id="nextPageItem"><a class="page-link" href="#">Next</a></li>
+                    </ul>
+                </nav>
             </div>
-            <nav id="logsPagination" class="mt-4 hidden" aria-label="Recorded logs navigation">
-                <ul class="pagination justify-content-center">
-                    <li class="page-item" id="logsPrevPageItem"><a class="page-link" href="#">Previous</a></li>
-                    <li class="page-item" id="logsNextPageItem"><a class="page-link" href="#">Next</a></li>
-                </ul>
-            </nav>
         </div>
     </div>
-</div>
+
+    <div id="editorContainer" class="hidden">
+      <div class="batch-header">
+        <h2 id="batchEditorTitle">Batch Details</h2>
+        <div id="batchForm" class="batch-metadata">
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="inpBatchNumber" class="form-label">Batch Number</label>
+              <input type="text" class="form-control" id="inpBatchNumber" placeholder="Enter batch number" required>
+            </div>
+            <div class="col-md-6">
+              <label for="selBatchFlavour" class="form-label">Flavour</label>
+              <select class="form-select" id="selBatchFlavour" required>
+                <option value="" disabled selected>-- Select Flavour --</option>
+              </select>
+            </div>
+          </div>
+          <div class="row mb-3">
+            <div class="col-md-4">
+              <label for="inpStartTime" class="form-label">Start Time</label>
+              <input type="datetime-local" class="form-control" id="inpStartTime" required>
+            </div>
+            <div class="col-md-4">
+              <label for="inpStopTime" class="form-label">Stop Time</label>
+              <input type="datetime-local" class="form-control" id="inpStopTime">
+            </div>
+            <div class="col-md-4">
+              <label for="selBatchLine" class="form-label">Production Line</label>
+              <select class="form-select" id="selBatchLine" required>
+                <option value="" disabled selected>-- Select Line --</option>
+              </select>
+            </div>
+          </div>
+          <div class="row mb-3">
+            <div class="col-md-4">
+              <label for="inpControlTA" class="form-label">Control TA</label>
+              <input type="number" class="form-control" id="inpControlTA" placeholder="TA" step="0.01">
+            </div>
+            <div class="col-md-4 batch-control-brix-group hidden">
+              <label for="inpControlBrix" class="form-label">Control Brix</label>
+              <input type="number" class="form-control" id="inpControlBrix" placeholder="Brix" step="0.01">
+            </div>
+            <div class="col-md-4">
+              <label for="inpControlCO2" class="form-label">Control CO2</label>
+              <input type="number" class="form-control" id="inpControlCO2" placeholder="CO2" step="0.01">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="mt-4">Hourly Analysis (Lab Logs)</h3>
+      <button id="btnAddLabLog" class="btn btn-info mb-3 btn-sm">Add Lab Log</button>
+      <div id="labLogContainer"></div>
+
+      <div class="editor-footer-actions pt-4 px-3 border-top">
+          <button id="btnReturnToOverview" class="btn btn-outline-secondary">Return to Overview</button>
+          <div class="main-actions mt-3">
+              <button id="btnDeleteBatch" class="btn btn-danger">Delete</button>
+              <button id="btnSaveBatch" class="btn btn-success me-2">Save</button>
+              <button id="btnSubmitBatch" class="btn btn-primary">Submit Batch</button>
+          </div>
+      </div>
+
+      <template id="labLogTemplate">
+        <div class="card mb-2 lablog-item-card" style="border-left: 4px solid #0d6efd;">
+          <div class="card-body p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <small class="fw-bold text-primary lablog-number">#1</small>
+              <div class="card-actions">
+                <button type="button" class="btn btn-xs btn-outline-primary btn-duplicate-lablog me-1" style="padding: 2px 6px; font-size: 0.75rem;">Dup</button>
+                <button type="button" class="btn btn-xs btn-outline-danger btn-delete-lablog" style="padding: 2px 6px; font-size: 0.75rem;">Del</button>
+              </div>
+            </div>
+            
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label class="form-label small mb-1">Date</label>
+                <input type="date" class="form-control form-control-sm inp-prod-date" required>
+              </div>
+              <div class="col-6">
+                <label class="form-label small mb-1">Time</label>
+                <input type="time" class="form-control form-control-sm inp-time" required>
+              </div>
+            </div>
+            
+            <div class="row g-2 mb-2">
+              <div class="col-4">
+                <label class="form-label small mb-1">CO2</label>
+                <input type="number" class="form-control form-control-sm inp-co2" placeholder="CO2" step="0.01" required>
+              </div>
+              <div class="col-4">
+                <label class="form-label small mb-1">TA</label>
+                <input type="number" class="form-control form-control-sm inp-ta" placeholder="TA" step="0.01" required>
+              </div>
+              <div class="col-4 brix-group">
+                <label class="form-label small mb-1">Brix</label>
+                <input type="number" class="form-control form-control-sm inp-brix" placeholder="Brix" step="0.01">
+              </div>
+            </div>
+            
+            <div class="row g-2">
+              <div class="col-8">
+                <label class="form-label small mb-1">Grade</label>
+                <input type="text" class="form-control form-control-sm lablog-grade-display" readonly placeholder="Auto-calculated" style="background-color: #f8f9fa;">
+              </div>
+              <div class="col-4">
+                <label class="form-label small mb-1">Datacode</label>
+                <small class="d-block text-muted datacode-info" style="font-size: 0.7rem; line-height: 1.2; margin-top: 4px;">--</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </template>
+    </div>
+  </div>
+
+  <template id="batchCardTpl">
+    <div class="card batch-card">
+      <div class="card-header d-flex justify-content-between align-items-center" data-bs-toggle="collapse">
+        <div>
+          <strong class="batch-title"></strong>
+          <small class="batch-date text-muted ms-2"></small>
+        </div>
+        <div class="card-actions">
+            <button class="btn btn-sm btn-outline-primary btn-modify">Modify</button>
+            <button class="btn btn-sm btn-outline-danger btn-delete-draft">Delete Draft</button>
+            <button class="btn btn-sm btn-outline-danger btn-delete-recorded" style="display: none;">Delete</button>
+        </div>
+      </div>
+      <div class="collapse">
+        <div class="card-body">
+          <p class="mb-1"><strong>Flavour:</strong> <span class="flavour"></span></p>
+          <p class="mb-1"><strong>Start Time:</strong> <span class="start-time"></span>, <strong>Stop Time:</strong> <span class="stop-time"></span></p>
+          <p class="mb-0"><strong>Control Values:</strong> TA: <span class="control-ta"></span>, Brix: <span class="control-brix"></span>, CO₂: <span class="control-co2"></span></p>
+        </div>
+      </div>
+    </div>
+  </template>
 {% endblock %}
 
 {% block scripts %}
+  <script>
+    // Make user data available to JavaScript
+    window.SUQCD_USER_DATA = {
+      id: {{ request.user.id|default:'null' }},
+      username: '{{ request.user.username|default:'' }}',
+      isAuthenticated: {{ request.user.is_authenticated|yesno:'true,false' }}
+    };
+  </script>
+  <script src="{% static 'js/utils.js' %}"></script>
   <script src="{% static 'js/lab.js' %}"></script>
 {% endblock %}

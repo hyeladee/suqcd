@@ -1,5 +1,5 @@
 app = "7up"
-primary_region = "jnb"
+primary_region = "fra"
 
 [build]
   dockerfile = "Dockerfile"

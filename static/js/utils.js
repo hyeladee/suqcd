@@ -87,6 +87,20 @@ async function fetchFromAPI(endpoint, options = {}) {
         defaultHeaders['X-CSRFToken'] = csrftoken;
     }
 
+    // Auto-inject user_id for batch creation requests
+    if (endpoint.includes('/api/lab/batches/') && options.method?.toUpperCase() === 'POST' && options.body) {
+        try {
+            const bodyData = JSON.parse(options.body);
+            if (window.SUQCD_USER_DATA && window.SUQCD_USER_DATA.id && !bodyData.user_id) {
+                bodyData.user_id = window.SUQCD_USER_DATA.id;
+                options.body = JSON.stringify(bodyData);
+                console.log('Auto-injected user_id into batch request:', bodyData);
+            }
+        } catch (e) {
+            console.warn('Could not auto-inject user_id:', e);
+        }
+    }
+
     options.headers = { ...defaultHeaders, ...options.headers };
     options.credentials = 'include';
 

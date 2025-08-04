@@ -99,3 +99,7 @@ class BatchViewSet(viewsets.ModelViewSet):
     queryset = Batch.objects.all()
     serializer_class = BatchSerializer
     permission_classes = [permissions.IsAuthenticated]
+
+    def perform_create(self, serializer):
+        """Automatically assign the current user when creating a batch."""
+        serializer.save(user=self.request.user)
