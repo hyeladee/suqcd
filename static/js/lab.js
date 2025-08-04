@@ -295,7 +295,7 @@
                 throw new Error('No lines data received');
             }
             
-            populateSelect(selBatchFlavour, masterData.flavours, 'id', 'flavour');
+            populateSelect(selBatchFlavour, masterData.flavours, 'id', 'display_name');
             populateSelect(selBatchLine, masterData.lines, 'id', 'line');
             
             console.log('Master data loaded successfully:', {
