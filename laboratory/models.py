@@ -112,8 +112,6 @@ class LabLog(models.Model):
     batch = models.ForeignKey(
         Batch,
         on_delete=models.PROTECT,
-        null=True,
-        blank=True,
         related_name="lablogs",
         help_text="Batch this lab log belongs to."
     )
