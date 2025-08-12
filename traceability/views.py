@@ -20,13 +20,15 @@ from .serializers import (
 from laboratory.models import LabLog
 
 class ShipmentViewSet(viewsets.ModelViewSet):
-    # queryset = Shipment.objects.all()
-    queryset = Shipment.objects.all().order_by("-created_at")
+    # queryset = Shipment.objects.all().order_by("-created_at")
+    queryset = Shipment.objects.all()
     serializer_class = ShipmentSerializer
     permission_classes = [permissions.IsAuthenticated]
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
+        
+
 
 
 class PalletViewSet(viewsets.ModelViewSet):

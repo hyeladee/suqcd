@@ -20,7 +20,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "django.contrib.sites",
+    #"django.contrib.sites",
 
     # Local apps
     "authentication.apps.AuthenticationConfig",
@@ -116,7 +116,7 @@ DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL")
 
 REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
-    "PAGE_SIZE": 10,
+    #"PAGE_SIZE": 10,
 }
 
 CSRF_TRUSTED_ORIGINS = ["https://7up.fly.dev"]

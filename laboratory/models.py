@@ -1,16 +1,9 @@
 from django.db import models
 from django.core.validators import MinValueValidator
 from django.conf import settings
-
-# Import existing models from Traceability
 from traceability.models import Flavour, Line, DateCode, Grade
 
 
-#
-# ──────────────────────────────────────────────────────────────────────────────
-# 1) Abstract base class for any “min/max” test-range model
-# ──────────────────────────────────────────────────────────────────────────────
-#
 class TestsRange(models.Model):
     flavour = models.ForeignKey(
         Flavour,
@@ -35,56 +28,25 @@ class TestsRange(models.Model):
             raise models.ValidationError("Minimum value cannot exceed maximum value.")
 
 
-#
-# ──────────────────────────────────────────────────────────────────────────────
-# 2) Concrete spec-range models
-# ──────────────────────────────────────────────────────────────────────────────
-#
 class CarbonDioxide(TestsRange):
-    """
-    CO₂ spec range (e.g., ppm). One record per Flavour.
-    """
 
     def __str__(self):
-        return f"{self.flavour.flavour} CO₂ range: {self.min_value}–{self.max_value}"
+        return f"{self.flavour} CO₂ range: {self.min_value}–{self.max_value}"
 
 
 class TitratableAcid(TestsRange):
-    """
-    Titratable Acid spec range (e.g., % or g/L). One record per Flavour.
-    """
 
     def __str__(self):
-        return f"{self.flavour.flavour} TA range: {self.min_value}–{self.max_value}"
+        return f"{self.flavour} TA range: {self.min_value}–{self.max_value}"
 
 
 class Brix(TestsRange):
-    """
-    Brix spec range (°Bx). Used only if flavour.sugar == True. One record per Flavour.
-    """
-
+    
     def __str__(self):
-        return f"{self.flavour.flavour} Brix range: {self.min_value}–{self.max_value}"
+        return f"{self.flavour} Brix range: {self.min_value}–{self.max_value}"
 
 
-#
-# ──────────────────────────────────────────────────────────────────────────────
-# 3) LabLog: stores a single lab test instance + computed Grade + user + timestamp
-# ──────────────────────────────────────────────────────────────────────────────
-#
-
-# ──────────────────────────────────────────────────────────────────────────────
-# 4) Batch model: groups LabLogs by batch, with control data and metadata
-# ──────────────────────────────────────────────────────────────────────────────
 class Batch(models.Model):
-    """
-    Represents a batch of lab tests, with control data and metadata.
-    """
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.PROTECT,
-        help_text="User who created this batch."
-    )
     start_time = models.DateTimeField(help_text="Batch start time.")
     stop_time = models.DateTimeField(null=True, blank=True, help_text="Batch stop time (optional).")
     flavour = models.ForeignKey(
@@ -96,27 +58,32 @@ class Batch(models.Model):
     control_ta = models.FloatField(null=True, blank=True, help_text="Control Titratable Acid (optional).")
     control_brix = models.FloatField(null=True, blank=True, help_text="Control Brix (optional).")
     control_co2 = models.FloatField(null=True, blank=True, help_text="Control CO₂ (optional).")
-    created_at = models.DateTimeField(auto_now_add=True, help_text="When this batch was created.")
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="created_batch"
+    )
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="updated_batch"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
-        return f"Batch {self.batch_number} ({self.flavour.flavour}) by {self.user}" 
+        return f"{self.flavour} {self.batch_number} {self.start_time}"
+    
+    class Meta:
+        ordering = ["start_time"]
 
 
-# Update LabLog to reference Batch (many LabLog to one Batch)
-class LabLog(models.Model):
-    """
-    A LabLog ties a Flavour + DateCode to three test-values (co2, t_acid, brix),
-    plus the final Grade that was computed, the user who recorded it, and a timestamp.
-    Now references Batch (many LabLog to one Batch).
-    """
+class HourlyAnalysis(models.Model):
     batch = models.ForeignKey(
         Batch,
         on_delete=models.PROTECT,
-        related_name="lablogs",
-        help_text="Batch this lab log belongs to."
-    )
-    flavour = models.ForeignKey(
-        Flavour, on_delete=models.PROTECT, help_text="Which flavour was tested."
+        related_name="hourly_analysis",
+        help_text="Batch this hourly analysis belongs to."
     )
     datecode = models.OneToOneField(
         DateCode,
@@ -139,16 +106,24 @@ class LabLog(models.Model):
         on_delete=models.PROTECT,
         help_text="Final grade assigned (pk=1 if all within spec, pk=2 otherwise).",
     )
-    user = models.ForeignKey(
+    created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
-        help_text="User who recorded this lab log.",
+        related_name="created_hourly_analysis"
     )
-    created_at = models.DateTimeField(
-        auto_now_add=True, help_text="When this lab log was recorded."
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="updated_hourly_analysis"
     )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
     def __str__(self):
         date_str = f"{self.datecode.prod_date} {self.datecode.prod_time}"
-        return f"LabLog #{self.id} – {self.flavour.flavour} @ {date_str}"
+        return f"{self.flavour} {self.batch_number} @ {date_str}"
+    
+    class Meta:
+        ordering = ["datecode.prod_date", "datecode.prod_time]
 
 

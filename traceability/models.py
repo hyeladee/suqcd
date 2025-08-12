@@ -1,5 +1,6 @@
 from django.db import models
 from django.conf import settings
+from laboratory.models import Batch
 
 # --- These models are unchanged and correct ---
 class TruckType(models.Model):
@@ -18,11 +19,14 @@ class Container(models.Model):
 
     def __str__(self):
         return f"{self.container}"
+    
+    class Meta:
+        ordering = ["container"]
 
 
 class Size(models.Model):
     size = models.PositiveSmallIntegerField()
-    unit = models.CharField(max_length=10, blank=True)
+    unit = models.CharField(max_length=2, blank=True)
 
     def __str__(self):
         return f"{self.size}{self.unit}"
@@ -44,8 +48,8 @@ class Flavour(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["flavour", "container", "size"],
-                name="unique_flavour_container_size",
+                fields=["flavour", "size", "container"],
+                name="unique_flavour_size_container",
             )
         ]
         ordering = ["flavour", "size", "container"]
@@ -74,52 +78,80 @@ class Grade(models.Model):
 
 
 class Shipment(models.Model):
-    created_at = models.DateTimeField(auto_now_add=True)
+    loading_date = models.DateField()
     truck_number = models.CharField(max_length=50)
+    dealer = models.CharField(max_length=200)
     destination = models.CharField(max_length=200)
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
-    type = models.ForeignKey(TruckType, on_delete=models.PROTECT)
+    state = models.CharField(max_length=200)
+    truck_type = models.ForeignKey(TruckType, on_delete=models.PROTECT)
     remarks = models.TextField(blank=True)
     pallet_quantity = models.PositiveSmallIntegerField()
     grade = models.ForeignKey(Grade, on_delete=models.PROTECT)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="created_shipment"
+    )
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="updated_shipment"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
-        return f"{self.truck_number} - {self.created_at.date()}"
+        return f"{self.truck_number} - {self.loadimg_date}- {self.dealer}"
 
     class Meta:
-        ordering = ["created_at", "truck_number"]
-
-
-# --- DEFINITIVE MODELS FOR PALLET AND DATECODE ---
+        ordering = ["loading_date", "truck_number", "dealer"]
 
 
 class DateCode(models.Model):
     """Defines a DateCode, which can exist independently."""
 
     bb_date = models.DateField()
-    batch = models.CharField(max_length=10)
+    batch_number = models.CharField(max_length=10)
+    batch = models.ForeignKey(
+        Batch,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="datecodes"
+    )
     prod_date = models.DateField()
     line = models.ForeignKey(Line, on_delete=models.PROTECT)
     prod_time = models.TimeField()
     # The 'pallet' field is REMOVED from here.
 
     def __str__(self):
-        return f"{self.batch} {self.prod_date} {self.prod_time}"
+        return f"{self.batch_number} {self.prod_date} {self.line} {self.prod_time}"
 
 
 class Pallet(models.Model):
-    """Defines a Pallet, which MUST have one and only one DateCode."""
-
-    created_at = models.DateTimeField(auto_now_add=True)
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     shipment = models.ForeignKey(
         Shipment, related_name="pallets", on_delete=models.CASCADE
     )
+    pallet_number = models.CharField(max_length=5, blank=True, null=True)
     flavour = models.ForeignKey(Flavour, on_delete=models.PROTECT)
     grade = models.ForeignKey(Grade, on_delete=models.PROTECT)
-
-    # The relationship now lives here, as you specified.
     datecode = models.OneToOneField(DateCode, on_delete=models.PROTECT)
+    #user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="created_pallet"
+    )
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="updated_pallet"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
-        return f"{self.flavour} pallet in {self.shipment} shipment"
+        return f"{self.flavour} pallet in {self.shipment}"
+    class Meta:
+        ordering = ["flavour", "created_at"]
+
