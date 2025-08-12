@@ -6,13 +6,13 @@ from traceability.serializers import (
     GradeSerializer,
     DateCodeSerializer,
 )
-from .models import LabLog, Batch
+from .models import HourlyAnalysis, Batch
 from .utils import compute_grade_from_values  # 👈 Import the new utility
 
 
 #
 # ──────────────────────────────────────────────────────────────────────────────
-# 1) Nested serializer for “inline” DateCode data (used only by LabLogCreate)
+# 1) Nested serializer for “inline” DateCode data (used only by HourlyAnalysisCreate)
 # ──────────────────────────────────────────────────────────────────────────────
 #
 class DateCodeNestedSerializer(serializers.Serializer):
@@ -24,7 +24,7 @@ class DateCodeNestedSerializer(serializers.Serializer):
     )
     prod_time = serializers.TimeField()
 
-    # We do NOT include “pallet” here, since LabLogCreate sets pallet=None.
+    # We do NOT include “pallet” here, since HourlyAnalysisCreate sets pallet=None.
 
 
 #
@@ -78,10 +78,10 @@ class ComputeGradeSerializer(serializers.Serializer):
 
 #
 # ──────────────────────────────────────────────────────────────────────────────
-# 3) LabLog-creation serializer (nested DateCode + LabLog save)
+# 3) HourlyAnalysis-creation serializer (nested DateCode + HourlyAnalysis save)
 # ──────────────────────────────────────────────────────────────────────────────
 #
-class LabLogCreateSerializer(serializers.Serializer):
+class HourlyAnalysisCreateSerializer(serializers.Serializer):
     batch = serializers.PrimaryKeyRelatedField(queryset=Batch.objects.all(), help_text="Batch this log belongs to")
     flavour = serializers.PrimaryKeyRelatedField(
         queryset=Flavour.objects.all(), help_text="PK of the Flavour being tested"
@@ -105,8 +105,8 @@ class LabLogCreateSerializer(serializers.Serializer):
         """
         1) Compute the grade automatically using our utility function.
         2) Create a new DateCode record (pallet=None).
-        3) Create a new LabLog linking to that DateCode + the computed grade + current user.
-        4) Return the LabLog instance.
+        3) Create a new HourlyAnalysis linking to that DateCode + the computed grade + current user.
+        4) Return the HourlyAnalysis instance.
         """
         # --- NEW: Automatically compute the grade ---
         try:
@@ -133,10 +133,10 @@ class LabLogCreateSerializer(serializers.Serializer):
             # pallet=None
         )
 
-        # 2) Persist LabLog, using the grade we just computed
+        # 2) Persist HourlyAnalysis, using the grade we just computed
         user = self.context["request"].user
         batch = validated_data.pop("batch")
-        lablog = LabLog.objects.create(
+        HourlyAnalysis = HourlyAnalysis.objects.create(
             batch=batch,
             flavour=validated_data["flavour"],
             datecode=datecode_obj,
@@ -146,7 +146,7 @@ class LabLogCreateSerializer(serializers.Serializer):
             grade=grade_obj,  # Use the computed grade
             user=user,
         )
-        return lablog
+        return HourlyAnalysis
 
     # ... (to_representation method is unchanged, but you could enhance it
     #      with a nested GradeSerializer in the future if needed) ...
@@ -155,7 +155,7 @@ class LabLogCreateSerializer(serializers.Serializer):
         """
         After saving, return a payload like:
         {
-          "id": <lablog.id>,
+          "id": <HourlyAnalysis.id>,
           "flavour": <flavour_pk>,
           "datecode": {
              "id": <datecode.id>,
@@ -193,10 +193,10 @@ class LabLogCreateSerializer(serializers.Serializer):
         }
 
 
-class LabLogSerializer(serializers.ModelSerializer):
+class HourlyAnalysisSerializer(serializers.ModelSerializer):
     """
-    This is the "Read" serializer for the LabLogViewSet.
-    It provides a full, nested representation of a LabLog instance.
+    This is the "Read" serializer for the HourlyAnalysisViewSet.
+    It provides a full, nested representation of a HourlyAnalysis instance.
     """
 
     # Use nested serializers for rich, contextual output
@@ -208,7 +208,7 @@ class LabLogSerializer(serializers.ModelSerializer):
     user = serializers.StringRelatedField(read_only=True)
 
     class Meta:
-        model = LabLog
+        model = HourlyAnalysis
         fields = [
             "id",
             "batch",

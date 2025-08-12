@@ -1,8 +1,8 @@
 from django.db import models
-from django.core.validators import MinValueValidator
 from django.conf import settings
-from traceability.models import Flavour, Line, DateCode, Grade
-
+from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
+from traceability.models import Flavour, Line, Grade #DateCode
 
 class TestsRange(models.Model):
     flavour = models.ForeignKey(
@@ -10,12 +10,16 @@ class TestsRange(models.Model):
         on_delete=models.PROTECT,
         help_text="Which flavour this spec-range applies to.",
     )
-    min_value = models.SmallIntegerField(
+    min_value = models.DecimalField(
         validators=[MinValueValidator(0)],
+        max_digits=5,
+        decimal_places=2,
         help_text="Minimum allowed value (non-negative).",
     )
-    max_value = models.SmallIntegerField(
+    max_value = models.DecimalField(
         validators=[MinValueValidator(0)],
+        max_digits=5,
+        decimal_places=2,
         help_text="Maximum allowed value (non-negative).",
     )
 
@@ -25,7 +29,7 @@ class TestsRange(models.Model):
     def clean(self):
         super().clean()
         if self.min_value > self.max_value:
-            raise models.ValidationError("Minimum value cannot exceed maximum value.")
+            raise ValidationError("Minimum value cannot exceed maximum value.")
 
 
 class CarbonDioxide(TestsRange):
@@ -47,35 +51,59 @@ class Brix(TestsRange):
 
 
 class Batch(models.Model):
-    start_time = models.DateTimeField(help_text="Batch start time.")
-    stop_time = models.DateTimeField(null=True, blank=True, help_text="Batch stop time (optional).")
+    start_datetime = models.DateTimeField(help_text="Batch start date and time.")
+    stop_datetime = models.DateTimeField(
+        null=True, blank=True, help_text="Batch stop date and time (optional)."
+    )
     flavour = models.ForeignKey(
-        Flavour,
-        on_delete=models.PROTECT,
-        help_text="Flavour for this batch."
+        Flavour, on_delete=models.PROTECT, help_text="Flavour for this batch."
     )
     batch_number = models.CharField(max_length=50, help_text="Batch number.")
-    control_ta = models.FloatField(null=True, blank=True, help_text="Control Titratable Acid (optional).")
-    control_brix = models.FloatField(null=True, blank=True, help_text="Control Brix (optional).")
-    control_co2 = models.FloatField(null=True, blank=True, help_text="Control CO₂ (optional).")
+    control_ta = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text="Control Titratable Acid (optional).",
+    )
+    control_brix = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text="Control Brix (optional).",
+    )
+    control_co2 = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text="Control CO₂ (optional).",
+    )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
-        related_name="created_batch"
+        related_name="created_batches",
     )
     updated_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
-        related_name="updated_batch"
+        related_name="updated_batches",
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
-        return f"{self.flavour} {self.batch_number} {self.start_time}"
+        return f"{self.flavour} {self.batch_number} {self.start_datetime}"
     
     class Meta:
-        ordering = ["start_time"]
+        ordering = ["start_datetime"]  # corrected field name
+        constraints = [
+            models.UniqueConstraint(
+                fields=["flavour", "batch_number", "start_datetime"],
+                name="unique_flavour_batch_number_date"
+            )
+        ]
 
 
 class HourlyAnalysis(models.Model):
@@ -85,19 +113,23 @@ class HourlyAnalysis(models.Model):
         related_name="hourly_analysis",
         help_text="Batch this hourly analysis belongs to."
     )
-    datecode = models.OneToOneField(
-        DateCode,
-        on_delete=models.PROTECT,
-        help_text="The DateCode under which this lab log falls.",
+    co2 = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        validators=[MinValueValidator(0)],
+        help_text="Measured CO₂ (non-negative)."
     )
-    co2 = models.SmallIntegerField(
-        validators=[MinValueValidator(0)], help_text="Measured CO₂ (non-negative)."
-    )
-    t_acid = models.SmallIntegerField(
+    t_acid = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
         validators=[MinValueValidator(0)],
         help_text="Measured Titratable Acid (non-negative).",
     )
-    brix = models.SmallIntegerField(
+    brix = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        null=True,
+        blank=True,
         validators=[MinValueValidator(0)],
         help_text="Measured Brix (non-negative). Required if flavour.sugar=True.",
     )
@@ -106,6 +138,27 @@ class HourlyAnalysis(models.Model):
         on_delete=models.PROTECT,
         help_text="Final grade assigned (pk=1 if all within spec, pk=2 otherwise).",
     )
+    # datecode = models.OneToOneField(
+    #     DateCode,
+    #     on_delete=models.PROTECT,
+    #     help_text="The DateCode under which this lab log falls.",
+    # )
+    # DATECODE INFORMATION #
+    ########################################
+    bb_date = models.DateField()
+    # batch_number = models.CharField(max_length=10)
+    # batch = models.ForeignKey(
+    #     Batch,
+    #     on_delete=models.SET_NULL,
+    #     null=True,
+    #     blank=True,
+    #     related_name="datecodes"
+    # )
+    prod_date = models.DateField()
+    line = models.ForeignKey(Line, on_delete=models.PROTECT)
+    prod_time = models.TimeField()
+    ########################################
+
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
@@ -120,10 +173,10 @@ class HourlyAnalysis(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     
     def __str__(self):
-        date_str = f"{self.datecode.prod_date} {self.datecode.prod_time}"
-        return f"{self.flavour} {self.batch_number} @ {date_str}"
+        date_str = f"{self.prod_date} {self.prod_time}"
+        return f"{self.batch.flavour} {self.batch.batch_number} {date_str}"
     
     class Meta:
-        ordering = ["datecode.prod_date", "datecode.prod_time]
+        ordering = ["prod_date", "prod_time"]
 
 

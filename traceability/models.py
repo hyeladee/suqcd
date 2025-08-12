@@ -101,31 +101,31 @@ class Shipment(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
-        return f"{self.truck_number} - {self.loadimg_date}- {self.dealer}"
+        return f"{self.truck_number} - {self.loading_date}- {self.dealer}"
 
     class Meta:
         ordering = ["loading_date", "truck_number", "dealer"]
 
 
-class DateCode(models.Model):
-    """Defines a DateCode, which can exist independently."""
+# class DateCode(models.Model):
+#     """Defines a DateCode, which can exist independently."""
 
-    bb_date = models.DateField()
-    batch_number = models.CharField(max_length=10)
-    batch = models.ForeignKey(
-        Batch,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="datecodes"
-    )
-    prod_date = models.DateField()
-    line = models.ForeignKey(Line, on_delete=models.PROTECT)
-    prod_time = models.TimeField()
-    # The 'pallet' field is REMOVED from here.
+#     bb_date = models.DateField()
+#     batch_number = models.CharField(max_length=10)
+#     batch = models.ForeignKey(
+#         Batch,
+#         on_delete=models.SET_NULL,
+#         null=True,
+#         blank=True,
+#         related_name="datecodes"
+#     )
+#     prod_date = models.DateField()
+#     line = models.ForeignKey(Line, on_delete=models.PROTECT)
+#     prod_time = models.TimeField()
+#     # The 'pallet' field is REMOVED from here.
 
-    def __str__(self):
-        return f"{self.batch_number} {self.prod_date} {self.line} {self.prod_time}"
+#     def __str__(self):
+#         return f"{self.batch_number} {self.prod_date} {self.line} {self.prod_time}"
 
 
 class Pallet(models.Model):
@@ -135,8 +135,24 @@ class Pallet(models.Model):
     pallet_number = models.CharField(max_length=5, blank=True, null=True)
     flavour = models.ForeignKey(Flavour, on_delete=models.PROTECT)
     grade = models.ForeignKey(Grade, on_delete=models.PROTECT)
-    datecode = models.OneToOneField(DateCode, on_delete=models.PROTECT)
-    #user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    # datecode = models.OneToOneField(DateCode, on_delete=models.PROTECT)
+    
+    # DATECODE INFORMATION #
+    ########################################
+    bb_date = models.DateField()
+    batch_number = models.CharField(max_length=10)
+    batch = models.ForeignKey(
+        Batch,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="pallets"
+    )
+    prod_date = models.DateField()
+    line = models.ForeignKey(Line, on_delete=models.PROTECT)
+    prod_time = models.TimeField()
+    ########################################
+
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
@@ -152,6 +168,7 @@ class Pallet(models.Model):
 
     def __str__(self):
         return f"{self.flavour} pallet in {self.shipment}"
+    
     class Meta:
         ordering = ["flavour", "created_at"]
 

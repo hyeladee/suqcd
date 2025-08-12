@@ -2,11 +2,11 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework import viewsets, permissions, status
-from .models import LabLog, Batch
+from .models import HourlyAnalysis, Batch
 from .serializers import (
     ComputeGradeSerializer,
-    LabLogCreateSerializer,
-    LabLogSerializer,
+    HourlyAnalysisCreateSerializer,
+    HourlyAnalysisSerializer,
     BatchSerializer,
 )
 from .utils import compute_grade_from_values
@@ -55,39 +55,39 @@ class ComputeGradeAPIView(APIView):
             )
 
 
-# ... LabLogCreateAPIView is unchanged ...
-class LabLogCreateAPIView(APIView):
+# ... HourlyAnalysisCreateAPIView is unchanged ...
+class HourlyAnalysisCreateAPIView(APIView):
     """
     POST /api/lab/logs/
       - Expects: flavour, datecode (nested), co2, t_acid, brix, grade
-      - Creates nested DateCode (with pallet=None) and a LabLog with that grade + user
-      - Returns the newly created LabLog (with nested datecode.id, etc.).
+      - Creates nested DateCode (with pallet=None) and a HourlyAnalysis with that grade + user
+      - Returns the newly created HourlyAnalysis (with nested datecode.id, etc.).
     """
 
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        serializer = LabLogCreateSerializer(
+        serializer = HourlyAnalysisCreateSerializer(
             data=request.data, context={"request": request}
         )
         serializer.is_valid(raise_exception=True)
 
-        lablog_instance = serializer.save()
+        HourlyAnalysis_instance = serializer.save()
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
 # --- NEW ViewSet for listing recorded logs ---
-class LabLogViewSet(viewsets.ReadOnlyModelViewSet):
+class HourlyAnalysisViewSet(viewsets.ModelViewSet):
     """
     GET /api/lab/logs/
-      - Provides a read-only list of all submitted LabLog entries.
+      - Provides a read-only list of all submitted HourlyAnalysis entries.
       - Supports pagination.
     """
 
-    queryset = LabLog.objects.select_related(
+    queryset = HourlyAnalysis.objects.select_related(
         "flavour", "datecode", "grade", "user"
     ).order_by("-created_at")
-    serializer_class = LabLogSerializer
+    serializer_class = HourlyAnalysisSerializer
     permission_classes = [permissions.IsAuthenticated]
 
 
