@@ -80,6 +80,41 @@ class Batch(models.Model):
         blank=True,
         help_text="Control CO₂ (optional).",
     )
+    min_ta = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        help_text="Minimum Titratable Acid.",
+    )
+    max_ta = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        help_text="Control Titratable Acid.",
+    )
+    min_co2 = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        help_text="Minimum CO2.",
+    )
+    max_co2 = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        help_text="Maximum CO2.",
+    )
+    min_brix = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        null=True,
+        blank=True,
+
+        help_text="Minimum Brix. (Optional)",
+    )
+    max_brix= models.DecimalField(
+        max_digits=5,
+        null=True,
+        blank=True,
+        decimal_places=2,
+        help_text="Control Brix. (Optional)",
+    )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
