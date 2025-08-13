@@ -1,58 +1,70 @@
+from . import models
+from . import serializers
+from rest_framework import status
 from rest_framework import viewsets
+from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
-from .models import (
-    TruckType, Container, Size, Flavour, Line, Grade, Shipment, Pallet
-)
-from .serializers import (
-    TruckTypeSerializer, ContainerSerializer, SizeSerializer, 
-    FlavourSerializer, LineSerializer, GradeSerializer, 
-    ShipmentSerializer, PalletSerializer
-)
+from rest_framework.decorators import api_view, permission_classes
+from traceability.utils.grade_checker import GradeChecker
+from traceability.utils.grade_checker import GradeChecker
 
+
+####### CRUD ENDPOINTS #######
 
 class TruckTypeViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = TruckType.objects.all()
-    serializer_class = TruckTypeSerializer
+    queryset = models.TruckType.objects.all()
+    serializer_class = serializers.TruckTypeSerializer
     permission_classes = [IsAuthenticated]
-
 
 class ContainerViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = Container.objects.all()
-    serializer_class = ContainerSerializer
+    queryset = models.Container.objects.all()
+    serializer_class = serializers.ContainerSerializer
     permission_classes = [IsAuthenticated]
-
 
 class SizeViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = Size.objects.all()
-    serializer_class = SizeSerializer
+    queryset = models.Size.objects.all()
+    serializer_class = serializers.SizeSerializer
     permission_classes = [IsAuthenticated]
-
 
 class FlavourViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = Flavour.objects.all()
-    serializer_class = FlavourSerializer
+    queryset = models.Flavour.objects.all()
+    serializer_class = serializers.FlavourSerializer
     permission_classes = [IsAuthenticated]
-
 
 class LineViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = Line.objects.all()
-    serializer_class = LineSerializer
+    queryset = models.Line.objects.all()
+    serializer_class = serializers.LineSerializer
     permission_classes = [IsAuthenticated]
-
 
 class GradeViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = Grade.objects.all()
-    serializer_class = GradeSerializer
+    queryset = models.Grade.objects.all()
+    serializer_class = serializers.GradeSerializer
     permission_classes = [IsAuthenticated]
-
 
 class PalletViewSet(viewsets.ModelViewSet):
-    queryset = Pallet.objects.all()
-    serializer_class = PalletSerializer
+    queryset = models.Pallet.objects.all()
+    serializer_class = serializers.PalletSerializer
     permission_classes = [IsAuthenticated]
-
 
 class ShipmentViewSet(viewsets.ModelViewSet):
-    queryset = Shipment.objects.prefetch_related('pallets')
-    serializer_class = ShipmentSerializer
+    queryset = models.Shipment.objects.prefetch_related('pallets')
+    serializer_class = serializers.ShipmentSerializer
     permission_classes = [IsAuthenticated]
+
+
+
+####### API ENDPOINTS #######
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def check_grade(request):
+    """Check grade information with batch lookup or flavour identification."""
+    try:
+        # Let the utility handle everything - validation, logic, serialization
+        return GradeChecker.check_grade(request.GET)
+        
+    except Exception as e:
+        return Response(
+            {'error': f'An error occurred: {str(e)}'},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )

@@ -16,13 +16,13 @@ from .views import (
 app_name = "trace-api"
 
 router = SimpleRouter()
-router.register(r"shipments", ShipmentViewSet)
-router.register(r"pallets", PalletViewSet)
-router.register(r"truck-types", TruckTypeViewSet)
-router.register(r"flavours", FlavourViewSet)
-router.register(r"lines", LineViewSet)
-router.register(r"grades", GradeViewSet)
-router.register(r"containers", ContainerViewSet)
+# router.register(r"shipments", ShipmentViewSet)
+# router.register(r"pallets", PalletViewSet)
+# router.register(r"truck-types", TruckTypeViewSet)
+# router.register(r"flavours", FlavourViewSet)
+# router.register(r"lines", LineViewSet)
+# router.register(r"grades", GradeViewSet)
+# router.register(r"containers", ContainerViewSet)
 # router.register(r'check-grade', CheckGradeViewSet)
 
 urlpatterns = [

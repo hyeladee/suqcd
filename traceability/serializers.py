@@ -1,49 +1,50 @@
 from rest_framework import serializers
 from django.db import transaction
-from .models import (
-    TruckType, Container, Size, Flavour, Line, Grade, Shipment, Pallet
-)
-
+from . import models
 
 class TruckTypeSerializer(serializers.ModelSerializer):
     class Meta:
-        model = TruckType
+        model = models.TruckType
         fields = '__all__'
-
 
 class ContainerSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Container
+        model = models.Container
         fields = '__all__'
-
 
 class SizeSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Size
+        model = models.Size
         fields = '__all__'
-
 
 class FlavourSerializer(serializers.ModelSerializer):
+    display_name = serializers.SerializerMethodField()
+    
     class Meta:
-        model = Flavour
+        model = models.Flavour
         fields = '__all__'
+    
+    def get_display_name(self, obj):
+        return str(obj)  # This calls the __str__ method
 
+# class FlavourSerializer(serializers.ModelSerializer):
+#     class Meta:
+#         model = models.Flavour
+#         fields = '__all__'
 
 class LineSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Line
+        model = models.Line
         fields = '__all__'
-
 
 class GradeSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Grade
+        model = models.Grade
         fields = '__all__'
-
 
 class PalletSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Pallet
+        model = models.Pallet
         fields = '__all__'
         read_only_fields = ('created_by', 'updated_by', 'created_at', 'updated_at')
 
@@ -61,7 +62,7 @@ class ShipmentSerializer(serializers.ModelSerializer):
     pallets = PalletSerializer(many=True, read_only=False, required=False)
 
     class Meta:
-        model = Shipment
+        model = models.Shipment
         fields = '__all__'
         read_only_fields = ('created_by', 'updated_by', 'created_at', 'updated_at')
 
@@ -120,3 +121,8 @@ class ShipmentSerializer(serializers.ModelSerializer):
                     Pallet.objects.filter(id__in=pallets_to_delete).delete()
         
         return instance
+
+
+class CheckGradeResponseSerializer(serializers.Serializer):
+    batch_id = serializers.IntegerField(required=False, allow_null=True)
+    grade = GradeSerializer()
