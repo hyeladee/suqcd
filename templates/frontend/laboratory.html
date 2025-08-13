@@ -4,18 +4,18 @@
 {% block title %}Laboratory - SUQCD{% endblock %}
 
 {% block navbar_toggler %}
-  <button class="btn btn-outline-primary me-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasBatches" aria-controls="offcanvasBatches">
+  <button class="btn btn-outline-primary me-2" type="button" id="toggleOffcanvasBatches" aria-controls="offcanvasBatches">
     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-list" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5"/></svg>
   </button>
 {% endblock %}
 
 {% block content %}
-  <div class="offcanvas offcanvas-start" tabindex="-1" id="offcanvasBatches" aria-labelledby="offcanvasBatchesLabel">
-    <div class="offcanvas-header border-bottom">
-      <h5 class="offcanvas-title" id="offcanvasBatchesLabel">Local Draft Batches</h5>
-      <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+  <div id="offcanvasBatches" class="fixed inset-y-0 left-0 w-80 max-w-full bg-white shadow transform -translate-x-full transition-transform hidden" aria-labelledby="offcanvasBatchesLabel">
+    <div class="d-flex justify-content-between align-items-center border-bottom p-3">
+      <h5 class="mb-0" id="offcanvasBatchesLabel">Local Draft Batches</h5>
+      <button type="button" class="btn btn-sm btn-outline-secondary" id="closeOffcanvasBatches" aria-label="Close">Close</button>
     </div>
-    <div class="offcanvas-body">
+    <div class="p-0">
       <ul id="batchOffcanvasList" class="list-group list-group-flush"></ul>
       <div class="p-3 border-top">
         <button id="btnNewBatchOffcanvas" class="btn btn-primary w-100">New Batch</button>
@@ -25,17 +25,13 @@
 
   <div id="mainContent">
     <div id="overviewContainer">
-        <ul class="nav nav-tabs mb-3" id="labTabs" role="tablist">
-            <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="drafts-tab" data-bs-toggle="tab" data-bs-target="#drafts-content" type="button" role="tab">Draft Batches</button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="recorded-tab" data-bs-toggle="tab" data-bs-target="#recorded-content" type="button" role="tab">Recorded Batches</button>
-            </li>
-        </ul>
+        <div class="mb-3" id="labTabs" role="tablist">
+            <button class="nav-link active" id="drafts-tab" type="button" role="tab">Draft Batches</button>
+            <button class="nav-link" id="recorded-tab" type="button" role="tab">Recorded Batches</button>
+        </div>
 
-        <div class="tab-content" id="labTabsContent">
-            <div class="tab-pane fade show active" id="drafts-content" role="tabpanel">
+        <div id="labTabsContent">
+            <div id="drafts-content" role="tabpanel">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h1>Ongoing Drafts</h1>
                     <button id="btnNewBatchOverview" class="btn btn-lg btn-success">New Draft</button>
@@ -46,7 +42,7 @@
                 </div>
             </div>
 
-            <div class="tab-pane fade" id="recorded-content" role="tabpanel">
+            <div class="hidden" id="recorded-content" role="tabpanel">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h1>Submitted Batches</h1>
                 </div>
@@ -181,7 +177,7 @@
 
   <template id="batchCardTpl">
     <div class="card batch-card">
-      <div class="card-header d-flex justify-content-between align-items-center" data-bs-toggle="collapse">
+      <div class="card-header d-flex justify-content-between align-items-center" style="cursor: pointer;">
         <div>
           <strong class="batch-title"></strong>
           <small class="batch-date text-muted ms-2"></small>
@@ -192,7 +188,7 @@
             <button class="btn btn-sm btn-outline-danger btn-delete-recorded" style="display: none;">Delete</button>
         </div>
       </div>
-      <div class="collapse">
+      <div class="collapse hidden">
         <div class="card-body">
           <p class="mb-1"><strong>Flavour:</strong> <span class="flavour"></span></p>
           <p class="mb-1"><strong>Start Time:</strong> <span class="start-time"></span>, <strong>Stop Time:</strong> <span class="stop-time"></span></p>

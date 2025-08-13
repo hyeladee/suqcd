@@ -5,17 +5,13 @@
 
 {% block content %}
 <div id="mainContent">
-    <ul class="nav nav-tabs mb-3" id="gradeTabs" role="tablist">
-        <li class="nav-item" role="presentation">
-            <button class="nav-link active" id="check-grade-tab" data-bs-toggle="tab" data-bs-target="#check-grade-content" type="button" role="tab">Check Production Grade</button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link" id="check-expiry-tab" data-bs-toggle="tab" data-bs-target="#check-expiry-content" type="button" role="tab">Check Expiry Date</button>
-        </li>
-    </ul>
+    <div class="mb-3" id="gradeTabs" role="tablist">
+        <button class="nav-link active" id="check-grade-tab" type="button" role="tab">Check Production Grade</button>
+        <button class="nav-link" id="check-expiry-tab" type="button" role="tab">Check Expiry Date</button>
+    </div>
 
-    <div class="tab-content" id="gradeTabsContent">
-        <div class="tab-pane fade show active" id="check-grade-content" role="tabpanel">
+    <div id="gradeTabsContent">
+        <div id="check-grade-content" role="tabpanel">
             <div class="card">
                 <div class="card-header">
                     <h2>Find Production Grade</h2>
@@ -55,7 +51,7 @@
             </div>
         </div>
 
-        <div class="tab-pane fade" id="check-expiry-content" role="tabpanel">
+        <div class="hidden" id="check-expiry-content" role="tabpanel">
             <div class="card">
                 <div class="card-header">
                     <h2>Calculate Best Before Date</h2>

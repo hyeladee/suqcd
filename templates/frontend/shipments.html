@@ -4,18 +4,18 @@
 {% block title %}Shipments - SUQCD{% endblock %}
 
 {% block navbar_toggler %}
-  <button class="btn btn-outline-primary me-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasShipments" aria-controls="offcanvasShipments">
+  <button class="btn btn-outline-primary me-2" type="button" id="toggleOffcanvasShipments" aria-controls="offcanvasShipments">
     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-list" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5"/></svg>
   </button>
 {% endblock %}
 
 {% block content %}
-  <div class="offcanvas offcanvas-start" tabindex="-1" id="offcanvasShipments" aria-labelledby="offcanvasShipmentsLabel">
-    <div class="offcanvas-header border-bottom">
-      <h5 class="offcanvas-title" id="offcanvasShipmentsLabel">Local Draft Shipments</h5>
-      <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+  <div id="offcanvasShipments" class="fixed inset-y-0 left-0 w-80 max-w-full bg-white shadow transform -translate-x-full transition-transform hidden" aria-labelledby="offcanvasShipmentsLabel">
+    <div class="d-flex justify-content-between align-items-center border-bottom p-3">
+      <h5 id="offcanvasShipmentsLabel" class="mb-0">Local Draft Shipments</h5>
+      <button type="button" class="btn btn-sm btn-outline-secondary" id="closeOffcanvasShipments" aria-label="Close">Close</button>
     </div>
-    <div class="offcanvas-body">
+    <div class="p-0">
       <ul id="shipmentOffcanvasList" class="list-group list-group-flush"></ul>
       <div class="p-3 border-top">
         <button id="btnNewShipmentOffcanvas" class="btn btn-primary w-100">New Shipment</button>
@@ -25,17 +25,13 @@
 
   <div id="mainContent">
     <div id="overviewContainer">
-        <ul class="nav nav-tabs mb-3" id="shipmentTabs" role="tablist">
-            <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="drafts-tab" data-bs-toggle="tab" data-bs-target="#drafts-content" type="button" role="tab">Draft Shipments</button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="recorded-tab" data-bs-toggle="tab" data-bs-target="#recorded-content" type="button" role="tab">Recorded Shipments</button>
-            </li>
-        </ul>
+        <div class="mb-3" id="shipmentTabs" role="tablist">
+            <button class="nav-link active" id="drafts-tab" type="button" role="tab">Draft Shipments</button>
+            <button class="nav-link" id="recorded-tab" type="button" role="tab">Recorded Shipments</button>
+        </div>
 
-        <div class="tab-content" id="shipmentTabsContent">
-            <div class="tab-pane fade show active" id="drafts-content" role="tabpanel">
+        <div id="shipmentTabsContent">
+            <div id="drafts-content" role="tabpanel">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h1>Ongoing Drafts</h1>
                     <button id="btnNewShipmentOverview" class="btn btn-lg btn-success">New Draft</button>
@@ -46,7 +42,7 @@
                 </div>
             </div>
 
-            <div class="tab-pane fade" id="recorded-content" role="tabpanel">
+            <div class="hidden" id="recorded-content" role="tabpanel">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h1>Submitted Shipments</h1>
                 </div>
@@ -54,7 +50,7 @@
                 <div id="noRecordedShipmentsMessage" class="hidden">
                     <p class="lead">No recorded shipments found in the database.</p>
                 </div>
-                <nav id="recordedPagination" class="mt-4 hidden" aria-label="Recorded shipments navigation">
+                 <nav id="recordedPagination" class="mt-4 hidden" aria-label="Recorded shipments navigation">
                     <ul class="pagination justify-content-center">
                         <li class="page-item" id="prevPageItem"><a class="page-link" href="#">Previous</a></li>
                         <li class="page-item" id="nextPageItem"><a class="page-link" href="#">Next</a></li>
@@ -117,7 +113,7 @@
 
   <template id="shipmentCardTpl">
     <div class="card shipment-card">
-      <div class="card-header d-flex justify-content-between align-items-center" data-bs-toggle="collapse">
+      <div class="card-header d-flex justify-content-between align-items-center" style="cursor: pointer;">
         <div>
           <strong class="truck-number"></strong>
           <small class="shipment-date text-muted ms-2"></small>
@@ -127,7 +123,7 @@
             <button class="btn btn-sm btn-outline-danger btn-delete-draft">Delete Draft</button>
         </div>
       </div>
-      <div class="collapse">
+      <div class="collapse hidden">
         <div class="card-body">
           <p class="mb-1"><strong>Destination:</strong> <span class="dest"></span></p>
           <p class="mb-1"><strong>Type:</strong> <span class="type"></span>, <strong>Grade:</strong> <span class="grade-symbol"></span></p>

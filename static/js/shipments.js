@@ -33,9 +33,11 @@
     const prevPageItem = document.getElementById('prevPageItem');
     const nextPageItem = document.getElementById('nextPageItem');
 
-    // Offcanvas
+    // Offcanvas (vanilla)
     const shipmentOffcanvasList = document.getElementById('shipmentOffcanvasList');
-    const offcanvasShipmentsInstance = new bootstrap.Offcanvas(document.getElementById('offcanvasShipments')); 
+    const offcanvasShipmentsEl = document.getElementById('offcanvasShipments');
+    const toggleOffcanvasBtn = document.getElementById('toggleOffcanvasShipments');
+    const closeOffcanvasBtn = document.getElementById('closeOffcanvasShipments');
     
     // Buttons
     const btnNewShipmentOverview = document.getElementById('btnNewShipmentOverview');
@@ -116,7 +118,7 @@
 
     async function fetchAndRenderRecordedShipments(url = null) {
         const fetchUrl = url || API_ENDPOINTS.shipments;
-        recordedShipmentCardListContainer.innerHTML = `<div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>`;
+        recordedShipmentCardListContainer.innerHTML = `<div class="loading-spinner text-primary" role="status" aria-label="Loading"></div>`;
         
         try {
             const data = await fetchFromAPI(fetchUrl);
@@ -224,7 +226,10 @@
             }
             li.onclick = () => {
                 showEditorView(s.tempId, true);
-                offcanvasShipmentsInstance.hide();
+                if (offcanvasShipmentsEl) {
+                    offcanvasShipmentsEl.classList.add('-translate-x-full');
+                    setTimeout(() => offcanvasShipmentsEl.classList.add('hidden'), 200);
+                }
             };
             shipmentOffcanvasList.appendChild(li);
         });
@@ -498,9 +503,8 @@
             showGlobalApiSuccess(`Shipment "${submitted.truck_number}" submitted!`);
             remarksApiStatus.innerHTML='';
             showOverviewView();
-            const recordedTab = new bootstrap.Tab(document.getElementById('recorded-tab'));
-            recordedTab.show();
-            fetchAndRenderRecordedShipments();
+            const recordedTabBtn = document.getElementById('recorded-tab');
+            if (recordedTabBtn) recordedTabBtn.click();
         } catch(error) {
             remarksApiStatus.innerHTML=`<span class="text-danger">Submit failed.</span>`;
         } finally {
@@ -547,7 +551,25 @@
             el.addEventListener('input', onMetadataChange);
         });
 
-        document.getElementById('recorded-tab').addEventListener('shown.bs.tab', () => fetchAndRenderRecordedShipments());
+        // Tabs (vanilla)
+        const draftsTabBtn = document.getElementById('drafts-tab');
+        const recordedTabBtn = document.getElementById('recorded-tab');
+        const draftsContent = document.getElementById('drafts-content');
+        const recordedContent = document.getElementById('recorded-content');
+        const showDrafts = () => { draftsContent.classList.remove('hidden'); recordedContent.classList.add('hidden'); };
+        const showRecorded = () => { draftsContent.classList.add('hidden'); recordedContent.classList.remove('hidden'); fetchAndRenderRecordedShipments(); };
+        if (draftsTabBtn) draftsTabBtn.addEventListener('click', showDrafts);
+        if (recordedTabBtn) recordedTabBtn.addEventListener('click', showRecorded);
+
+        // Offcanvas toggles
+        function toggleOffcanvas() {
+            if (!offcanvasShipmentsEl) return;
+            const isHidden = offcanvasShipmentsEl.classList.contains('hidden');
+            offcanvasShipmentsEl.classList.toggle('hidden');
+            offcanvasShipmentsEl.classList.toggle('-translate-x-full', !isHidden);
+        }
+        if (toggleOffcanvasBtn) toggleOffcanvasBtn.addEventListener('click', toggleOffcanvas);
+        if (closeOffcanvasBtn) closeOffcanvasBtn.addEventListener('click', toggleOffcanvas);
         
         prevPageItem.addEventListener('click', (e) => { e.preventDefault(); if (!e.currentTarget.classList.contains('disabled')) fetchAndRenderRecordedShipments(e.currentTarget.dataset.url); });
         nextPageItem.addEventListener('click', (e) => { e.preventDefault(); if (!e.currentTarget.classList.contains('disabled')) fetchAndRenderRecordedShipments(e.currentTarget.dataset.url); });
@@ -604,11 +626,11 @@
     async function fetchAndSetBBDate(palletData, palletCardNode) {
         const el = palletCardNode.querySelector('.readonly-bb');
         if (!palletData.flavourId || !palletData.date) { el.value = ''; return; }
-        el.value = 'Fetching...';
         try {
-            const res = await fetchFromAPI(API_ENDPOINTS.checkExpiry, { method: 'POST', body: JSON.stringify({ flavour: parseInt(palletData.flavourId), prod_date: palletData.date }) });
-            palletData.bbDate = res?.bb_date || '';
-            el.value = palletData.bbDate || 'N/A';
+            const flavour = masterData.flavours.find(f => f.id == palletData.flavourId);
+            const bb = window.SUQCD_EXPIRY.computeBestBeforeDate(flavour, palletData.date);
+            palletData.bbDate = bb;
+            el.value = bb || 'N/A';
         } catch (error) { palletData.bbDate = ''; el.value = 'Error'; }
     }
 
@@ -620,12 +642,16 @@
         if (!isCompleteForApiCheck) return;
         el.placeholder = "Checking...";
         try {
-            const payload = {
-                flavour: parseInt(palletData.flavourId), prod_date: datecodeObject.prod_date,
-                prod_time: datecodeObject.prod_time, line: parseInt(datecodeObject.line), batch: datecodeObject.batch
-            };
-            const res = await fetchFromAPI(API_ENDPOINTS.checkGrade, { method: 'POST', body: JSON.stringify(payload) });
-            const gradeObj = masterData.grades.find(g => g.id === res?.grade);
+            const hhmm = datecodeObject.prod_time || '';
+            const time = hhmm && hhmm.length === 5 ? `${hhmm}:00` : hhmm; // ensure HH:MM:SS
+            const params = new URLSearchParams({
+                flavour_id: String(parseInt(palletData.flavourId)),
+                batch_number: datecodeObject.batch,
+                date: datecodeObject.prod_date,
+                time: time
+            });
+            const res = await fetchFromAPI(`${API_ENDPOINTS.checkGrade}?${params.toString()}`);
+            const gradeObj = res && res.grade ? res.grade : null;
             if (gradeObj) {
                 palletData.gradeId = gradeObj.id;
                 palletData.gradeCode = gradeObj.grade;

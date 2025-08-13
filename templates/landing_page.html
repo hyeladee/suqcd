@@ -4,14 +4,14 @@
 {% block title %}Welcome - 7up QC{% endblock %}
 
 {% block content %}
-<div class="px-4 py-5 my-5 text-center">
+<div class="px-4 py-10 my-10 text-center">
     
-    <h1 class="display-5 fw-bold">Welcome to 7up QC</h1>
-    <div class="col-lg-6 mx-auto">
-        <p class="lead mb-4">You can track shipments quality and hourly lab analysis from here.</p>
+    <h1 class="text-4xl font-bold">Welcome to 7up QC</h1>
+    <div class="max-w-2xl mx-auto">
+        <p class="text-lg mb-6">You can track shipments quality and hourly lab analysis from here.</p>
         
         {% if user.is_authenticated %}
-            <div class="d-grid gap-2 col-md-6 mx-auto landing-buttons">
+            <div class="grid gap-3 max-w-md mx-auto landing-buttons">
                 {% if is_manager %}
                 <a href="{% url 'frontend:admin-dashboard' %}" class="btn btn-primary btn-lg px-5 my-2">
                     <i class="bi bi-truck me-2"></i>Dashboard
@@ -37,7 +37,7 @@
                 </a>
             </div>
         {% else %}
-            <div class="d-flex justify-content-center gap-3 landing-buttons">
+            <div class="flex justify-center gap-3 landing-buttons">
                 <a href="{% url 'auth:login' %}" class="btn btn-primary btn-md px-4">
                     <i class="bi bi-box-arrow-in-right me-2"></i>Login
                 </a>

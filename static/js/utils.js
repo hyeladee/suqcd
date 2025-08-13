@@ -55,22 +55,26 @@ function getCookie(name) {
 // --- Global Toast Notification System ---
 const globalApiStatusEl = document.getElementById('globalApiStatus');
 const globalApiStatusText = document.getElementById('globalApiStatusText');
-const globalApiStatusToast = globalApiStatusEl ? new bootstrap.Toast(globalApiStatusEl, { delay: 5000 }) : null;
+const globalApiStatusClose = document.getElementById('globalApiStatusClose');
+let globalToastTimeout;
 
-function showGlobalApiError(message) {
-    if (!globalApiStatusToast) return;
+function showGlobalApi(message, isSuccess) {
+    if (!globalApiStatusEl || !globalApiStatusText) return;
     globalApiStatusText.textContent = message;
-    globalApiStatusEl.classList.remove('bg-success');
-    globalApiStatusEl.classList.add('bg-danger');
-    globalApiStatusToast.show();
+    globalApiStatusEl.classList.remove('hidden');
+    globalApiStatusEl.classList.toggle('bg-green-600', !!isSuccess);
+    globalApiStatusEl.classList.toggle('bg-red-600', !isSuccess);
+    clearTimeout(globalToastTimeout);
+    globalToastTimeout = setTimeout(() => {
+        globalApiStatusEl.classList.add('hidden');
+    }, 5000);
 }
 
-function showGlobalApiSuccess(message) {
-    if (!globalApiStatusToast) return;
-    globalApiStatusText.textContent = message;
-    globalApiStatusEl.classList.remove('bg-danger');
-    globalApiStatusEl.classList.add('bg-success');
-    globalApiStatusToast.show();
+function showGlobalApiError(message) { showGlobalApi(message, false); }
+function showGlobalApiSuccess(message) { showGlobalApi(message, true); }
+
+if (globalApiStatusClose) {
+    globalApiStatusClose.addEventListener('click', () => globalApiStatusEl.classList.add('hidden'));
 }
 
 /**
@@ -171,3 +175,98 @@ function initializeTomSelect(selector, options = {}) {
 
 // --- Initialize Theme on page load ---
 document.addEventListener('DOMContentLoaded', initializeTheme);
+
+// --- EXPIRY DATE CALCULATION (Frontend implementation of backend logic) ---
+/**
+ * Computes Best Before date based on flavour and production date.
+ * Rules:
+ * - PET: bb = prod_date + 6 months - 1 day
+ * - RGB and flavour.flavour != 'MD': bb = last day of month of (prod_date + 9 months)
+ * - flavour.flavour == 'MD': bb = last day of month of (prod_date + 12 months)
+ * @param {object} flavourObj Flavour object from API
+ * @param {string} prodDateISO YYYY-MM-DD
+ * @returns {string} YYYY-MM-DD
+ */
+function computeBestBeforeDate(flavourObj, prodDateISO) {
+    if (!flavourObj || !prodDateISO) throw new Error('Invalid args to computeBestBeforeDate');
+    const containerCode = getContainerCodeFromFlavour(flavourObj);
+    const isMD = String(flavourObj.flavour || '').toUpperCase() === 'MD';
+    const prodDate = parseISODate(prodDateISO);
+
+    if (containerCode === 'PET') {
+        const sixMonthsLater = addMonths(prodDate, 6);
+        const minusOneDay = addDays(sixMonthsLater, -1);
+        return formatISODate(minusOneDay);
+    }
+
+    if (isMD) {
+        const plusTwelve = addMonths(prodDate, 12);
+        const eom = endOfMonth(plusTwelve);
+        return formatISODate(eom);
+    }
+
+    if (containerCode === 'RGB') {
+        const plusNine = addMonths(prodDate, 9);
+        const eom = endOfMonth(plusNine);
+        return formatISODate(eom);
+    }
+
+    // Fallback: treat as PET-like
+    const sixMonthsLater = addMonths(prodDate, 6);
+    const minusOneDay = addDays(sixMonthsLater, -1);
+    return formatISODate(minusOneDay);
+}
+
+function getContainerCodeFromFlavour(flavourObj) {
+    // Prefer explicit field if present
+    if (flavourObj.container_code && typeof flavourObj.container_code === 'string') {
+        return flavourObj.container_code.toUpperCase();
+    }
+    // Some backends may expose nested container object
+    if (flavourObj.container && typeof flavourObj.container === 'object' && flavourObj.container.container) {
+        return String(flavourObj.container.container).toUpperCase();
+    }
+    // Fallback: parse from display_name (e.g., "7UP 500 PET")
+    const display = String(flavourObj.display_name || '').trim();
+    if (display) {
+        const lastToken = display.split(/\s+/).pop().toUpperCase();
+        if (lastToken === 'PET' || lastToken === 'RGB') return lastToken;
+    }
+    // As a last resort, return undefined
+    return undefined;
+}
+
+function parseISODate(iso) {
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(y, m - 1, d);
+}
+function formatISODate(date) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+function addMonths(date, months) {
+    const d = new Date(date.getTime());
+    const targetMonth = d.getMonth() + months;
+    const y = d.getFullYear() + Math.floor(targetMonth / 12);
+    const m = ((targetMonth % 12) + 12) % 12;
+    const day = Math.min(d.getDate(), daysInMonth(y, m));
+    return new Date(y, m, day);
+}
+function addDays(date, days) {
+    const d = new Date(date.getTime());
+    d.setDate(d.getDate() + days);
+    return d;
+}
+function endOfMonth(date) {
+    const y = date.getFullYear();
+    const m = date.getMonth();
+    return new Date(y, m + 1, 0);
+}
+function daysInMonth(year, monthZeroIndexed) {
+    return new Date(year, monthZeroIndexed + 1, 0).getDate();
+}
+
+// Expose for global usage
+window.SUQCD_EXPIRY = { computeBestBeforeDate };

@@ -28,7 +28,9 @@
     const prevPageItem = document.getElementById('prevPageItem');
     const nextPageItem = document.getElementById('nextPageItem');
     const batchOffcanvasList = document.getElementById('batchOffcanvasList');
-    const offcanvasBatchesInstance = new bootstrap.Offcanvas(document.getElementById('offcanvasBatches')); 
+    const offcanvasBatchesEl = document.getElementById('offcanvasBatches');
+    const toggleOffcanvasBatches = document.getElementById('toggleOffcanvasBatches');
+    const closeOffcanvasBatches = document.getElementById('closeOffcanvasBatches');
     const btnNewBatchOverview = document.getElementById('btnNewBatchOverview');
     const btnNewBatchOffcanvas = document.getElementById('btnNewBatchOffcanvas');
     const btnAddLabLog = document.getElementById('btnAddLabLog');
@@ -129,7 +131,7 @@
     }
 
     async function fetchAndRenderRecordedBatches(url = null) {
-        recordedBatchCardListContainer.innerHTML = `<div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>`;
+        recordedBatchCardListContainer.innerHTML = `<div class="loading-spinner text-primary" role="status" aria-label="Loading"></div>`;
         const fetchUrl = url || API_ENDPOINTS.batches;
 
         try {
@@ -251,6 +253,12 @@
             }
         }
 
+        // Vanilla collapse toggle
+        const cardHeader = cardElement.querySelector('.card-header');
+        const collapseTarget = cardElement.querySelector('.collapse');
+        if (cardHeader && collapseTarget) {
+            cardHeader.addEventListener('click', () => collapseTarget.classList.toggle('hidden'));
+        }
         return cardElement;
     }
 
@@ -268,7 +276,10 @@
             `;
             listItem.querySelector('button').onclick = () => {
                 showEditorView(batch.tempId, true);
-                offcanvasBatchesInstance.hide();
+                if (offcanvasBatchesEl) {
+                    offcanvasBatchesEl.classList.add('-translate-x-full');
+                    setTimeout(() => offcanvasBatchesEl.classList.add('hidden'), 200);
+                }
             };
             batchOffcanvasList.appendChild(listItem);
         });
@@ -400,14 +411,25 @@
             if (url) fetchAndRenderRecordedBatches(url);
         };
         
-        // Smart refresh for submitted batches tab
-        const recordedTab = document.getElementById('recorded-tab');
-        if (recordedTab) {
-            recordedTab.addEventListener('shown.bs.tab', () => {
-                // Refresh recorded batches when tab is shown
-                fetchAndRenderRecordedBatches();
-            });
+        // Tabs: vanilla
+        const draftsTabBtn = document.getElementById('drafts-tab');
+        const recordedTabBtn = document.getElementById('recorded-tab');
+        const draftsContent = document.getElementById('drafts-content');
+        const recordedContent = document.getElementById('recorded-content');
+        const showDrafts = () => { draftsContent.classList.remove('hidden'); recordedContent.classList.add('hidden'); };
+        const showRecorded = () => { draftsContent.classList.add('hidden'); recordedContent.classList.remove('hidden'); fetchAndRenderRecordedBatches(); };
+        if (draftsTabBtn) draftsTabBtn.addEventListener('click', showDrafts);
+        if (recordedTabBtn) recordedTabBtn.addEventListener('click', showRecorded);
+
+        // Offcanvas: vanilla
+        function toggleOffcanvas() {
+            if (!offcanvasBatchesEl) return;
+            const isHidden = offcanvasBatchesEl.classList.contains('hidden');
+            offcanvasBatchesEl.classList.toggle('hidden');
+            offcanvasBatchesEl.classList.toggle('-translate-x-full', !isHidden);
         }
+        if (toggleOffcanvasBatches) toggleOffcanvasBatches.addEventListener('click', toggleOffcanvas);
+        if (closeOffcanvasBatches) closeOffcanvasBatches.addEventListener('click', toggleOffcanvas);
     }
     
     // --- EVENT HANDLERS & ACTIONS ---
@@ -528,19 +550,17 @@
             for (const labLog of currentDraft.lablogs) {
                 if (labLog.prod_date && labLog.prod_time && labLog.co2 && labLog.t_acid) {
                     // Get BB date first
-                    const expiryResponse = await fetchFromAPI(API_ENDPOINTS.checkExpiry, {
-                        method: 'POST',
-                        body: JSON.stringify({ flavour: parseInt(currentDraft.flavour_id), prod_date: labLog.prod_date })
-                    });
+                    const flavour = masterData.flavours.find(f => f.id == currentDraft.flavour_id);
+                    const bbDate = window.SUQCD_EXPIRY.computeBestBeforeDate(flavour, labLog.prod_date);
 
-                    const labLogPayload = {
+                        const labLogPayload = {
                         batch: batchResponse.id,
                         flavour: parseInt(currentDraft.flavour_id),
                         co2: parseInt(labLog.co2),
                         t_acid: parseInt(labLog.t_acid),
                         brix: labLog.brix ? parseInt(labLog.brix) : null,
                         datecode: {
-                            bb_date: expiryResponse.bb_date,
+                            bb_date: bbDate,
                             batch: currentDraft.batch_number,
                             prod_date: labLog.prod_date,
                             line: parseInt(currentDraft.line_id),

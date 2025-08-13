@@ -86,6 +86,24 @@
                 mainContent.innerHTML = `<div class="alert alert-danger">Could not load required page data. Please refresh the page. Error: ${error.message}</div>`;
             }
         }
+
+        // Vanilla tabs
+        const tabs = {
+            gradeBtn: document.getElementById('check-grade-tab'),
+            expiryBtn: document.getElementById('check-expiry-tab'),
+            gradePane: document.getElementById('check-grade-content'),
+            expiryPane: document.getElementById('check-expiry-content')
+        };
+        if (tabs.gradeBtn && tabs.expiryBtn && tabs.gradePane && tabs.expiryPane) {
+            tabs.gradeBtn.addEventListener('click', () => {
+                tabs.gradePane.classList.remove('hidden');
+                tabs.expiryPane.classList.add('hidden');
+            });
+            tabs.expiryBtn.addEventListener('click', () => {
+                tabs.gradePane.classList.add('hidden');
+                tabs.expiryPane.classList.remove('hidden');
+            });
+        }
     }
 
     // (The rest of the file remains the same)
@@ -155,13 +173,10 @@
         isCheckingExpiry = true;
 
         try {
-            const payload = { flavour: parseInt(flavourId), prod_date: prodDate };
-            const result = await fetchFromAPI(API_ENDPOINTS.checkExpiry, {
-                method: 'POST',
-                body: JSON.stringify(payload)
-            });
+            const flavour = masterData.flavours.find(f => f.id == flavourId);
+            const bb = window.SUQCD_EXPIRY.computeBestBeforeDate(flavour, prodDate);
             expiryResult.className = 'alert alert-success';
-            expiryResult.innerHTML = `<strong>Best Before Date:</strong> ${result.bb_date}`;
+            expiryResult.innerHTML = `<strong>Best Before Date:</strong> ${bb}`;
         } catch (error) {
             expiryResult.className = 'alert alert-danger';
             expiryResult.innerHTML = `<strong>Error:</strong> ${error.message}`;
@@ -178,24 +193,22 @@
         isCheckingGrade = true;
 
         try {
-            const payload = {
-                flavour: parseInt(selFlavourGrade.value),
-                prod_date: inpProdDateGrade.value,
-                batch: inpBatchGrade.value.toUpperCase(),
-                line: parseInt(selLineGrade.value),
-                prod_time: inpTimeGrade.value,
-            };
-            const result = await fetchFromAPI(API_ENDPOINTS.checkGrade, {
-                method: 'POST',
-                body: JSON.stringify(payload)
+            const rawTime = inpTimeGrade.value;
+            const timeWithSeconds = rawTime && rawTime.length === 5 ? `${rawTime}:00` : rawTime;
+            const params = new URLSearchParams({
+                flavour_id: String(parseInt(selFlavourGrade.value)),
+                batch_number: inpBatchGrade.value.toUpperCase(),
+                date: inpProdDateGrade.value,
+                time: timeWithSeconds,
             });
+            const result = await fetchFromAPI(`${API_ENDPOINTS.checkGrade}?${params.toString()}`);
 
-            const foundGrade = masterData.grades.find(g => g.id === result.grade);
+            const gradeObj = result && result.grade ? result.grade : null;
             gradeResult.className = 'alert alert-success';
-            if (foundGrade) {
-                gradeResult.innerHTML = `<strong>Production Grade:</strong> ${foundGrade.name} (${foundGrade.grade})`;
+            if (gradeObj) {
+                gradeResult.innerHTML = `<strong>Production Grade:</strong> ${gradeObj.name} (${gradeObj.grade})`;
             } else {
-                gradeResult.innerHTML = `<strong>Grade Found (ID: ${result.grade})</strong>, but grade details are not available.`;
+                gradeResult.innerHTML = `<strong>No grade found</strong>`;
             }
         } catch (error) {
             gradeResult.className = 'alert alert-danger';
