@@ -1,6 +1,6 @@
 from django.db import models
 from django.conf import settings
-from laboratory.models import Batch
+#from laboratory.models import Batch
 
 # --- These models are unchanged and correct ---
 class TruckType(models.Model):
@@ -142,7 +142,7 @@ class Pallet(models.Model):
     bb_date = models.DateField()
     batch_number = models.CharField(max_length=10)
     batch = models.ForeignKey(
-        Batch,
+        'laboratory.Batch',
         on_delete=models.SET_NULL,
         null=True,
         blank=True,

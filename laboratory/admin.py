@@ -1,8 +1,8 @@
 from django.contrib import admin
-from .models import CarbonDioxide, TitratableAcid, Brix, LabLog, Batch
+from .models import Batch, HourlyAnalysis #CarbonDioxide, TitratableAcid, Brix
 
-admin.site.register(LabLog)
-admin.site.register(CarbonDioxide)
-admin.site.register(TitratableAcid)
-admin.site.register(Brix)
+admin.site.register(HourlyAnalysis)
 admin.site.register(Batch)
+#admin.site.register(CarbonDioxide)
+#admin.site.register(TitratableAcid)
+#admin.site.register(Brix)

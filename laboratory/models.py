@@ -4,6 +4,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from traceability.models import Flavour, Line, Grade #DateCode
 
+"""
 class TestsRange(models.Model):
     flavour = models.ForeignKey(
         Flavour,
@@ -49,6 +50,7 @@ class Brix(TestsRange):
     def __str__(self):
         return f"{self.flavour} Brix range: {self.min_value}–{self.max_value}"
 
+"""
 
 class Batch(models.Model):
     start_datetime = models.DateTimeField(help_text="Batch start date and time.")

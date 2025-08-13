@@ -7,8 +7,8 @@ from .models import (
     Flavour,
     TruckType,
     Container,
-    Size,
-    DateCode,
+    Size
+    #DateCode,
 )
 
 admin.site.register(Pallet)
@@ -19,4 +19,4 @@ admin.site.register(Flavour)
 admin.site.register(TruckType)
 admin.site.register(Container)
 admin.site.register(Size)
-admin.site.register(DateCode)
+#admin.site.register(DateCode)
