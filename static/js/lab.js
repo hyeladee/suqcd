@@ -4,8 +4,8 @@
     const API_ENDPOINTS = {
         flavours: `${BASE_API_URL}/api/trace/flavours/`,
         lines: `${BASE_API_URL}/api/trace/lines/`,
+        grades: `${BASE_API_URL}/api/trace/grades/`,
         batches: `${BASE_API_URL}/api/lab/batches/`,
-        computeGrade: `${BASE_API_URL}/api/lab/compute-grade/`,
         createLog: `${BASE_API_URL}/api/lab/hourly-analysis/`,
         getLogs: `${BASE_API_URL}/api/lab/logs/`,
         checkExpiry: `${BASE_API_URL}/api/trace/check-expiry/`,
@@ -15,7 +15,7 @@
     // --- Global State ---
     let drafts = [];
     let activeBatch = { id: null, isDraft: true };
-    let masterData = { flavours: [], lines: [] };
+    let masterData = { flavours: [], lines: [], grades: [] };
 
     // --- DOM Element References ---
     const overviewContainer = document.getElementById('overviewContainer');
@@ -47,6 +47,12 @@
     const inpControlTA = document.getElementById('inpControlTA');
     const inpControlBrix = document.getElementById('inpControlBrix');
     const inpControlCO2 = document.getElementById('inpControlCO2');
+    const inpMinTA = document.getElementById('inpMinTA');
+    const inpMaxTA = document.getElementById('inpMaxTA');
+    const inpMinCO2 = document.getElementById('inpMinCO2');
+    const inpMaxCO2 = document.getElementById('inpMaxCO2');
+    const inpMinBrix = document.getElementById('inpMinBrix');
+    const inpMaxBrix = document.getElementById('inpMaxBrix');
     const labLogContainer = document.getElementById('labLogContainer');
     const labLogTpl = document.getElementById('labLogTemplate');
     const batchControlBrixGroup = document.querySelector('.batch-control-brix-group');
@@ -288,14 +294,16 @@
     // --- Initialization ---
     async function loadMasterData() {
         try {
-            const [flavours, lines] = await Promise.all([
+            const [flavours, lines, grades] = await Promise.all([
                 fetchFromAPI(API_ENDPOINTS.flavours),
-                fetchFromAPI(API_ENDPOINTS.lines)
+                fetchFromAPI(API_ENDPOINTS.lines),
+                fetchFromAPI(API_ENDPOINTS.grades),
             ]);
             
             masterData = { 
                 flavours: flavours.results || flavours, 
-                lines: lines.results || lines 
+                lines: lines.results || lines,
+                grades: grades.results || grades,
             };
             
             // Validate that we have the required data
@@ -311,7 +319,8 @@
             
             console.log('Master data loaded successfully:', {
                 flavours: masterData.flavours.length,
-                lines: masterData.lines.length
+                lines: masterData.lines.length,
+                grades: masterData.grades.length
             });
             
         } catch (error) {
@@ -387,7 +396,8 @@
         // Auto-save on form field changes
         const autoSaveFields = [
             inpBatchNumber, selBatchLine, inpStartTime, inpStopTime,
-            inpControlTA, inpControlBrix, inpControlCO2
+            inpControlTA, inpControlBrix, inpControlCO2,
+            inpMinTA, inpMaxTA, inpMinCO2, inpMaxCO2, inpMinBrix, inpMaxBrix
         ];
         
         autoSaveFields.forEach(field => {
@@ -519,12 +529,18 @@
             // Prepare batch payload - need to include user since backend doesn't set it automatically
             const batchPayload = {
                 batch_number: currentDraft.batch_number,
-                flavour_id: parseInt(currentDraft.flavour_id),
-                start_time: currentDraft.start_time,
-                stop_time: currentDraft.stop_time || null,
+                flavour: parseInt(currentDraft.flavour_id),
+                start_datetime: currentDraft.start_time,
+                stop_datetime: currentDraft.stop_time || null,
                 control_ta: currentDraft.control_ta ? parseFloat(currentDraft.control_ta) : null,
                 control_brix: currentDraft.control_brix ? parseFloat(currentDraft.control_brix) : null,
-                control_co2: currentDraft.control_co2 ? parseFloat(currentDraft.control_co2) : null
+                control_co2: currentDraft.control_co2 ? parseFloat(currentDraft.control_co2) : null,
+                min_ta: currentDraft.min_ta ? parseFloat(currentDraft.min_ta) : 0,
+                max_ta: currentDraft.max_ta ? parseFloat(currentDraft.max_ta) : 0,
+                min_co2: currentDraft.min_co2 ? parseFloat(currentDraft.min_co2) : 0,
+                max_co2: currentDraft.max_co2 ? parseFloat(currentDraft.max_co2) : 0,
+                min_brix: currentDraft.min_brix ? parseFloat(currentDraft.min_brix) : null,
+                max_brix: currentDraft.max_brix ? parseFloat(currentDraft.max_brix) : null,
             };
             
             // Try to work around the user constraint by modifying the request
@@ -553,19 +569,18 @@
                     const flavour = masterData.flavours.find(f => f.id == currentDraft.flavour_id);
                     const bbDate = window.SUQCD_EXPIRY.computeBestBeforeDate(flavour, labLog.prod_date);
 
-                        const labLogPayload = {
+                    const computedGradeId = computeLabLogGradeId(currentDraft, labLog, flavour);
+
+                    const labLogPayload = {
                         batch: batchResponse.id,
-                        flavour: parseInt(currentDraft.flavour_id),
-                        co2: parseInt(labLog.co2),
-                        t_acid: parseInt(labLog.t_acid),
-                        brix: labLog.brix ? parseInt(labLog.brix) : null,
-                        datecode: {
-                            bb_date: bbDate,
-                            batch: currentDraft.batch_number,
-                            prod_date: labLog.prod_date,
-                            line: parseInt(currentDraft.line_id),
-                            prod_time: labLog.prod_time
-                        }
+                        co2: parseFloat(labLog.co2),
+                        t_acid: parseFloat(labLog.t_acid),
+                        brix: labLog.brix ? parseFloat(labLog.brix) : null,
+                        grade: computedGradeId,
+                        bb_date: bbDate,
+                        prod_date: labLog.prod_date,
+                        line: parseInt(currentDraft.line_id),
+                        prod_time: labLog.prod_time
                     };
 
                     await fetchFromAPI(API_ENDPOINTS.createLog, {
@@ -605,6 +620,12 @@
         currentDraft.control_ta = inpControlTA.value;
         currentDraft.control_brix = inpControlBrix.value;
         currentDraft.control_co2 = inpControlCO2.value;
+        currentDraft.min_ta = inpMinTA?.value || currentDraft.min_ta;
+        currentDraft.max_ta = inpMaxTA?.value || currentDraft.max_ta;
+        currentDraft.min_co2 = inpMinCO2?.value || currentDraft.min_co2;
+        currentDraft.max_co2 = inpMaxCO2?.value || currentDraft.max_co2;
+        currentDraft.min_brix = inpMinBrix?.value || currentDraft.min_brix;
+        currentDraft.max_brix = inpMaxBrix?.value || currentDraft.max_brix;
         currentDraft.updated_at = new Date().toISOString();
         
         // Save lab logs from DOM
@@ -653,6 +674,26 @@
         saveBatchData();
     }
 
+    function computeLabLogGradeId(currentDraft, log, flavour) {
+        // Return Grade M (Metropolis) if all values within ranges else Grade O (Outstation), fallback to 'No Data' N if missing
+        const gradeM = masterData.grades.find(g => g.grade === 'M');
+        const gradeO = masterData.grades.find(g => g.grade === 'O');
+        const gradeN = masterData.grades.find(g => g.grade === 'N');
+        if (!gradeM || !gradeO) return gradeN?.id || null;
+
+        const within = (val, min, max) => typeof val === 'number' && !isNaN(val) && val >= parseFloat(min) && val <= parseFloat(max);
+
+        const co2Ok = within(parseFloat(log.co2), currentDraft.min_co2, currentDraft.max_co2);
+        const taOk = within(parseFloat(log.t_acid), currentDraft.min_ta, currentDraft.max_ta);
+        let brixOk = true;
+        if (flavour?.sugar) {
+            brixOk = within(parseFloat(log.brix), currentDraft.min_brix, currentDraft.max_brix);
+        }
+
+        if (co2Ok && taOk && brixOk) return gradeM.id;
+        return gradeO.id;
+    }
+
     // --- EDITOR AND LABLOG LOGIC ---
 
     function populateEditor(batchData, isDraft) {
@@ -666,6 +707,12 @@
         inpControlTA.value = batchData.control_ta || '';
         inpControlBrix.value = batchData.control_brix || '';
         inpControlCO2.value = batchData.control_co2 || '';
+        if (inpMinTA) inpMinTA.value = batchData.min_ta || '';
+        if (inpMaxTA) inpMaxTA.value = batchData.max_ta || '';
+        if (inpMinCO2) inpMinCO2.value = batchData.min_co2 || '';
+        if (inpMaxCO2) inpMaxCO2.value = batchData.max_co2 || '';
+        if (inpMinBrix) inpMinBrix.value = batchData.min_brix || '';
+        if (inpMaxBrix) inpMaxBrix.value = batchData.max_brix || '';
 
         // Set form fields disabled state
         const isEditable = isDraft;
@@ -805,39 +852,29 @@
             datacodeInfo.textContent = dateCodeDisplayString;
         };
         
-        const triggerGradeCheck = async () => {
+        const triggerGradeCheck = () => {
             const currentDraft = findActiveDraft();
             const flavourId = currentDraft?.flavour_id;
-            const co2 = inpCo2.value;
-            const ta = inpTa.value;
-            const brix = inpBrix.value;
+            const co2 = parseFloat(inpCo2.value);
+            const ta = parseFloat(inpTa.value);
+            const brix = inpBrix.value ? parseFloat(inpBrix.value) : null;
             const flavour = masterData.flavours.find(f => f.id == flavourId);
 
-            if (!flavourId || !co2 || !ta || (flavour?.sugar && !brix)) {
+            if (!flavourId || isNaN(co2) || isNaN(ta) || (flavour?.sugar && (brix === null || isNaN(brix)))) {
                 labLogGradeDisplay.value = '';
                 labLogGradeDisplay.placeholder = 'Fill required fields';
                 return;
             }
 
-            const payload = {
-                flavour: parseInt(flavourId),
-                co2: parseInt(co2),
-                t_acid: parseInt(ta),
-                brix: (flavour?.sugar) ? parseInt(brix) : null,
-            };
-            
-            labLogGradeDisplay.placeholder = 'Checking...';
-
-            try {
-                const result = await fetchFromAPI(API_ENDPOINTS.computeGrade, {
-                    method: 'POST',
-                    body: JSON.stringify(payload)
-                });
-                labLogGradeDisplay.value = `${result.grade.grade} (${result.grade.name})`;
-                labLogGradeDisplay.style.color = result.remarks === 'ok' ? '#198754' : '#dc3545';
-            } catch (error) {
-                labLogGradeDisplay.value = 'Error';
-                labLogGradeDisplay.style.color = '#dc3545';
+            const computedId = computeLabLogGradeId(currentDraft, { co2, t_acid: ta, brix }, flavour);
+            const gradeObj = masterData.grades.find(g => g.id === computedId);
+            if (gradeObj) {
+                const ok = gradeObj.grade === 'M';
+                labLogGradeDisplay.value = `${gradeObj.grade} (${gradeObj.name})`;
+                labLogGradeDisplay.style.color = ok ? '#198754' : '#dc3545';
+            } else {
+                labLogGradeDisplay.value = 'N/A';
+                labLogGradeDisplay.style.color = '#6c757d';
             }
         };
         

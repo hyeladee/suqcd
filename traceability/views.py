@@ -6,7 +6,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import api_view, permission_classes
 from traceability.utils.grade_checker import GradeChecker
-from traceability.utils.grade_checker import GradeChecker
+# from traceability.utils.grade_checker import GradeChecker
 
 
 ####### CRUD ENDPOINTS #######
@@ -39,6 +39,11 @@ class LineViewSet(viewsets.ReadOnlyModelViewSet):
 class GradeViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = models.Grade.objects.all()
     serializer_class = serializers.GradeSerializer
+    permission_classes = [IsAuthenticated]
+
+class StateViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = models.State.objects.all()
+    serializer_class = serializers.StateSerializer
     permission_classes = [IsAuthenticated]
 
 class PalletViewSet(viewsets.ModelViewSet):

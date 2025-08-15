@@ -13,6 +13,8 @@ whitenoise = {extras = ["brotli"], version = "*"}
 djangorestframework = "*"
 python-dateutil = "*"
 psycopg = "*"
+django-cors-headers = "*"
+djangorestframework-simplejwt = "*"
 
 [dev-packages]
 

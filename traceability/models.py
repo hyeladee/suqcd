@@ -77,12 +77,21 @@ class Grade(models.Model):
         ordering = ["id"]
 
 
+class State(models.Model):
+    state = models.CharField(max_length=100, blank=True)
+
+    def __str__(self):
+        return self.state
+
+    class Meta:
+        ordering = ["state"]
+
 class Shipment(models.Model):
     loading_date = models.DateField()
     truck_number = models.CharField(max_length=50)
     dealer = models.CharField(max_length=200)
     destination = models.CharField(max_length=200)
-    state = models.CharField(max_length=200)
+    state = models.ForeignKey(State, on_delete=models.PROTECT)
     truck_type = models.ForeignKey(TruckType, on_delete=models.PROTECT)
     remarks = models.TextField(blank=True)
     pallet_quantity = models.PositiveSmallIntegerField()

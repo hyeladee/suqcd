@@ -12,6 +12,11 @@
     };
     const DRAFT_STORAGE_KEY = 'suqcd_shipments_v1';
 
+    function toHHMMSS(time) {
+        if (!time) return time;
+        return time.length === 5 ? `${time}:00` : time;
+    }
+
     // --- Global State ---
     let drafts = [];
     let activeShipment = { id: null, isDraft: true };
@@ -50,6 +55,9 @@
     
     // Editor Form Fields
     const shipmentEditorTitle = document.getElementById('shipmentEditorTitle');
+    const inpLoadingDate = document.getElementById('inpLoadingDate');
+    const inpDealer = document.getElementById('inpDealer');
+    const inpState = document.getElementById('inpState');
     const inpTruck = document.getElementById('inpTruck');
     const inpDest  = document.getElementById('inpDest');
     const selTruckType = document.getElementById('selTruckType');
@@ -400,7 +408,7 @@
             tempId: newId,
             serverId: null,
             metadata: {
-                createdDate: now, modifiedDate: now, truckNumber: '', palletQty: '', 
+                createdDate: now, modifiedDate: now, loadingDate: '', dealer: '', state: '', truckNumber: '', palletQty: '', 
                 shipmentGradeId: '', destination: '', truckTypeId: '', remarks: ''
             },
             pallets: []
@@ -408,7 +416,10 @@
         drafts.push(newDraft);
         saveDrafts();
         showEditorView(newId, true);
-        offcanvasShipmentsInstance.hide();
+        if (offcanvasShipmentsEl) {
+            offcanvasShipmentsEl.classList.add('-translate-x-full');
+            setTimeout(() => offcanvasShipmentsEl.classList.add('hidden'), 200);
+        }
     }
     
     async function handleDeleteShipment(isDraft) {
@@ -472,22 +483,23 @@
         
         // --- Construct Payload ---
         const palletsPayload = pallets.map(p => ({
-            flavour_id: parseInt(p.flavourId, 10),
-            grade_id: parseInt(p.gradeId, 10),
-            datecode: {
-                bb_date: p.bbDate, 
-                batch: p.batch, 
-                prod_date: p.date, 
-                line_id: parseInt(p.lineId, 10),
-                prod_time: p.time
-            }
+            flavour: parseInt(p.flavourId, 10),
+            grade: parseInt(p.gradeId, 10),
+            bb_date: p.bbDate,
+            batch_number: p.batch,
+            prod_date: p.date,
+            line: parseInt(p.lineId, 10),
+            prod_time: toHHMMSS(p.time)
         }));
 
         const payload = {
+            loading_date: metadata.loadingDate,
             truck_number: metadata.truckNumber,
+            dealer: metadata.dealer,
             destination: metadata.destination,
-            type_id: parseInt(metadata.truckTypeId, 10),
-            grade_id: parseInt(metadata.shipmentGradeId, 10),
+            state: metadata.state,
+            truck_type: parseInt(metadata.truckTypeId, 10),
+            grade: parseInt(metadata.shipmentGradeId, 10),
             pallet_quantity: pQty,
             remarks: metadata.remarks,
             pallets: palletsPayload
@@ -532,6 +544,9 @@
         const onMetadataChange = debounce(() => {
             const draft = findActiveDraft();
             if (draft) {
+                draft.metadata.loadingDate = inpLoadingDate.value;
+                draft.metadata.dealer = inpDealer.value;
+                draft.metadata.state = inpState.value;
                 draft.metadata.truckNumber = inpTruck.value.toUpperCase();
                 draft.metadata.destination = inpDest.value;
                 draft.metadata.truckTypeId = selTruckType.value;
@@ -547,7 +562,7 @@
             }
         }, 300);
         
-        [inpTruck, inpDest, selTruckType, inpPalletQty, selShipmentGrade, inpRemarks].forEach(el => {
+        [inpLoadingDate, inpDealer, inpState, inpTruck, inpDest, selTruckType, inpPalletQty, selShipmentGrade, inpRemarks].forEach(el => {
             el.addEventListener('input', onMetadataChange);
         });
 
@@ -650,14 +665,24 @@
                 date: datecodeObject.prod_date,
                 time: time
             });
-            const res = await fetchFromAPI(`${API_ENDPOINTS.checkGrade}?${params.toString()}`);
+            const res = await fetchFromAPI(`${API_ENDPOINTS.checkGrade}?${params.toString()}`, { suppressGlobalError: true });
             const gradeObj = res && res.grade ? res.grade : null;
             if (gradeObj) {
                 palletData.gradeId = gradeObj.id;
                 palletData.gradeCode = gradeObj.grade;
                 el.value = gradeObj.grade;
             } else { el.value = 'N/A'; }
-        } catch (error) { el.value = 'Error'; el.placeholder = 'Error'; }
+        } catch (error) {
+            if (error.status === 404) {
+                // Set to No Data grade
+                palletData.gradeId = 3;
+                palletData.gradeCode = 'N';
+                el.value = 'N';
+                el.placeholder = 'No Data';
+            } else {
+                el.value = 'Error'; el.placeholder = 'Error';
+            }
+        }
     }
 
     function populateSelect(el, items, valueField = 'id', textField = 'name') {

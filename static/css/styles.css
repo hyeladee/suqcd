@@ -26,14 +26,14 @@
 
 /* --- GLOBAL STYLES --- */
 body {
-    padding-top: 70px;
+    padding-top: 60px;
     background-color: var(--background-color);
     color: var(--text-color);
     transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 .main-container {
-    padding-top: 20px;
+    padding-top: 1rem;
 }
 
 /* --- REUSABLE COMPONENTS --- */
@@ -44,6 +44,25 @@ body {
     box-shadow: var(--card-shadow);
     margin-bottom: 1rem;
     transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+/* --- GRID SHIMS (Bootstrap-like) --- */
+.container { max-width: 960px; margin-left: auto; margin-right: auto; padding-left: 1rem; padding-right: 1rem; }
+.row { display: flex; flex-wrap: wrap; margin-left: -0.5rem; margin-right: -0.5rem; }
+[class^="col-"], [class*=" col-"] { padding-left: 0.5rem; padding-right: 0.5rem; }
+.col-12 { width: 100%; }
+.col-6 { width: 50%; }
+.col-5 { width: 41.6667%; }
+.col-4 { width: 33.3333%; }
+.col-3 { width: 25%; }
+.col-2 { width: 16.6667%; }
+.g-2 { row-gap: 0.5rem; column-gap: 0.5rem; }
+.mb-4 { margin-bottom: 1.5rem !important; }
+
+@media (min-width: 768px) {
+  .col-md-6 { width: 50%; }
+  .col-md-4 { width: 33.3333%; }
+  .col-md-8 { width: 66.6667%; }
 }
 
 .card-header {
@@ -60,6 +79,8 @@ body {
     padding: 0.375rem 0.75rem;
     font-size: 0.9rem;
 }
+.form-label { display: block; margin-bottom: 0.25rem; font-weight: 500; }
+.no-arrow { appearance: none; -moz-appearance: none; -webkit-appearance: none; background-image: none; }
 
 .form-control:focus, .form-select:focus {
     background-color: var(--input-bg);
@@ -91,6 +112,193 @@ body {
 
 @keyframes spinner-border {
     to { transform: rotate(360deg); }
+}
+
+/* --- AUTHENTICATION STYLES --- */
+.auth-container {
+    min-height: calc(100vh - 140px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 420px;
+    background-color: var(--foreground-color);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+    transition: all 0.3s ease;
+}
+
+.auth-card:hover {
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+    transform: translateY(-2px);
+}
+
+.auth-header {
+    background: linear-gradient(135deg, var(--primary-color), var(--primary-hover-color));
+    color: #fff;
+    padding: 2rem 2rem 1.5rem;
+    text-align: center;
+    border-bottom: none;
+}
+
+.auth-header h2, .auth-header h3 {
+    margin: 0;
+    font-weight: 600;
+    font-size: 1.5rem;
+}
+
+.auth-body {
+    padding: 2rem;
+}
+
+.auth-form .form-group {
+    margin-bottom: 1.5rem;
+}
+
+.auth-form .form-label {
+    font-weight: 500;
+    color: var(--text-color);
+    margin-bottom: 0.5rem;
+    font-size: 0.9rem;
+}
+
+.auth-form .form-control {
+    padding: 0.75rem 1rem;
+    border: 2px solid var(--border-color);
+    border-radius: 8px;
+    font-size: 0.95rem;
+    transition: all 0.3s ease;
+    background-color: var(--input-bg);
+}
+
+.auth-form .form-control:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(var(--primary-color), 0.1);
+    transform: translateY(-1px);
+}
+
+.auth-form .form-control:invalid {
+    border-color: #dc3545;
+}
+
+.auth-submit-btn {
+    width: 100%;
+    padding: 0.875rem;
+    font-size: 1rem;
+    font-weight: 600;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+    margin-top: 1rem;
+}
+
+.auth-submit-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(var(--primary-color), 0.3);
+}
+
+.auth-links {
+    text-align: center;
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-color);
+}
+
+.auth-links a {
+    color: var(--primary-color);
+    text-decoration: none;
+    font-weight: 500;
+    transition: color 0.3s ease;
+}
+
+.auth-links a:hover {
+    color: var(--primary-hover-color);
+    text-decoration: underline;
+}
+
+.auth-description {
+    color: var(--muted-text-color);
+    font-size: 0.9rem;
+    line-height: 1.5;
+    margin-bottom: 1.5rem;
+}
+
+.auth-error {
+    background-color: #fee;
+    border: 1px solid #fcc;
+    color: #c33;
+    padding: 0.75rem 1rem;
+    border-radius: 6px;
+    margin-bottom: 1rem;
+    font-size: 0.875rem;
+}
+
+.auth-success {
+    background-color: #efe;
+    border: 1px solid #cfc;
+    color: #363;
+    padding: 0.75rem 1rem;
+    border-radius: 6px;
+    margin-bottom: 1rem;
+    font-size: 0.875rem;
+}
+
+.password-requirements {
+    font-size: 0.8rem;
+    color: var(--muted-text-color);
+    margin-top: 0.25rem;
+    line-height: 1.4;
+}
+
+.invalid-feedback {
+    color: #dc3545;
+    font-size: 0.875rem;
+    margin-top: 0.25rem;
+}
+
+/* Dark mode adjustments for auth */
+[data-bs-theme="dark"] .auth-card {
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+[data-bs-theme="dark"] .auth-card:hover {
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+}
+
+[data-bs-theme="dark"] .auth-error {
+    background-color: rgba(220, 53, 69, 0.1);
+    border-color: rgba(220, 53, 69, 0.3);
+    color: #f5c6cb;
+}
+
+[data-bs-theme="dark"] .auth-success {
+    background-color: rgba(25, 135, 84, 0.1);
+    border-color: rgba(25, 135, 84, 0.3);
+    color: #d1e7dd;
+}
+
+/* Responsive design for auth */
+@media (max-width: 480px) {
+    .auth-container {
+        padding: 1rem;
+    }
+    
+    .auth-header {
+        padding: 1.5rem 1.5rem 1rem;
+    }
+    
+    .auth-body {
+        padding: 1.5rem;
+    }
+    
+    .auth-header h2, .auth-header h3 {
+        font-size: 1.3rem;
+    }
 }
 
 /* --- SPECIFIC PAGE STYLES --- */
@@ -164,7 +372,7 @@ body {
 .alert-danger { background-color: #f8d7da; color: #842029; border-color: #f5c2c7; }
 
 /* Nav link tabs */
-.nav-link { display: inline-block; padding: 0.5rem 0.75rem; margin-right: 0.5rem; border-bottom: 2px solid transparent; color: var(--text-color); }
+.nav-link { display: inline-block; padding: 0.375rem 0.625rem; margin-right: 0.375rem; border-bottom: 2px solid transparent; color: var(--text-color); font-size: 0.875rem; }
 .nav-link.active { border-bottom-color: var(--primary-color); color: var(--primary-color); }
 
 /* List group */

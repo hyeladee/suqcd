@@ -25,14 +25,17 @@ INSTALLED_APPS = [
     # Local apps
     "authentication.apps.AuthenticationConfig",
     "frontend.apps.FrontendConfig",
+    "react_frontend.apps.ReactFrontendConfig",
     "laboratory.apps.LaboratoryConfig",
     "traceability.apps.TraceabilityConfig",
     
     # 3rd party apps
     "rest_framework",
+    "corsheaders",
 ]
 
 MIDDLEWARE = [
+    "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -116,10 +119,20 @@ DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL")
 
 REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
-    #"PAGE_SIZE": 10,
+    "PAGE_SIZE": 100,
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework.authentication.SessionAuthentication",
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ],
 }
 
-CSRF_TRUSTED_ORIGINS = ["https://7up.fly.dev"]
+CSRF_TRUSTED_ORIGINS = ["https://7up.fly.dev", "http://localhost:3000"]
+
+# CORS for Next.js dev host
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:3000",
+]
+CORS_ALLOW_CREDENTIALS = True
 
 
 if not DEBUG:

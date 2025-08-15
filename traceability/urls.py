@@ -12,6 +12,7 @@ router.register(r'flavours', views.FlavourViewSet)
 router.register(r'containers', views.ContainerViewSet)
 router.register(r'lines', views.LineViewSet)
 router.register(r'grades', views.GradeViewSet)
+router.register(r'states', views.StateViewSet)
 router.register(r'pallets', views.PalletViewSet)
 router.register(r'shipments', views.ShipmentViewSet)
 

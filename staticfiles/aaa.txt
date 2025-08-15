@@ -1,0 +1,2582 @@
+#hi, this is an old backup, please do not delete
+
+Old shipments.html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SUQCD</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <style>
+    body {
+      padding-top: 70px;
+    }
+
+    #globalApiStatus {
+        position: fixed; bottom: 10px; right: 10px;
+        z-index: 1050; min-width: 200px;
+    }
+
+    @media (max-width: 767.98px) {
+      .offcanvas.offcanvas-start { width: 75% !important; }
+    }
+     @media (min-width: 768px) {
+      .offcanvas.offcanvas-start { width: 380px !important; }
+    }
+    .offcanvas-body { padding: 0; }
+    #shipmentOffcanvasList .list-group-item { cursor: pointer; }
+    #shipmentOffcanvasList .list-group-item.active { background-color: #0d6efd; color: white; }
+
+    #overviewContainer .card { margin-bottom:1rem; border:1px solid #ddd; border-radius:12px; box-shadow:0 2px 6px rgba(0,0,0,0.05); }
+    #overviewContainer .card-header { cursor: pointer; background:#e9ecef; }
+    #overviewContainer .card-body { padding:1rem; }
+    #overviewContainer .card-actions { display:flex; justify-content:flex-end; gap:0.5rem; }
+    #overviewContainer .collapse.show .card-body { border-top:1px solid #ddd; }
+    #noShipmentsMessage { text-align: center; padding: 2rem; border: 2px dashed #ddd; border-radius: 8px; background-color: #f8f9fa; }
+
+    .shipment-header {
+      background:#f0f2f5;
+      padding:1rem; border-radius:8px; margin-bottom:1rem; box-shadow:0 2px 4px rgba(0,0,0,0.05);
+    }
+    .shipment-header h2 { font-size:1.5rem; margin-bottom:0.5rem; }
+    .shipment-metadata .form-label { font-weight:600; color:#495057; font-size:0.75rem; text-transform:uppercase; letter-spacing:0.5px; margin-bottom: 0.25rem; }
+
+    #editorContainer .card.pallet-item-card { background-color: #fff; margin-bottom:1rem; padding:1rem; border:1px solid #ddd; border-radius:12px; box-shadow:0 2px 6px rgba(0,0,0,0.05); }
+    #editorContainer .card-row { display:flex; flex-wrap: wrap; gap:0.75rem; margin-bottom:0.75rem; }
+    #editorContainer .card-row-top > div { flex-grow: 1; }
+    #editorContainer .card-row-top > div:first-child { flex-basis: 60%; }
+    #editorContainer .card-row-top > div:last-child { flex-basis: 35%; }
+    #editorContainer .mid-group { background:#f8f9fa; border-radius:8px; padding:0.75rem; margin-bottom:0.75rem; }
+    #editorContainer .mid-group .row > [class*="col-"] { margin-bottom: 0.5rem; }
+
+    #editorContainer .card-actions { display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-top:0.5rem; }
+    #editorContainer .left-actions { display:flex; align-items:center; gap:0.5rem; }
+    #editorContainer .right-actions { display:flex; gap:0.5rem; }
+
+    .form-label, .form-control, .form-select { font-size:0.9rem; }
+    .form-control, .form-select { border-radius:6px; padding:0.375rem 0.75rem; }
+    .form-control.uppercase { text-transform: uppercase; }
+
+    /* Hide default dropdown arrow */
+    .form-select.no-arrow {
+        background-image: none !important;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        appearance: none;
+        padding-right: 0.75rem; /* Keep padding consistent if Bootstrap adds extra for arrow */
+    }
+    /* If you want a custom arrow, you'd add it here using a background image on .form-select.no-arrow */
+
+
+    .hidden { display: none !important; }
+    .loading-spinner {
+        display: inline-block; width: 1rem; height: 1rem;
+        border: 2px solid currentColor; border-right-color: transparent;
+        border-radius: 50%; animation: spinner-border .75s linear infinite;
+        vertical-align: text-bottom; margin-left: 0.5rem;
+    }
+    @keyframes spinner-border { to { transform: rotate(360deg); } }
+
+    .ai-remarks-group { position: relative; margin-top: 0.5rem; }
+    .ai-remarks-group .btn-ai-remarks {
+        position: absolute; top: -2px; right: 0;
+        font-size: 0.75rem; padding: 0.1rem 0.4rem;
+    }
+    #remarksApiStatus { font-size: 0.8rem; margin-top: 0.25rem; }
+
+    .editor-footer-actions {
+        display: flex; flex-wrap: wrap; justify-content: space-between;
+        align-items: center; margin-top: 1.5rem; padding-top: 1rem;
+        border-top: 1px solid #dee2e6;
+    }
+    .editor-footer-actions .btn.btn-sm { /* Ensure btn-sm is effective */
+        font-size: 0.75rem; /* Match pallet card button size */
+        padding: 0.25rem 0.5rem; /* Match pallet card button padding */
+    }
+     .editor-footer-actions .main-actions { display: flex; gap: 0.5rem; }
+
+    @media (max-width: 575.98px) {
+      .editor-footer-actions { flex-direction: column; align-items: stretch; }
+      .editor-footer-actions .btn-return-overview { margin-bottom: 0.5rem; }
+      .editor-footer-actions .main-actions { width: 100%; justify-content: space-between; }
+      .editor-footer-actions .main-actions .btn { flex-grow: 1; }
+    }
+  </style>
+</head>
+<body class="container py-4">
+
+  <nav class="navbar fixed-top navbar-expand-lg navbar-light bg-light border-bottom">
+    <div class="container-fluid">
+      <button class="btn btn-outline-primary me-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasShipments" aria-controls="offcanvasShipments">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-list" viewBox="0 0 16 16">
+          <path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5"/>
+        </svg>
+      </button>
+      <span class="navbar-brand mb-0 h1">SUQCD</span>
+    </div>
+  </nav>
+
+  <div class="offcanvas offcanvas-start" tabindex="-1" id="offcanvasShipments" aria-labelledby="offcanvasShipmentsLabel">
+    <div class="offcanvas-header border-bottom">
+      <h5 class="offcanvas-title" id="offcanvasShipmentsLabel">All Draft Shipments</h5>
+      <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+      <ul id="shipmentOffcanvasList" class="list-group list-group-flush"></ul>
+      <div class="p-3 border-top">
+        <button id="btnNewShipmentOffcanvas" class="btn btn-primary w-100">New Shipment</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="mainContent">
+    <div id="overviewContainer">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1>Ongoing Shipments</h1>
+      </div>
+      <div id="shipmentCardListContainer"></div>
+      <div id="noShipmentsMessage" class="hidden">
+        <p class="lead">No shipments found.</p>
+        <button id="btnNewShipmentOverview" class="btn btn-lg btn-success">New Shipment</button>
+      </div>
+    </div>
+
+    <div id="editorContainer" class="hidden">
+      <div class="shipment-header">
+        <h2 id="shipmentEditorTitle">Shipment Details</h2>
+        <div id="shipmentForm" class="shipment-metadata">
+          <div class="row g-2">
+            <div class="col-5">
+              <label for="inpTruck" class="form-label">Truck Number</label>
+              <input id="inpTruck" class="form-control uppercase" />
+            </div>
+            <div class="col-4">
+              <label for="inpPallet" class="form-label">Pallet Qty</label>
+              <input id="inpPallet" type="number" class="form-control" />
+            </div>
+            <div class="col-3">
+              <label for="selShipmentGrade" class="form-label">Grade</label>
+              <select id="selShipmentGrade" class="form-select no-arrow"></select>
+            </div>
+            <div class="col-12">
+              <label for="inpDest" class="form-label">Destination</label>
+              <input id="inpDest" class="form-control" />
+            </div>
+            <div class="col-6">
+              <label for="selTruckType" class="form-label">Truck Type</label>
+              <select id="selTruckType" class="form-select no-arrow"></select>
+            </div>
+             <div class="col-6">
+                <div class="ai-remarks-group">
+                    <label for="inpRemarks" class="form-label">Remarks</label>
+                    <button id="btnGenerateRemarks" class="btn btn-sm btn-outline-primary btn-ai-remarks">✨ Generate</button>
+                </div>
+                <input type="text" id="inpRemarks" class="form-control" />
+                <div id="remarksApiStatus" class="form-text"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="mt-4">Shipment Pallets</h3>
+      <button id="btnAddPallet" class="btn btn-info mb-3 btn-sm">Add Pallet</button>
+      <div id="palletContainer"></div>
+
+      <div class="editor-footer-actions">
+      </div>
+      <div class="card-actions">
+        <div class="left-actions">
+          <button id="btnReturnToOverview" class="btn btn-outline-secondary btn-sm btn-duplicate-pallet">Return</button>
+        </div>
+        <div class="right-actions">
+          <button id="btnDeleteShipment" class="btn btn-danger btn-sm btn-duplicate-pallet">Delete Shipment</button>
+          <button id="btnSubmitShipment" class="btn btn-primary btn-sm btn-duplicate-pallet">Submit</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="globalApiStatus" class="toast align-items-center text-white bg-danger border-0" role="alert" aria-live="assertive" aria-atomic="true">
+    <div class="d-flex">
+        <div class="toast-body" id="globalApiStatusText"></div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+    </div>
+  </div>
+
+  <template id="shipmentCardTpl">
+    <div class="card shipment-card">
+      <div class="card-header d-flex justify-content-between align-items-center" data-bs-toggle="collapse">
+        <div>
+          <strong class="truck-number"></strong>
+          <small class="shipment-date text-muted ms-2"></small>
+        </div>
+        <div class="card-actions">
+          <button class="btn btn-sm btn-outline-primary btn-modify">Modify</button>
+          <button class="btn btn-sm btn-outline-danger btn-delete-draft">Delete Draft</button>
+        </div>
+      </div>
+      <div class="collapse">
+        <div class="card-body">
+          <p><strong>Destination:</strong> <span class="dest"></span></p>
+          <p><strong>Type:</strong> <span class="type"></span>, <strong>Grade:</strong> <span class="grade-symbol"></span></p> <p><strong>Remarks:</strong> <span class="remarks"></span></p>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <template id="palletTpl">
+    <div class="card pallet-item-card">
+      <div class="card-row card-row-top">
+        <div>
+          <label class="form-label">Flavour</label>
+          <select class="form-select sel-flavour no-arrow"></select>
+        </div>
+        <div>
+          <label class="form-label">Pallet Grade</label>
+          <input type="text" class="form-control pallet-grade-display" readonly placeholder="—" />
+        </div>
+      </div>
+      <div class="mid-group">
+        <div class="row g-2">
+          <div class="col-6">
+            <label class="form-label">BB Date</label>
+            <input type="date" class="form-control readonly-bb" readonly />
+          </div>
+          <div class="col-6">
+            <label class="form-label">Batch No</label>
+            <input type="text" class="form-control inp-batch uppercase" maxlength="10" />
+          </div>
+        </div>
+        <div class="row g-2 mt-2">
+          <div class="col-5">
+            <label class="form-label">Prod Date</label>
+            <input type="date" class="form-control inp-date" />
+          </div>
+          <div class="col-2">
+            <label class="form-label">Line</label>
+            <select class="form-select sel-line no-arrow"></select>
+          </div>
+          <div class="col-5">
+            <label class="form-label">Prod Time</label>
+            <input type="time" class="form-control inp-time" />
+          </div>
+        </div>
+      </div>
+      <p class="mt-2 mb-1"><small><strong>Date Code Info:</strong> <span class="datacode-info"></span></small></p>
+      <div class="card-actions">
+        <div class="left-actions">
+          <span class="badge bg-secondary pallet-number"></span>
+          <button class="btn btn-danger btn-sm btn-delete-pallet">Delete</button>
+        </div>
+        <div class="right-actions">
+          <button class="btn btn-secondary btn-sm btn-duplicate-pallet">Duplicate</button>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    (function() {
+      const BASE_API_URL = '';
+      const API_ENDPOINTS = {
+        grades: `${BASE_API_URL}/api/trace/grades/`,
+        lines: `${BASE_API_URL}/api/trace/lines/`,
+        truckTypes: `${BASE_API_URL}/api/trace/truck-types/`,
+        flavours: `${BASE_API_URL}/api/trace/flavours/`,
+        shipments: `${BASE_API_URL}/api/trace/shipments/`,
+        checkGrade: `${BASE_API_URL}/api/trace/check-grade/`, // CHANGE 4: Added check-grade endpoint
+        checkExpiry: `${BASE_API_URL}/api/trace/check-expiry/` // CHANGE 3: Added check-expiry endpoint
+      };
+      const STORAGE_KEY = 'suqcd_shipments_v1';
+      function loadShipments() { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+      function saveShipments() { localStorage.setItem(STORAGE_KEY, JSON.stringify(shipments)); }
+
+      let shipments = loadShipments();
+      let activeShipmentId = null;
+      let isCreatingNewShipment = false;
+      let masterData = { grades: [], lines: [], truckTypes: [], flavours: [] };
+
+      const overviewContainer = document.getElementById('overviewContainer');
+      const editorContainer = document.getElementById('editorContainer');
+      const shipmentCardListContainer = document.getElementById('shipmentCardListContainer');
+      const noShipmentsMessage = document.getElementById('noShipmentsMessage');
+      const shipmentOffcanvasList = document.getElementById('shipmentOffcanvasList');
+      const offcanvasShipmentsInstance = new bootstrap.Offcanvas(document.getElementById('offcanvasShipments'));
+      const btnNewShipmentOverview = document.getElementById('btnNewShipmentOverview');
+      const shipmentEditorTitle = document.getElementById('shipmentEditorTitle');
+      const inpTruck = document.getElementById('inpTruck');
+      const inpDest  = document.getElementById('inpDest');
+      const selTruckType  = document.getElementById('selTruckType');
+      const inpPallet = document.getElementById('inpPallet');
+      const selShipmentGrade = document.getElementById('selShipmentGrade');
+      const inpRemarks = document.getElementById('inpRemarks');
+      const btnGenerateRemarks = document.getElementById('btnGenerateRemarks');
+      const remarksApiStatus = document.getElementById('remarksApiStatus');
+      const palletContainer = document.getElementById('palletContainer');
+      const btnAddPallet   = document.getElementById('btnAddPallet');
+      const palletTpl      = document.getElementById('palletTpl').content;
+      const btnSubmitShipment = document.getElementById('btnSubmitShipment');
+      const btnDeleteShipment = document.getElementById('btnDeleteShipment');
+      const btnReturnToOverview = document.getElementById('btnReturnToOverview');
+      const btnNewShipmentOffcanvas = document.getElementById('btnNewShipmentOffcanvas');
+      const shipmentCardTpl = document.getElementById('shipmentCardTpl').content;
+      const globalApiStatusToastEl = document.getElementById('globalApiStatus');
+      const globalApiStatusText = document.getElementById('globalApiStatusText');
+      const globalApiStatusToast = new bootstrap.Toast(globalApiStatusToastEl, { delay: 5000 });
+
+      function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+      }
+
+      async function fetchFromAPI(endpoint, options = {}) {
+        const csrftoken = getCookie('csrftoken');
+        const defaultHeaders = { 'Content-Type': 'application/json', };
+        if (csrftoken && ['POST', 'PUT', 'DELETE', 'PATCH'].includes(options.method?.toUpperCase())) {
+            defaultHeaders['X-CSRFToken'] = csrftoken;
+        }
+        options.headers = { ...defaultHeaders, ...options.headers };
+        options.credentials = 'include';
+        try {
+          const response = await fetch(endpoint, options);
+          if (!response.ok) {
+            let errorData; try { errorData = await response.json(); } catch (e) { errorData = { message: response.statusText }; }
+            console.error("API Response Error Data:", errorData);
+            let detail = 'Unknown API error';
+            if (typeof errorData === 'string') detail = errorData;
+            else if (errorData.detail) detail = errorData.detail;
+            else if (Array.isArray(errorData) && errorData.length > 0 && typeof errorData[0] === 'string') detail = errorData[0];
+            else if (typeof errorData === 'object' && errorData !== null) {
+                const fieldErrorKey = Object.keys(errorData)[0];
+                if (fieldErrorKey && Array.isArray(errorData[fieldErrorKey]) && errorData[fieldErrorKey].length > 0) detail = `${fieldErrorKey}: ${errorData[fieldErrorKey][0]}`;
+                else if (fieldErrorKey) detail = `${fieldErrorKey}: ${errorData[fieldErrorKey]}`;
+            } else if (errorData.message) detail = errorData.message;
+            throw new Error(`API Error (${response.status}): ${detail}`);
+          }
+          if (response.status === 204) return null;
+          return response.json();
+        } catch (error) {
+          console.error(`Fetch error from ${endpoint}:`, error);
+          showGlobalApiError(error.message);
+          throw error;
+        }
+      }
+      function showGlobalApiError(message) {
+        globalApiStatusText.textContent = message;
+        globalApiStatusToastEl.classList.remove('bg-success'); globalApiStatusToastEl.classList.add('bg-danger');
+        globalApiStatusToast.show();
+      }
+      function showGlobalApiSuccess(message) {
+        globalApiStatusText.textContent = message;
+        globalApiStatusToastEl.classList.remove('bg-danger'); globalApiStatusToastEl.classList.add('bg-success');
+        globalApiStatusToast.show();
+      }
+
+      // CHANGE 2: `generatePalletDateCodeInfo` now returns an object for `datecode` payload
+      function generatePalletDateCodeInfo(p) {
+        const batch_no = (p.batch || "").toUpperCase();
+        const prod_date = p.date || "";
+        const lineId = p.lineId || "";
+        const lineCode = (lineId && masterData.lines.length > 0 ? masterData.lines.find(l => l.id == lineId)?.line : '').toUpperCase();
+        const prod_time = p.time || "";
+        const flavourId = p.flavourId || "";
+
+        const isCompleteForApiCheck = !!(prod_date && lineId && prod_time && flavourId && batch_no);
+
+        return {
+            datecodeObject: {
+                // bb_date will be fetched from API and stored in palletData.bbDate
+                bb_date: p.bbDate || null, // Include existing bbDate if available
+                batch: batch_no,
+                prod_date: prod_date,
+                line: lineId, // Send the ID, not the code for the API
+                prod_time: prod_time,
+            },
+            dateCodeDisplayString: `[${formatDateForDateCode(prod_date)},${batch_no},${formatDateForDateCode(prod_date)},${lineCode},${formatTimeForDateCode(prod_time)}]`,
+            isCompleteForApiCheck: isCompleteForApiCheck
+        };
+      }
+      // Helper for display string only
+      function formatDateForDateCode(dateStr) {
+        if (!dateStr) return ""; const parts = dateStr.split('-');
+        if (parts.length !== 3) return ""; return parts[2] + parts[1] + parts[0].substring(2);
+      }
+      function formatTimeForDateCode(timeStr) {
+          if (!timeStr) return ""; return timeStr.replace(/:/g, "");
+      }
+
+      // CHANGE 3: New function to fetch BB Date
+      async function fetchAndSetBBDate(palletData, palletCardNode) {
+          const readonlyBbEl = palletCardNode.querySelector('.readonly-bb');
+          const flavourId = palletData.flavourId;
+          const prodDate = palletData.date;
+
+          if (!flavourId || !prodDate) {
+              palletData.bbDate = '';
+              readonlyBbEl.value = '';
+              return;
+          }
+
+          readonlyBbEl.value = 'Fetching...';
+          try {
+              const response = await fetchFromAPI(API_ENDPOINTS.checkExpiry, {
+                  method: 'POST',
+                  body: JSON.stringify({
+                      flavour: parseInt(flavourId, 10),
+                      prod_date: prodDate
+                  })
+              });
+              if (response && response.bb_date) {
+                  palletData.bbDate = response.bb_date;
+                  readonlyBbEl.value = response.bb_date;
+              } else {
+                  palletData.bbDate = '';
+                  readonlyBbEl.value = 'N/A';
+                  console.warn('check-expiry API did not return bb_date:', response);
+              }
+          } catch (error) {
+              palletData.bbDate = '';
+              readonlyBbEl.value = 'Error';
+              console.error('Failed to fetch BB Date:', error);
+          }
+      }
+
+      // CHANGE 4: Updated function to fetch Pallet Grade
+      async function fetchAndSetPalletGrade(palletData, palletCardNode) {
+        const gradeDisplayEl = palletCardNode.querySelector('.pallet-grade-display');
+        const { datecodeObject, isCompleteForApiCheck } = generatePalletDateCodeInfo(palletData);
+
+        palletCardNode.querySelector('.datacode-info').textContent = generatePalletDateCodeInfo(palletData).dateCodeDisplayString;
+
+        palletData.gradeId = null;
+        palletData.gradeCode = null; // Store grade symbol too for easier comparison with shipment grade
+        gradeDisplayEl.value = '';
+        gradeDisplayEl.placeholder = '—';
+
+        if (isCompleteForApiCheck) {
+            gradeDisplayEl.placeholder = "Checking...";
+            try {
+                // CHANGE 4: Send the datecode object to check-grade API
+                const payload = {
+                    flavour: parseInt(palletData.flavourId, 10),
+                    prod_date: datecodeObject.prod_date,
+                    prod_time: datecodeObject.prod_time,
+                    line: parseInt(datecodeObject.line, 10), // Ensure line is sent as ID
+                    batch: datecodeObject.batch
+                };
+                const response = await fetchFromAPI(API_ENDPOINTS.checkGrade, {
+                    method: 'POST',
+                    body: JSON.stringify(payload)
+                });
+                if (response && response.grade) { // Assuming response is { grade: grade_id }
+                    const gradeObj = masterData.grades.find(g => g.id === response.grade);
+                    if (gradeObj) {
+                        palletData.gradeId = gradeObj.id;
+                        palletData.gradeCode = gradeObj.grade; // e.g., "M" or "O"
+                        gradeDisplayEl.value = gradeObj.grade;
+                    } else {
+                        gradeDisplayEl.value = 'N/A';
+                        console.warn("Grade ID from API not found in masterData:", response.grade);
+                    }
+                } else {
+                    gradeDisplayEl.value = 'N/A';
+                    console.warn('check-grade API did not return a grade:', response);
+                }
+            } catch (error) {
+                gradeDisplayEl.value = 'Error'; gradeDisplayEl.placeholder = 'Error';
+                console.error("Failed to fetch pallet grade:", error);
+            }
+        }
+        // saveShipments(); // Save is handled by the calling function (updatePalletStateAndSave)
+      }
+
+      // CHANGE 6: Removed placeholder logic from populateSelect
+      function populateSelect(el, items, valueField = 'id', textField = 'name') {
+        el.innerHTML = '';
+        const defaultOption = document.createElement('option');
+        defaultOption.value = "";
+        defaultOption.textContent = ""; // Make it clear
+        defaultOption.selected = true;
+        defaultOption.disabled = true; // Still disabled if not selected
+        el.appendChild(defaultOption);
+
+        items.forEach(i => {
+          const opt = document.createElement('option'); opt.value = i[valueField];
+          if (textField === 'type' && i.type) opt.textContent = i.type;
+          else if (textField === 'flavour' && i.flavour) opt.textContent = i.flavour;
+          else if (textField === 'grade' && i.grade) opt.textContent = i.grade; // For grade symbols
+          else if (textField === 'line' && i.line) opt.textContent = i.line; // For line symbols
+          else opt.textContent = i[textField]; // Default to 'name' or whatever is passed
+          el.appendChild(opt);
+        });
+      }
+      function setElementDisabled(elementOrSelector, disabled) {
+        const el = typeof elementOrSelector === 'string' ? document.querySelector(elementOrSelector) : elementOrSelector;
+        if (el) { el.disabled = disabled; el.classList.toggle('opacity-50', disabled); }
+      }
+
+      function showOverviewView() {
+        editorContainer.classList.add('hidden'); overviewContainer.classList.remove('hidden');
+        activeShipmentId = null; isCreatingNewShipment = false;
+        renderOverviewList(); renderOffcanvasList(); document.documentElement.scrollTop = 0;
+      }
+      function showEditorView(shipmentId) {
+        activeShipmentId = shipmentId; const shipment = shipments.find(s => s.tempId === activeShipmentId);
+        if (!shipment) { showOverviewView(); return; }
+        overviewContainer.classList.add('hidden'); editorContainer.classList.remove('hidden');
+        renderShipmentHeaderForm(); renderPallets(); renderOffcanvasList();
+        remarksApiStatus.innerHTML = ''; document.documentElement.scrollTop = 0;
+      }
+      function renderOverviewList() {
+        shipmentCardListContainer.innerHTML = '';
+        if (shipments.length === 0) {
+          noShipmentsMessage.classList.remove('hidden'); shipmentCardListContainer.classList.add('hidden');
+        } else {
+          noShipmentsMessage.classList.add('hidden'); shipmentCardListContainer.classList.remove('hidden');
+          shipments.forEach(s => {
+            const cardNode = shipmentCardTpl.cloneNode(true);
+            const truckNumDisp = s.metadata.truckNumber || '(New Draft)';
+            cardNode.querySelector('.truck-number').textContent = truckNumDisp;
+            cardNode.querySelector('.shipment-date').textContent = s.metadata.createdDate ? new Date(s.metadata.createdDate).toLocaleDateString() : new Date().toLocaleDateString();
+            cardNode.querySelector('.dest').textContent = s.metadata.destination || 'N/A';
+            const typeObj = masterData.truckTypes.find(t => t.id == s.metadata.truckTypeId);
+            cardNode.querySelector('.type').textContent = typeObj ? typeObj.type : 'N/A';
+            const gradeObj = masterData.grades.find(g => g.id == s.metadata.shipmentGradeId);
+            cardNode.querySelector('.grade-symbol').textContent = gradeObj ? gradeObj.grade : 'N/A'; // Display grade symbol
+            cardNode.querySelector('.remarks').textContent = s.metadata.remarks || 'No remarks.';
+            const cardHeader = cardNode.querySelector('.card-header'); const collapseTarget = cardNode.querySelector('.collapse');
+            const collapseId = `collapse-${s.tempId}`; cardHeader.setAttribute('data-bs-target', `#${collapseId}`); collapseTarget.id = collapseId;
+            cardNode.querySelector('.btn-modify').onclick = (e) => { e.stopPropagation(); isCreatingNewShipment = false; showEditorView(s.tempId); };
+            cardNode.querySelector('.btn-delete-draft').onclick = (e) => {
+              e.stopPropagation(); if (confirm(`Delete draft: ${truckNumDisp}?`)) {
+                shipments = shipments.filter(ship => ship.tempId !== s.tempId); saveShipments();
+                if (activeShipmentId === s.tempId) showOverviewView(); else { renderOverviewList(); renderOffcanvasList(); }
+              }
+            };
+            shipmentCardListContainer.appendChild(cardNode);
+          });
+        }
+      }
+      function renderOffcanvasList() {
+        shipmentOffcanvasList.innerHTML = '';
+        shipments.forEach(s => {
+          const li = document.createElement('li'); li.className = 'list-group-item d-flex justify-content-between align-items-center';
+          li.textContent = s.metadata.truckNumber || '(New Draft)'; li.dataset.id = s.tempId;
+          if (s.tempId === activeShipmentId) li.classList.add('active');
+          li.onclick = () => { isCreatingNewShipment = false; showEditorView(s.tempId); offcanvasShipmentsInstance.hide(); };
+          shipmentOffcanvasList.appendChild(li);
+        });
+        if (shipments.length === 0) {
+            const li = document.createElement('li'); li.className = 'list-group-item text-muted'; li.textContent = 'No drafts.'; shipmentOffcanvasList.appendChild(li);
+        }
+      }
+      function renderShipmentHeaderForm() {
+        const s = shipments.find(x => x.tempId === activeShipmentId); if (!s) return;
+        shipmentEditorTitle.textContent = s.metadata.truckNumber ? `Edit Draft: ${s.metadata.truckNumber}` : 'Create New Shipment Draft';
+        inpTruck.value = s.metadata.truckNumber || ''; inpDest.value  = s.metadata.destination || '';
+        selTruckType.value  = s.metadata.truckTypeId || ''; inpPallet.value = s.metadata.palletQty || '';
+        selShipmentGrade.value = s.metadata.shipmentGradeId || ''; inpRemarks.value = s.metadata.remarks || '';
+      }
+      function renderPallets() {
+        palletContainer.innerHTML = ''; const s = shipments.find(x => x.tempId === activeShipmentId);
+        if (!s || !s.pallets) return; s.pallets.forEach((p, i) => addPalletToDOM(p, i));
+      }
+      // ... (previous code) ...
+
+      function addPalletToDOM(palletData, index) {
+        const node = palletTpl.cloneNode(true);
+        const card = node.querySelector('.pallet-item-card');
+        card.dataset.idx = index;
+        node.querySelector('.pallet-number').textContent = `#${index + 1}`;
+
+        const selFlavour = node.querySelector('.sel-flavour');
+        const inpBatch = node.querySelector('.inp-batch');
+        const inpDate  = node.querySelector('.inp-date');
+        const selLine  = node.querySelector('.sel-line');
+        const inpTime  = node.querySelector('.inp-time');
+        const readBBDate = node.querySelector('.readonly-bb');
+        const gradeDisplayEl = node.querySelector('.pallet-grade-display'); // Get reference to grade display
+        const datacodeInfoEl = node.querySelector('.datacode-info'); // Get reference to datacode info display
+
+        const btnDelPallet = node.querySelector('.btn-delete-pallet');
+        const btnDupPallet = node.querySelector('.btn-duplicate-pallet');
+
+        populateSelect(selFlavour, masterData.flavours, 'id', 'flavour');
+        populateSelect(selLine, masterData.lines, 'id', 'line');
+
+        // Populate form fields with existing palletData
+        selFlavour.value = palletData.flavourId || '';
+        inpBatch.value = palletData.batch || '';
+        inpDate.value  = palletData.date || '';
+        selLine.value  = palletData.lineId || '';
+        inpTime.value  = palletData.time || '';
+        readBBDate.value = palletData.bbDate || ''; // BB date loading is correct
+
+        // FIX 1: Populate pallet grade display on initial render
+        if (palletData.gradeCode) {
+            gradeDisplayEl.value = palletData.gradeCode;
+        } else {
+            gradeDisplayEl.value = '';
+            gradeDisplayEl.placeholder = '—';
+        }
+
+        // Always ensure date code info is updated on render
+        datacodeInfoEl.textContent = generatePalletDateCodeInfo(palletData).dateCodeDisplayString;
+
+
+        async function updatePalletStateAndSave(trigger = {}) {
+          const currentS = shipments.find(s => s.tempId === activeShipmentId);
+          if (!currentS) return;
+          const pD = currentS.pallets[index];
+          if (!pD) return;
+
+          pD.flavourId = selFlavour.value;
+          pD.batch = inpBatch.value.toUpperCase();
+          pD.date = inpDate.value;
+          pD.lineId = selLine.value;
+          pD.time = inpTime.value;
+
+          const shouldFetchBBDate = trigger.source === 'prodDate' || trigger.source === 'flavourId';
+          const shouldFetchGrade = trigger.source === 'prodDate' || trigger.source === 'prodTime' ||
+                                   trigger.source === 'flavourId' || trigger.source === 'lineId' ||
+                                   trigger.source === 'batch';
+
+          if (shouldFetchBBDate) {
+              await fetchAndSetBBDate(pD, card);
+          }
+          if (shouldFetchGrade) {
+              await fetchAndSetPalletGrade(pD, card);
+          } else {
+            // FIX 2: If grade API call is not triggered, ensure the display is still updated
+            // based on the currently stored palletData.gradeCode
+            if (pD.gradeCode) {
+                gradeDisplayEl.value = pD.gradeCode;
+            } else {
+                gradeDisplayEl.value = '';
+                gradeDisplayEl.placeholder = '—';
+            }
+            // Always update the datacode info string
+            datacodeInfoEl.textContent = generatePalletDateCodeInfo(pD).dateCodeDisplayString;
+          }
+          saveShipments(); // Crucial for persistence
+        }
+
+        // ... (event listeners and initial async call remain the same) ...
+
+        selFlavour.onchange = () => updatePalletStateAndSave({ source: 'flavourId' });
+        inpBatch.oninput = () => updatePalletStateAndSave({ source: 'batch' });
+        inpDate.onchange = () => updatePalletStateAndSave({ source: 'prodDate' }); // Use onchange for date inputs
+        selLine.onchange = () => updatePalletStateAndSave({ source: 'lineId' });
+        inpTime.onchange = () => updatePalletStateAndSave({ source: 'prodTime' }); // Use onchange for time inputs
+
+        // Initial setup and grade check for existing data
+        (async () => {
+            // This initial call ensures that if data is already present,
+            // the BB Date and Grade are fetched (if conditions met) or displayed.
+            await updatePalletStateAndSave({});
+        })();
+
+
+        btnDelPallet.onclick = () => {
+            const s = shipments.find(x => x.tempId === activeShipmentId);
+            if (s) {
+                s.pallets.splice(index, 1);
+                saveShipments();
+                renderPallets();
+            }
+        };
+        btnDupPallet.onclick = () => {
+            const s = shipments.find(x => x.tempId === activeShipmentId);
+            if (s) {
+                const oP = s.pallets[index];
+                const nP = JSON.parse(JSON.stringify(oP)); // Deep copy
+                // Reset grade and bbDate for duplicate if not desired to carry over
+                // nP.bbDate = '';
+                // nP.gradeId = null;
+                // nP.gradeCode = null;
+                s.pallets.splice(index + 1, 0, nP);
+                saveShipments();
+                renderPallets();
+            }
+        };
+        palletContainer.appendChild(node);
+      }
+
+      // ... (rest of your existing code, including fetchAndSetPalletGrade) ...
+
+      function handleNewShipment() {
+        const newId = 'draft_' + Date.now(); const now = new Date().toISOString();
+        shipments.push({ tempId:newId, serverId:null, metadata:{createdDate:now, modifiedDate:now, truckNumber:'', palletQty:'', shipmentGradeId:'', destination:'', truckTypeId:'', remarks:''}, pallets:[]});
+        saveShipments(); isCreatingNewShipment = true; showEditorView(newId); offcanvasShipmentsInstance.hide();
+      }
+      btnNewShipmentOverview.onclick = handleNewShipment; btnNewShipmentOffcanvas.onclick = handleNewShipment;
+
+      [inpTruck, inpDest, selTruckType, inpPallet, selShipmentGrade].forEach(el => { // inpRemarks handled separately
+        el.oninput = () => { const s = shipments.find(x=>x.tempId===activeShipmentId); if(s){
+            s.metadata = {...s.metadata, truckNumber:inpTruck.value.toUpperCase(), destination:inpDest.value, truckTypeId:selTruckType.value, palletQty:inpPallet.value, shipmentGradeId:selShipmentGrade.value, modifiedDate:new Date().toISOString()};
+            if(s.metadata.remarks === undefined) s.metadata.remarks = inpRemarks.value; // Ensure remarks is part of metadata if not already
+            if(inpTruck.value.trim()) shipmentEditorTitle.textContent = `Edit Draft: ${inpTruck.value.trim().toUpperCase()}`;
+            saveShipments(); renderOffcanvasList();
+        }};
+      });
+      inpTruck.addEventListener('blur', (e) => { e.target.value = e.target.value.toUpperCase(); saveShipments();});
+      inpRemarks.addEventListener('input', () => {
+          const s = shipments.find(x=>x.tempId===activeShipmentId); if(s){
+              s.metadata.remarks = inpRemarks.value;
+              saveShipments();
+          }
+      });
+
+      btnAddPallet.onclick = () => { const s = shipments.find(x=>x.tempId===activeShipmentId); if(s){s.pallets.push({flavourId:'',batch:'',date:'',lineId:'',time:'',bbDate:'',gradeId:null,gradeCode:null}); saveShipments();renderPallets();}};
+      btnReturnToOverview.onclick = () => { showOverviewView(); };
+      btnDeleteShipment.onclick = async () => {
+        const s = shipments.find(x=>x.tempId===activeShipmentId); if(!s)return;
+        if(confirm(`Delete draft "${s.metadata.truckNumber||'Untitled'}"?`)){
+            if(s.serverId){ console.warn("API delete for id "+s.serverId+" not fully implemented. Deleting local.");}
+            shipments = shipments.filter(ship=>ship.tempId!==activeShipmentId); saveShipments();
+            showGlobalApiSuccess("Draft deleted."); showOverviewView();
+        }
+      };
+      btnSubmitShipment.onclick = async () => {
+        const currentS = shipments.find(s=>s.tempId===activeShipmentId); if(!currentS){alert("No active shipment.");return;}
+        if(!currentS.metadata.truckNumber){alert("Truck Number required.");inpTruck.focus();return;}
+        if(!currentS.metadata.palletQty){alert("Pallet Qty required.");inpPallet.focus();return;}
+        const pQty = parseInt(currentS.metadata.palletQty,10);
+        if(isNaN(pQty)||pQty<=0){alert("Pallet Qty must be positive.");inpPallet.focus();return;}
+        if(currentS.pallets.length!==pQty){alert(`Pallet count (${currentS.pallets.length}) vs Pallet Qty (${pQty}) mismatch.`);return;}
+
+        // Validate all pallets have required data for submission
+        for (const [i, p] of currentS.pallets.entries()) {
+            if (!p.flavourId || !p.batch || !p.date || !p.lineId || !p.time || !p.bbDate || !p.gradeId) {
+                alert(`Pallet #${i + 1} has incomplete or uncalculated data. Please fill all fields and ensure BB Date and Grade are fetched.`);
+                return;
+            }
+        }
+
+        const sGradeObj = masterData.grades.find(g=>g.id==currentS.metadata.shipmentGradeId);
+        if(sGradeObj&&sGradeObj.grade==='M'){for(const[i,p]of currentS.pallets.entries()){if(!p.gradeCode||p.gradeCode!=='M'){alert(`Shipment grade Metro, but pallet #${i+1} not Metro.`);return;}}}
+        setElementDisabled(btnSubmitShipment,true); remarksApiStatus.innerHTML='Submitting... <div class="loading-spinner"></div>';
+
+        // CHANGE 1 & 2: Construct the payload for submission
+        const palletsPayload = currentS.pallets.map(p => ({
+            flavour: parseInt(p.flavourId, 10),
+            // datacode is now an object, not a string
+            datecode: {
+                bb_date: p.bbDate,
+                batch: p.batch,
+                prod_date: p.date,
+                line: parseInt(p.lineId, 10), // Ensure line ID is sent
+                prod_time: p.time
+            },
+            grade: parseInt(p.gradeId, 10) // Ensure grade ID is sent
+        }));
+
+        const payload = {
+            truck_number: currentS.metadata.truckNumber,
+            destination: currentS.metadata.destination,
+            type: parseInt(currentS.metadata.truckTypeId, 10),
+            grade: parseInt(currentS.metadata.shipmentGradeId, 10),
+            pallet_quantity: pQty,
+            remarks: currentS.metadata.remarks,
+            pallets: palletsPayload // CHANGE 1: Pallets are now included in the main payload
+        };
+
+        try {
+            const submitted = await fetchFromAPI(API_ENDPOINTS.shipments, {method:'POST',body:JSON.stringify(payload)});
+            shipments = shipments.filter(s=>s.tempId!==activeShipmentId); saveShipments();
+            showGlobalApiSuccess(`Shipment "${submitted.truck_number||'ID: '+submitted.id}" submitted!`);
+            remarksApiStatus.innerHTML=''; showOverviewView();
+        } catch(error) {
+            showGlobalApiError(`Submit failed: ${error.message}`); remarksApiStatus.innerHTML=`<span class="text-danger">Submit failed.</span>`;
+        } finally { setElementDisabled(btnSubmitShipment,false); }
+      };
+      btnGenerateRemarks.onclick = async () => {
+        const cS=shipments.find(s=>s.tempId===activeShipmentId);if(!cS){remarksApiStatus.textContent='Error: No active shipment.';return;}
+        const{truckNumber,destination,truckTypeId,palletQty,shipmentGradeId}=cS.metadata;
+        const typeN=masterData.truckTypes.find(t=>t.id==truckTypeId)?.type||truckTypeId;
+        const gradeN=masterData.grades.find(g=>g.id==shipmentGradeId)?.name||shipmentGradeId; // Use name for prompt context
+        let pSum="No pallets."; if(cS.pallets&&cS.pallets.length > 0){
+            const pCt=cS.pallets.length;
+            const cFl=[...new Set(cS.pallets.map(p=>masterData.flavours.find(f=>f.id==p.flavourId)?.flavour||p.flavourId).filter(Boolean))];
+            pSum=`${pCt} pallet(s), e.g., ${cFl.slice(0,2).join(', ')}.`;
+        }
+        const prompt=`Concise remarks for shipment: Truck ${truckNumber}, to ${destination}, Type ${typeN}, ${palletQty} pallets, Grade ${gradeN}. Pallets: ${pSum}. 1-2 key operational notes.`;
+        remarksApiStatus.innerHTML='Generating... <div class="loading-spinner"></div>'; btnGenerateRemarks.disabled=true;
+        try{
+            const payload={contents:[{role:"user",parts:[{text:prompt}]}]};const apiKey=""; // You need to replace "" with your actual API key
+            const apiUrl=`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+            const response=await fetch(apiUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+            if(!response.ok){const err=await response.json();throw new Error(err?.error?.message||response.statusText);}
+            const result=await response.json();
+            if(result.candidates?.[0]?.content?.parts?.[0]?.text){const genTxt=result.candidates[0].content.parts[0].text;inpRemarks.value=genTxt;cS.metadata.remarks=genTxt;saveShipments();remarksApiStatus.textContent='Generated!';remarksApiStatus.className='form-text text-success';}
+            else{throw new Error('No text in response.');}
+        }catch(error){console.error('AI Remarks Error:',error);remarksApiStatus.textContent=`Error: ${error.message}`;remarksApiStatus.className='form-text text-danger';}
+        finally{btnGenerateRemarks.disabled=false;setTimeout(()=>{if(!remarksApiStatus.innerHTML.includes('Generating...'))remarksApiStatus.innerHTML='';},4000);}
+      };
+
+      async function initializeApp() {
+        try {
+            setElementDisabled(btnNewShipmentOffcanvas, true); setElementDisabled(btnNewShipmentOverview, true);
+            const [grades, lines, truckTypes, flavours] = await Promise.all([
+                fetchFromAPI(API_ENDPOINTS.grades), fetchFromAPI(API_ENDPOINTS.lines),
+                fetchFromAPI(API_ENDPOINTS.truckTypes), fetchFromAPI(API_ENDPOINTS.flavours)
+            ]);
+            masterData = { grades, lines, truckTypes, flavours };
+            populateSelect(selTruckType, masterData.truckTypes, 'id', 'type'); // CHANGE 6: No placeholder
+            populateSelect(selShipmentGrade, masterData.grades, 'id', 'grade'); // CHANGE 6: No placeholder
+            showGlobalApiSuccess("SUQCD App ready.");
+        } catch (error) {
+            showGlobalApiError("Master data load failed. App may be limited.");
+            masterData = { grades: [], lines: [], truckTypes: [], flavours: [] };
+        } finally {
+            setElementDisabled(btnNewShipmentOffcanvas, false); setElementDisabled(btnNewShipmentOverview, false);
+        }
+        showOverviewView();
+      }
+      initializeApp();
+    })();
+  </script>
+</body>
+</html>
+
+<style>
+  body {
+    padding-top: 80px; /* Increased padding for larger header */
+  }
+
+  #mainContent {
+    margin-top: 70px; /* Adjust based on header height */
+  }
+
+  /* Other styles as originally defined */
+</style>
+
+
+New shipments.html
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Shipments - SUQCD{% endblock %}
+
+{% block navbar_toggler %}
+  <button class="btn btn-outline-primary me-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasShipments" aria-controls="offcanvasShipments">
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-list" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5"/></svg>
+  </button>
+{% endblock %}
+
+{% block content %}
+  <div class="offcanvas offcanvas-start" tabindex="-1" id="offcanvasShipments" aria-labelledby="offcanvasShipmentsLabel">
+    <div class="offcanvas-header border-bottom">
+      <h5 class="offcanvas-title" id="offcanvasShipmentsLabel">All Draft Shipments</h5>
+      <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+      <ul id="shipmentOffcanvasList" class="list-group list-group-flush"></ul>
+      <div class="p-3 border-top">
+        <button id="btnNewShipmentOffcanvas" class="btn btn-primary w-100">New Shipment</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="mainContent">
+    <div id="overviewContainer">
+        <ul class="nav nav-tabs mb-3" id="shipmentTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="drafts-tab" data-bs-toggle="tab" data-bs-target="#drafts-content" type="button" role="tab">Draft Shipments</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="recorded-tab" data-bs-toggle="tab" data-bs-target="#recorded-content" type="button" role="tab">Recorded Shipments</button>
+            </li>
+        </ul>
+
+        <div class="tab-content" id="shipmentTabsContent">
+            <div class="tab-pane fade show active" id="drafts-content" role="tabpanel">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h1>Ongoing Drafts</h1>
+                    <button id="btnNewShipmentOverview" class="btn btn-lg btn-success">New Shipment</button>
+                </div>
+                <div id="shipmentCardListContainer"></div>
+                <div id="noShipmentsMessage" class="hidden">
+                    <p class="lead">No drafts found. Start a new one!</p>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="recorded-content" role="tabpanel">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h1>Submitted Shipments</h1>
+                </div>
+                <div id="recordedShipmentCardListContainer"></div>
+                <div id="noRecordedShipmentsMessage" class="hidden">
+                    <p class="lead">No recorded shipments found in the database.</p>
+                </div>
+                <nav id="recordedPagination" class="mt-4 hidden" aria-label="Recorded shipments navigation">
+                    <ul class="pagination justify-content-center">
+                        <li class="page-item" id="prevPageItem"><a class="page-link" href="#">Previous</a></li>
+                        <li class="page-item" id="nextPageItem"><a class="page-link" href="#">Next</a></li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+
+    <div id="editorContainer" class="hidden">
+      <div class="shipment-header">
+        <h2 id="shipmentEditorTitle">Shipment Details</h2>
+        <div id="shipmentForm" class="shipment-metadata">
+          <div class="row g-2">
+            <div class="col-5">
+              <label for="inpTruck" class="form-label">Truck Number</label>
+              <input id="inpTruck" class="form-control uppercase" />
+            </div>
+            <div class="col-4">
+              <label for="inpPalletQty" class="form-label">Pallet Qty</label>
+              <input id="inpPalletQty" type="number" class="form-control" />
+            </div>
+            <div class="col-3">
+              <label for="selShipmentGrade" class="form-label">Grade</label>
+              <select id="selShipmentGrade" class="form-select no-arrow"></select>
+            </div>
+            <div class="col-12">
+              <label for="inpDest" class="form-label">Destination</label>
+              <input id="inpDest" class="form-control" />
+            </div>
+            <div class="col-6">
+              <label for="selTruckType" class="form-label">Truck Type</label>
+              <select id="selTruckType" class="form-select no-arrow"></select>
+            </div>
+             <div class="col-6">
+                <div class="ai-remarks-group">
+                    <label for="inpRemarks" class="form-label">Remarks</label>
+                    <button id="btnGenerateRemarks" class="btn btn-sm btn-outline-primary btn-ai-remarks">✨ Generate</button>
+                </div>
+                <input type="text" id="inpRemarks" class="form-control" />
+                <div id="remarksApiStatus" class="form-text"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="mt-4">Shipment Pallets</h3>
+      <button id="btnAddPallet" class="btn btn-info mb-3 btn-sm">Add Pallet</button>
+      <div id="palletContainer"></div>
+
+      <div class="editor-footer-actions">
+          <button id="btnReturnToOverview" class="btn btn-outline-secondary">Return to Overview</button>
+          <div class="main-actions">
+              <button id="btnDeleteShipment" class="btn btn-danger">Delete</button>
+              <button id="btnSaveDraft" class="btn btn-secondary">Save Draft</button>
+              <button id="btnSubmitShipment" class="btn btn-primary">Submit Shipment</button>
+          </div>
+      </div>
+    </div>
+  </div>
+
+  <template id="shipmentCardTpl">
+    <div class="card shipment-card">
+      <div class="card-header d-flex justify-content-between align-items-center" data-bs-toggle="collapse">
+        <div>
+          <strong class="truck-number"></strong>
+          <small class="shipment-date text-muted ms-2"></small>
+        </div>
+        <div class="card-actions">
+          </div>
+      </div>
+      <div class="collapse">
+        <div class="card-body">
+          <p class="mb-1"><strong>Destination:</strong> <span class="dest"></span></p>
+          <p class="mb-1"><strong>Type:</strong> <span class="type"></span>, <strong>Grade:</strong> <span class="grade-symbol"></span></p>
+          <p class="mb-0"><strong>Remarks:</strong> <span class="remarks"></span></p>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <template id="palletTpl">
+    <div class="card pallet-item-card">
+      <div class="card-row card-row-top">
+        <div>
+          <label class="form-label">Flavour</label>
+          <select class="form-select sel-flavour no-arrow"></select>
+        </div>
+        <div>
+          <label class="form-label">Pallet Grade</label>
+          <input type="text" class="form-control pallet-grade-display" readonly placeholder="—" />
+        </div>
+      </div>
+      <div class="mid-group">
+        <div class="row g-2">
+          <div class="col-6">
+            <label class="form-label">BB Date</label>
+            <input type="date" class="form-control readonly-bb" readonly />
+          </div>
+          <div class="col-6">
+            <label class="form-label">Batch No</label>
+            <input type="text" class="form-control inp-batch uppercase" maxlength="10" />
+          </div>
+        </div>
+        <div class="row g-2 mt-2">
+          <div class="col-5">
+            <label class="form-label">Prod Date</label>
+            <input type="date" class="form-control inp-date" />
+          </div>
+          <div class="col-2">
+            <label class="form-label">Line</label>
+            <select class="form-select sel-line no-arrow"></select>
+          </div>
+          <div class="col-5">
+            <label class="form-label">Prod Time</label>
+            <input type="time" class="form-control inp-time" />
+          </div>
+        </div>
+      </div>
+      <p class="mt-2 mb-1"><small><strong>Date Code Info:</strong> <span class="datacode-info"></span></small></p>
+      <div class="card-actions">
+        <div class="left-actions">
+          <span class="badge bg-secondary pallet-number"></span>
+          <button class="btn btn-danger btn-sm btn-delete-pallet">Delete</button>
+        </div>
+        <div class="right-actions">
+          <button class="btn btn-secondary btn-sm btn-duplicate-pallet">Duplicate</button>
+        </div>
+      </div>
+    </div>
+  </template>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/shipments.js' %}"></script>
+{% endblock %}
+
+
+base.html
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}SUQCD{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+</head>
+<body>
+
+  <nav class="navbar fixed-top navbar-expand-lg navbar-light bg-light border-bottom">
+    <div class="container-fluid">
+      {% block navbar_toggler %}{% endblock %}
+      
+      <a class="navbar-brand mb-0 h1" href="#">SUQCD</a>
+      
+      <div class="ms-auto d-flex align-items-center">
+        <ul class="navbar-nav flex-row">
+          <li class="nav-item">
+            <a class="nav-link {% if request.resolver_match.view_name == 'frontend:shipments' %}active{% endif %}" href="{% url 'frontend:shipments' %}">Shipments</a>
+          </li>
+          <li class="nav-item ms-2">
+            <a class="nav-link {% if request.resolver_match.view_name == 'frontend:laboratory' %}active{% endif %}" href="{% url 'frontend:laboratory' %}">Laboratory</a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container py-4 main-container">
+    {% block content %}{% endblock %}
+  </div>
+
+  <div id="globalApiStatus" class="toast align-items-center text-white bg-danger border-0" role="alert" aria-live="assertive" aria-atomic="true">
+    <div class="d-flex">
+        <div class="toast-body" id="globalApiStatusText"></div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{% static 'js/utils.js' %}"></script>
+  
+  {% block scripts %}{% endblock %}
+</body>
+</html>
+
+laboratory.html
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Laboratory - SUQCD{% endblock %}
+
+{% block content %}
+<div id="mainContent">
+    <ul class="nav nav-tabs mb-3" id="labTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="entry-tab" data-bs-toggle="tab" data-bs-target="#entry-content" type="button" role="tab">New Log Entry</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="recorded-logs-tab" data-bs-toggle="tab" data-bs-target="#recorded-logs-content" type="button" role="tab">Recorded Logs</button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="labTabsContent">
+        <div class="tab-pane fade show active" id="entry-content" role="tabpanel">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Hourly Lab Analysis</h2>
+                </div>
+                <div class="card-body">
+                    <form id="labLogForm">
+                        <h4 class="mb-3">Product Information</h4>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="selFlavour" class="form-label">Flavour</label>
+                                <select id="selFlavour" class="form-select"></select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="inpProdDate" class="form-label">Production Date</label>
+                                <input type="date" id="inpProdDate" class="form-control">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="inpBatch" class="form-label">Batch No</label>
+                                <input type="text" id="inpBatch" class="form-control uppercase" maxlength="10">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="selLine" class="form-label">Line</label>
+                                <select id="selLine" class="form-select"></select>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="inpTime" class="form-label">Production Time</label>
+                                <input type="time" id="inpTime" class="form-control">
+                            </div>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <h4 class="mb-3">Test Results</h4>
+                        <div class="row g-3">
+                            <div class="col-sm-4">
+                                <label for="inpCo2" class="form-label">CO₂</label>
+                                <input type="number" id="inpCo2" class="form-control">
+                            </div>
+                            <div class="col-sm-4">
+                                <label for="inpTa" class="form-label">Titratable Acid</label>
+                                <input type="number" id="inpTa" class="form-control">
+                            </div>
+                            <div class="col-sm-4 hidden" id="brixGroup">
+                                <label for="inpBrix" class="form-label">Brix</label>
+                                <input type="number" id="inpBrix" class="form-control">
+                            </div>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <div id="gradeCheckResult" class="alert alert-secondary" role="alert">
+                            Fill out the form to check the grade.
+                        </div>
+
+                        <button id="btnSubmitLabLog" class="w-100 btn btn-primary btn-lg" type="button" disabled>Submit Lab Log</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tab-pane fade" id="recorded-logs-content" role="tabpanel">
+            <h2 class="mb-3">Recorded Lab Logs</h2>
+            <div id="recordedLogsContainer"></div>
+            <div id="noRecordedLogsMessage" class="hidden">
+                <p class="lead">No lab logs found in the database.</p>
+            </div>
+            <nav id="logsPagination" class="mt-4 hidden" aria-label="Recorded logs navigation">
+                <ul class="pagination justify-content-center">
+                    <li class="page-item" id="logsPrevPageItem"><a class="page-link" href="#">Previous</a></li>
+                    <li class="page-item" id="logsNextPageItem"><a class="page-link" href="#">Next</a></li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/lab.js' %}"></script>
+{% endblock %}
+
+styles.css
+body {
+  padding-top: 70px;
+}
+.main-container {
+  padding-top: 20px;
+}
+#globalApiStatus {
+    position: fixed; bottom: 10px; right: 10px;
+    z-index: 1050; min-width: 200px;
+}
+
+@media (max-width: 767.98px) {
+  .offcanvas.offcanvas-start { width: 75% !important; }
+}
+ @media (min-width: 768px) {
+  .offcanvas.offcanvas-start { width: 380px !important; }
+}
+.offcanvas-body { padding: 0; }
+#shipmentOffcanvasList .list-group-item { cursor: pointer; }
+#shipmentOffcanvasList .list-group-item.active { background-color: #0d6efd; color: white; }
+
+#overviewContainer .card { margin-bottom:1rem; border:1px solid #ddd; border-radius:12px; box-shadow:0 2px 6px rgba(0,0,0,0.05); }
+#overviewContainer .card-header { cursor: pointer; background:#e9ecef; }
+#overviewContainer .card-body { padding:1rem; }
+#overviewContainer .card-actions { display:flex; justify-content:flex-end; gap:0.5rem; }
+#overviewContainer .collapse.show .card-body { border-top:1px solid #ddd; }
+#noShipmentsMessage, #noRecordedShipmentsMessage, #noRecordedLogsMessage { text-align: center; padding: 2rem; border: 2px dashed #ddd; border-radius: 8px; background-color: #f8f9fa; }
+
+.shipment-header {
+  background:#f0f2f5;
+  padding:1rem; border-radius:8px; margin-bottom:1rem; box-shadow:0 2px 4px rgba(0,0,0,0.05);
+}
+.shipment-header h2 { font-size:1.5rem; margin-bottom:0.5rem; }
+.shipment-metadata .form-label { font-weight:600; color:#495057; font-size:0.75rem; text-transform:uppercase; letter-spacing:0.5px; margin-bottom: 0.25rem; }
+
+#editorContainer .card.pallet-item-card { background-color: #fff; margin-bottom:1rem; padding:1rem; border:1px solid #ddd; border-radius:12px; box-shadow:0 2px 6px rgba(0,0,0,0.05); }
+#editorContainer .card-row { display:flex; flex-wrap: wrap; gap:0.75rem; margin-bottom:0.75rem; }
+#editorContainer .card-row-top > div { flex-grow: 1; }
+#editorContainer .card-row-top > div:first-child { flex-basis: 60%; }
+#editorContainer .card-row-top > div:last-child { flex-basis: 35%; }
+#editorContainer .mid-group { background:#f8f9fa; border-radius:8px; padding:0.75rem; margin-bottom:0.75rem; }
+#editorContainer .mid-group .row > [class*="col-"] { margin-bottom: 0.5rem; }
+
+#editorContainer .card-actions { display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-top:0.5rem; }
+#editorContainer .left-actions { display:flex; align-items:center; gap:0.5rem; }
+#editorContainer .right-actions { display:flex; gap:0.5rem; }
+
+.form-label, .form-control, .form-select { font-size:0.9rem; }
+.form-control, .form-select { border-radius:6px; padding:0.375rem 0.75rem; }
+.form-control.uppercase { text-transform: uppercase; }
+
+.form-select.no-arrow {
+    background-image: none !important;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    padding-right: 0.75rem;
+}
+
+.hidden { display: none !important; }
+.loading-spinner {
+    display: inline-block; width: 1rem; height: 1rem;
+    border: 2px solid currentColor; border-right-color: transparent;
+    border-radius: 50%; animation: spinner-border .75s linear infinite;
+    vertical-align: text-bottom; margin-left: 0.5rem;
+}
+@keyframes spinner-border { to { transform: rotate(360deg); } }
+
+.ai-remarks-group { position: relative; margin-top: 0.5rem; }
+.ai-remarks-group .btn-ai-remarks {
+    position: absolute; top: -2px; right: 0;
+    font-size: 0.75rem; padding: 0.1rem 0.4rem;
+}
+#remarksApiStatus { font-size: 0.8rem; margin-top: 0.25rem; }
+
+.editor-footer-actions {
+    display: flex; flex-wrap: wrap; justify-content: space-between;
+    align-items: center; margin-top: 1.5rem; padding-top: 1rem;
+    border-top: 1px solid #dee2e6;
+}
+.editor-footer-actions .btn.btn-sm {
+    font-size: 0.75rem;
+    padding: 0.25rem 0.5rem;
+}
+ .editor-footer-actions .main-actions { display: flex; gap: 0.5rem; }
+
+@media (max-width: 575.98px) {
+  .editor-footer-actions { flex-direction: column; align-items: stretch; }
+  .editor-footer-actions .btn-return-overview { margin-bottom: 0.5rem; }
+  .editor-footer-actions .main-actions { width: 100%; justify-content: space-between; }
+  .editor-footer-actions .main-actions .btn { flex-grow: 1; }
+}
+
+/* Laboratory Specific styles */
+#recorded-logs-content .log-card {
+    background-color: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+}
+#recorded-logs-content .log-card p {
+    margin-bottom: 0.25rem;
+}
+
+utils.js
+// Global utility functions shared across all pages
+
+/**
+ * Retrieves a cookie value by name.
+ * @param {string} name The name of the cookie to retrieve.
+ * @returns {string|null} The cookie value or null if not found.
+ */
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// --- Global Toast Notification System ---
+const globalApiStatusEl = document.getElementById('globalApiStatus');
+const globalApiStatusText = document.getElementById('globalApiStatusText');
+const globalApiStatusToast = new bootstrap.Toast(globalApiStatusEl, { delay: 5000 });
+
+function showGlobalApiError(message) {
+    globalApiStatusText.textContent = message;
+    globalApiStatusEl.classList.remove('bg-success');
+    globalApiStatusEl.classList.add('bg-danger');
+    globalApiStatusToast.show();
+}
+
+function showGlobalApiSuccess(message) {
+    globalApiStatusText.textContent = message;
+    globalApiStatusEl.classList.remove('bg-danger');
+    globalApiStatusEl.classList.add('bg-success');
+    globalApiStatusToast.show();
+}
+
+/**
+ * A wrapper for the fetch API that handles CSRF tokens, headers, and error parsing.
+ * @param {string} endpoint The API endpoint to call.
+ * @param {object} options The options object for the fetch call.
+ * @returns {Promise<any>} The JSON response from the API.
+ */
+async function fetchFromAPI(endpoint, options = {}) {
+    const csrftoken = getCookie('csrftoken');
+    const defaultHeaders = { 'Content-Type': 'application/json' };
+
+    if (csrftoken && ['POST', 'PUT', 'DELETE', 'PATCH'].includes(options.method?.toUpperCase())) {
+        defaultHeaders['X-CSRFToken'] = csrftoken;
+    }
+
+    options.headers = { ...defaultHeaders, ...options.headers };
+    options.credentials = 'include';
+
+    try {
+      const response = await fetch(endpoint, options);
+      if (!response.ok) {
+        let errorData;
+        try { errorData = await response.json(); } catch (e) { errorData = { message: response.statusText }; }
+        console.error("API Response Error Data:", errorData);
+
+        // Comprehensive error message parsing from DRF
+        let detail = 'Unknown API error';
+        if (typeof errorData === 'string') detail = errorData;
+        else if (errorData.detail) detail = errorData.detail;
+        else if (Array.isArray(errorData) && errorData.length > 0 && typeof errorData[0] === 'string') detail = errorData[0];
+        else if (typeof errorData === 'object' && errorData !== null) {
+            const fieldErrorKey = Object.keys(errorData)[0];
+            if (fieldErrorKey && Array.isArray(errorData[fieldErrorKey])) {
+                detail = `${fieldErrorKey}: ${errorData[fieldErrorKey][0]}`;
+            } else if (fieldErrorKey) {
+                detail = `${fieldErrorKey}: ${errorData[fieldErrorKey]}`;
+            }
+        } else if (errorData.message) detail = errorData.message;
+        throw new Error(`API Error (${response.status}): ${detail}`);
+      }
+      // Handle 204 No Content response
+      if (response.status === 204) return null;
+      return response.json();
+    } catch (error) {
+      console.error(`Fetch error from ${endpoint}:`, error);
+      showGlobalApiError(error.message);
+      throw error;
+    }
+}
+
+/**
+ * Debounce function to limit how often a function gets called.
+ * @param {function} func The function to debounce.
+ * @param {number} wait The delay in milliseconds.
+ * @returns {function} The debounced function.
+ */
+function debounce(func, wait) {
+    let timeout;
+    return function executedFunction(...args) {
+        const later = () => {
+            clearTimeout(timeout);
+            func(...args);
+        };
+        clearTimeout(timeout);
+        timeout = setTimeout(later, wait);
+    };
+};
+
+
+lab.js
+(function() {
+    // --- API and Configuration ---
+    const BASE_API_URL = '';
+    const API_ENDPOINTS = {
+        flavours: `${BASE_API_URL}/api/trace/flavours/`,
+        lines: `${BASE_API_URL}/api/trace/lines/`,
+        computeGrade: `${BASE_API_URL}/api/lab/compute-grade/`,
+        createLog: `${BASE_API_URL}/api/lab/hourly-analysis/`,
+        getLogs: `${BASE_API_URL}/api/lab/logs/`,
+        checkExpiry: `${BASE_API_URL}/api/trace/check-expiry/`,
+    };
+
+    // --- DOM Elements ---
+    const labLogForm = document.getElementById('labLogForm');
+    const selFlavour = document.getElementById('selFlavour');
+    const inpProdDate = document.getElementById('inpProdDate');
+    const inpBatch = document.getElementById('inpBatch');
+    const selLine = document.getElementById('selLine');
+    const inpTime = document.getElementById('inpTime');
+    const inpCo2 = document.getElementById('inpCo2');
+    const inpTa = document.getElementById('inpTa');
+    const inpBrix = document.getElementById('inpBrix');
+    const brixGroup = document.getElementById('brixGroup');
+    const gradeCheckResult = document.getElementById('gradeCheckResult');
+    const btnSubmitLabLog = document.getElementById('btnSubmitLabLog');
+
+    // Recorded Logs Elements
+    const recordedLogsContainer = document.getElementById('recordedLogsContainer');
+    const noRecordedLogsMessage = document.getElementById('noRecordedLogsMessage');
+    const logsPaginationNav = document.getElementById('logsPagination');
+    const logsPrevPageItem = document.getElementById('logsPrevPageItem');
+    const logsNextPageItem = document.getElementById('logsNextPageItem');
+
+    // --- State ---
+    let masterData = { flavours: [], lines: [] };
+
+    // --- Initialization ---
+    async function initializeApp() {
+        try {
+            const [flavours, lines] = await Promise.all([
+                fetchFromAPI(API_ENDPOINTS.flavours),
+                fetchFromAPI(API_ENDPOINTS.lines),
+            ]);
+            masterData = { flavours: flavours.results, lines: lines.results };
+            populateSelects(); // This will now work
+        } catch (error) {
+            showGlobalApiError("Failed to load essential data.");
+        }
+        setupEventListeners();
+    }
+    
+    /**
+     * FIX: Fills the select dropdowns with master data.
+     */
+    function populateSelects() {
+        // Helper to populate a single select element
+        const populate = (el, items, valueField, textField) => {
+            el.innerHTML = '<option value="" disabled selected>-- Select --</option>'; // Add a default placeholder
+            items.forEach(item => {
+                const option = document.createElement('option');
+                option.value = item[valueField];
+                option.textContent = item[textField];
+                el.appendChild(option);
+            });
+        };
+
+        populate(selFlavour, masterData.flavours, 'id', 'flavour');
+        populate(selLine, masterData.lines, 'id', 'line');
+    }
+
+    function setupEventListeners() {
+        selFlavour.addEventListener('change', handleFlavourChange);
+        labLogForm.addEventListener('input', debounce(triggerGradeCheck, 500));
+        btnSubmitLabLog.addEventListener('click', handleSubmit);
+        
+        // Listen for when the "Recorded Logs" tab is shown
+        document.getElementById('recorded-logs-tab').addEventListener('shown.bs.tab', () => fetchAndRenderRecordedLogs());
+        
+        // Pagination for recorded logs
+        logsPrevPageItem.addEventListener('click', (e) => { e.preventDefault(); const url = e.target.closest('li').dataset.url; if (url) fetchAndRenderRecordedLogs(url); });
+        logsNextPageItem.addEventListener('click', (e) => { e.preventDefault(); const url = e.target.closest('li').dataset.url; if (url) fetchAndRenderRecordedLogs(url); });
+    }
+    
+    function handleFlavourChange() {
+        const selectedFlavourId = selFlavour.value;
+        if (!selectedFlavourId) {
+            brixGroup.classList.add('hidden');
+            return;
+        }
+        const flavour = masterData.flavours.find(f => f.id == selectedFlavourId);
+        brixGroup.classList.toggle('hidden', !flavour?.sugar);
+        triggerGradeCheck();
+    }
+
+    async function triggerGradeCheck() {
+        const flavourId = selFlavour.value;
+        const co2 = inpCo2.value;
+        const ta = inpTa.value;
+        const brix = inpBrix.value;
+        const flavour = masterData.flavours.find(f => f.id == flavourId);
+
+        if (!flavourId || !co2 || !ta || (flavour?.sugar && !brix)) {
+            gradeCheckResult.innerHTML = "Fill out all required fields to check grade.";
+            gradeCheckResult.className = 'alert alert-secondary';
+            btnSubmitLabLog.disabled = true;
+            return;
+        }
+
+        const payload = {
+            flavour: parseInt(flavourId),
+            co2: parseInt(co2),
+            t_acid: parseInt(ta),
+            brix: (flavour?.sugar) ? parseInt(brix) : null,
+        };
+        
+        gradeCheckResult.innerHTML = 'Checking grade... <div class="loading-spinner"></div>';
+        gradeCheckResult.className = 'alert alert-info';
+        btnSubmitLabLog.disabled = true;
+
+        try {
+            const result = await fetchFromAPI(API_ENDPOINTS.computeGrade, {
+                method: 'POST',
+                body: JSON.stringify(payload)
+            });
+            const remarks = result.remarks === 'ok' ? 'All tests within spec.' : `Out of spec: ${result.remarks}.`;
+            gradeCheckResult.innerHTML = `<strong>Grade: ${result.grade.name} (${result.grade.grade})</strong>. ${remarks}`;
+            gradeCheckResult.className = result.remarks === 'ok' ? 'alert alert-success' : 'alert alert-warning';
+            btnSubmitLabLog.disabled = false;
+        } catch (error) {
+            gradeCheckResult.innerHTML = `<strong>Error:</strong> ${error.message}`;
+            gradeCheckResult.className = 'alert alert-danger';
+        }
+    }
+
+    async function handleSubmit() {
+        const flavourId = selFlavour.value;
+        const prodDate = inpProdDate.value;
+
+        // --- 1. Form Validation ---
+        if (!flavourId || !prodDate || !inpBatch.value || !selLine.value || !inpTime.value || !inpCo2.value || !inpTa.value) {
+            showGlobalApiError("Please fill all fields before submitting.");
+            return;
+        }
+
+        btnSubmitLabLog.disabled = true;
+        btnSubmitLabLog.innerHTML = 'Submitting... <div class="loading-spinner"></div>';
+
+        try {
+            // --- 2. Fetch the Best Before Date First ---
+            const expiryResponse = await fetchFromAPI(API_ENDPOINTS.checkExpiry, {
+                method: 'POST',
+                body: JSON.stringify({ flavour: parseInt(flavourId), prod_date: prodDate })
+            });
+            const bbDate = expiryResponse.bb_date;
+            if (!bbDate) {
+                throw new Error("Could not calculate the Best Before date from the server.");
+            }
+
+            // --- 3. Construct the Final Payload ---
+            const payload = {
+                flavour: parseInt(flavourId),
+                co2: parseInt(inpCo2.value),
+                t_acid: parseInt(inpTa.value),
+                brix: inpBrix.value ? parseInt(inpBrix.value) : null,
+                datecode: {
+                    bb_date: bbDate,
+                    batch: inpBatch.value.toUpperCase(),
+                    prod_date: prodDate,
+                    line: parseInt(selLine.value),
+                    prod_time: inpTime.value
+                }
+            };
+
+            // --- 4. Submit the Lab Log ---
+            await fetchFromAPI(API_ENDPOINTS.createLog, {
+                method: 'POST',
+                body: JSON.stringify(payload)
+            });
+
+            showGlobalApiSuccess("Lab log saved successfully!");
+            labLogForm.reset();
+            handleFlavourChange(); // Hides Brix field if necessary
+            gradeCheckResult.className = 'alert alert-secondary';
+            gradeCheckResult.innerHTML = 'Fill out the form to check the grade.';
+
+        } catch (error) {
+            showGlobalApiError(`Failed to save log: ${error.message}`);
+        } finally {
+            btnSubmitLabLog.disabled = false;
+            btnSubmitLabLog.innerHTML = 'Submit Lab Log';
+        }
+    }
+
+    async function fetchAndRenderRecordedLogs(url = null) {
+        recordedLogsContainer.innerHTML = `<div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>`;
+        const fetchUrl = url || API_ENDPOINTS.getLogs;
+
+        try {
+            const data = await fetchFromAPI(fetchUrl);
+            recordedLogsContainer.innerHTML = '';
+
+            if (data.results.length === 0) {
+                document.getElementById('noRecordedLogsMessage').classList.remove('hidden');
+            } else {
+                document.getElementById('noRecordedLogsMessage').classList.add('hidden');
+                data.results.forEach(log => {
+                    const card = document.createElement('div');
+                    card.className = 'log-card';
+                    card.innerHTML = `
+                        <p><strong>Log ID:</strong> ${log.id} | <strong>Recorded by:</strong> ${log.user}</p>
+                        <p><strong>Flavour:</strong> ${log.flavour.flavour} | <strong>Grade:</strong> ${log.grade.name}</p>
+                        <p><strong>Date Code:</strong> [${log.datecode.prod_date} ${log.datecode.prod_time}, BATCH: ${log.datecode.batch}, LINE: ${log.datecode.line.line}]</p>
+                        <p><small class="text-muted">Recorded at: ${new Date(log.created_at).toLocaleString()}</small></p>
+                    `;
+                    recordedLogsContainer.appendChild(card);
+                });
+            }
+            updatePaginationControls(data.previous, data.next);
+        } catch (error) {
+            recordedLogsContainer.innerHTML = `<p class="text-danger">Failed to load lab logs.</p>`;
+        }
+    }
+
+    function updatePaginationControls(prevUrl, nextUrl) {
+        logsPaginationNav.classList.toggle('hidden', !prevUrl && !nextUrl);
+        logsPrevPageItem.dataset.url = prevUrl || '';
+        logsPrevPageItem.classList.toggle('disabled', !prevUrl);
+        logsNextPageItem.dataset.url = nextUrl || '';
+        logsNextPageItem.classList.toggle('disabled', !nextUrl);
+    }
+    
+    initializeApp();
+})();
+
+
+shipments.js
+(function() {
+    // --- API and Local Storage Configuration ---
+    const BASE_API_URL = ''; // Adjust if your API is hosted elsewhere
+    const API_ENDPOINTS = {
+        grades: `${BASE_API_URL}/api/trace/grades/`,
+        lines: `${BASE_API_URL}/api/trace/lines/`,
+        truckTypes: `${BASE_API_URL}/api/trace/truck-types/`,
+        flavours: `${BASE_API_URL}/api/trace/flavours/`,
+        shipments: `${BASE_API_URL}/api/trace/shipments/`,
+        checkGrade: `${BASE_API_URL}/api/trace/check-grade/`,
+        checkExpiry: `${BASE_API_URL}/api/trace/check-expiry/`,
+        // Assuming AI remarks API might be separate or part of your backend
+        // aiRemarks: `${BASE_API_URL}/api/trace/generate-remarks/`, // Example
+    };
+    const DRAFT_STORAGE_KEY = 'suqcd_shipments_v1';
+
+    // --- Global State ---
+    let drafts = [];
+    let activeShipment = { id: null, isDraft: true };
+    let masterData = { grades: [], lines: [], truckTypes: [], flavours: [] };
+
+    // --- DOM Element References ---
+    const overviewContainer = document.getElementById('overviewContainer');
+    const editorContainer = document.getElementById('editorContainer');
+    const shipmentCardListContainer = document.getElementById('shipmentCardListContainer');
+    // const recordedShipmentCardListContainer = document.getElementById('recordedShipmentCardListContainer'); // Not in provided HTML
+    const noShipmentsMessage = document.getElementById('noShipmentsMessage');
+    // const noRecordedShipmentsMessage = document.getElementById('noRecordedShipmentsMessage'); // Not in provided HTML
+    const shipmentOffcanvasList = document.getElementById('shipmentOffcanvasList');
+    // Ensure bootstrap is loaded for this to work
+    const offcanvasShipmentsInstance = new bootstrap.Offcanvas(document.getElementById('offcanvasShipments')); 
+    
+    // Buttons
+    const btnNewShipmentOverview = document.getElementById('btnNewShipmentOverview');
+    const btnNewShipmentOffcanvas = document.getElementById('btnNewShipmentOffcanvas');
+    const btnAddPallet = document.getElementById('btnAddPallet');
+    const btnSubmitShipment = document.getElementById('btnSubmitShipment');
+    const btnDeleteShipment = document.getElementById('btnDeleteShipment');
+    const btnReturnToOverview = document.getElementById('btnReturnToOverview');
+    // const btnSaveDraft = document.getElementById('btnSaveDraft'); // This button wasn't in shipments-old.html
+    const btnGenerateRemarks = document.getElementById('btnGenerateRemarks'); // Assuming this button exists
+    
+    // Editor Form Fields
+    const shipmentEditorTitle = document.getElementById('shipmentEditorTitle');
+    const inpTruck = document.getElementById('inpTruck');
+    const inpDest  = document.getElementById('inpDest');
+    const selTruckType = document.getElementById('selTruckType');
+    const inpPalletQty = document.getElementById('inpPallet'); // Corrected ID based on HTML
+    const selShipmentGrade = document.getElementById('selShipmentGrade');
+    const inpRemarks = document.getElementById('inpRemarks');
+    const remarksApiStatus = document.getElementById('remarksApiStatus'); // Assuming this element exists
+    const palletContainer = document.getElementById('palletContainer');
+
+    // Templates
+    const palletTpl = document.getElementById('palletTpl').content;
+    const shipmentCardTpl = document.getElementById('shipmentCardTpl').content;
+
+    // Global Toast Notification (Moved from utils.js, assuming it's within this scope now)
+    const globalApiStatusToastEl = document.getElementById('globalApiStatus');
+    const globalApiStatusText = document.getElementById('globalApiStatusText');
+    const globalApiStatusToast = new bootstrap.Toast(globalApiStatusToastEl, { delay: 5000 });
+
+    // --- Helper functions for Drafts ---
+    const loadDrafts = () => JSON.parse(localStorage.getItem(DRAFT_STORAGE_KEY) || '[]');
+    const saveDrafts = () => localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(drafts));
+
+    // --- Utility Functions (from utils.js or refined) ---
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    function showGlobalApiError(message) {
+        globalApiStatusText.textContent = message;
+        globalApiStatusToastEl.classList.remove('bg-success');
+        globalApiStatusToastEl.classList.add('bg-danger');
+        globalApiStatusToast.show();
+    }
+
+    function showGlobalApiSuccess(message) {
+        globalApiStatusText.textContent = message;
+        globalApiStatusToastEl.classList.remove('bg-danger');
+        globalApiStatusToastEl.classList.add('bg-success');
+        globalApiStatusToast.show();
+    }
+
+    async function fetchFromAPI(endpoint, options = {}) {
+        const csrftoken = getCookie('csrftoken');
+        const defaultHeaders = { 'Content-Type': 'application/json' };
+        if (csrftoken && ['POST', 'PUT', 'DELETE', 'PATCH'].includes(options.method?.toUpperCase())) {
+            defaultHeaders['X-CSRFToken'] = csrftoken;
+        }
+        options.headers = { ...defaultHeaders, ...options.headers };
+        options.credentials = 'include';
+        try {
+          const response = await fetch(endpoint, options);
+          if (!response.ok) {
+            let errorData; try { errorData = await response.json(); } catch (e) { errorData = { message: response.statusText }; }
+            console.error("API Response Error Data:", errorData);
+            let detail = 'Unknown API error';
+            if (typeof errorData === 'string') detail = errorData;
+            else if (errorData.detail) detail = errorData.detail;
+            else if (Array.isArray(errorData) && errorData.length > 0 && typeof errorData[0] === 'string') detail = errorData[0];
+            else if (typeof errorData === 'object' && errorData !== null) {
+                const fieldErrorKey = Object.keys(errorData)[0];
+                if (fieldErrorKey && Array.isArray(errorData[fieldErrorKey]) && errorData[fieldErrorKey].length > 0) detail = `${fieldErrorKey}: ${errorData[fieldErrorKey][0]}`;
+                else if (fieldErrorKey) detail = `${fieldErrorKey}: ${errorData[fieldErrorKey]}`;
+            } else if (errorData.message) detail = errorData.message;
+            throw new Error(`API Error (${response.status}): ${detail}`);
+          }
+          if (response.status === 204) return null;
+          return response.json();
+        } catch (error) {
+          console.error(`Fetch error from ${endpoint}:`, error);
+          showGlobalApiError(error.message);
+          throw error;
+        }
+    }
+
+    function debounce(func, wait) {
+        let timeout;
+        return function executedFunction(...args) {
+            const later = () => {
+                clearTimeout(timeout);
+                func(...args);
+            };
+            clearTimeout(timeout);
+            timeout = setTimeout(later, wait);
+        };
+    };
+
+    // --- Date Code and Pallet Grade/BB Date Helpers ---
+    function generatePalletDateCodeInfo(p) {
+        const batch_no = (p.batch || "").toUpperCase();
+        const prod_date = p.date || "";
+        const lineId = p.lineId || "";
+        const lineCode = (lineId && masterData.lines.length > 0 ? masterData.lines.find(l => l.id == lineId)?.line : '').toUpperCase();
+        const prod_time = p.time || "";
+        const flavourId = p.flavourId || "";
+
+        const isCompleteForApiCheck = !!(prod_date && lineId && prod_time && flavourId && batch_no);
+
+        return {
+            datecodeObject: {
+                bb_date: p.bbDate || null,
+                batch: batch_no,
+                prod_date: prod_date,
+                line: lineId,
+                prod_time: prod_time,
+            },
+            dateCodeDisplayString: `[${formatDateForDateCode(prod_date)},${batch_no},${formatDateForDateCode(prod_date)},${lineCode},${formatTimeForDateCode(prod_time)}]`,
+            isCompleteForApiCheck: isCompleteForApiCheck
+        };
+    }
+    function formatDateForDateCode(dateStr) {
+        if (!dateStr) return ""; const parts = dateStr.split('-');
+        if (parts.length !== 3) return ""; return parts[2] + parts[1] + parts[0].substring(2);
+    }
+    function formatTimeForDateCode(timeStr) {
+        if (!timeStr) return ""; return timeStr.replace(/:/g, "");
+    }
+
+    async function fetchAndSetBBDate(palletData, palletCardNode) {
+        const readonlyBbEl = palletCardNode.querySelector('.readonly-bb');
+        const flavourId = palletData.flavourId;
+        const prodDate = palletData.date;
+
+        if (!flavourId || !prodDate) {
+            palletData.bbDate = '';
+            readonlyBbEl.value = '';
+            return;
+        }
+
+        readonlyBbEl.value = 'Fetching...';
+        try {
+            const response = await fetchFromAPI(API_ENDPOINTS.checkExpiry, {
+                method: 'POST',
+                body: JSON.stringify({
+                    flavour: parseInt(flavourId, 10),
+                    prod_date: prodDate
+                })
+            });
+            if (response && response.bb_date) {
+                palletData.bbDate = response.bb_date;
+                readonlyBbEl.value = response.bb_date;
+            } else {
+                palletData.bbDate = '';
+                readonlyBbEl.value = 'N/A';
+                console.warn('check-expiry API did not return bb_date:', response);
+            }
+        } catch (error) {
+            palletData.bbDate = '';
+            readonlyBbEl.value = 'Error';
+            console.error('Failed to fetch BB Date:', error);
+        }
+    }
+
+    async function fetchAndSetPalletGrade(palletData, palletCardNode) {
+        const gradeDisplayEl = palletCardNode.querySelector('.pallet-grade-display');
+        const { datecodeObject, isCompleteForApiCheck } = generatePalletDateCodeInfo(palletData);
+
+        palletCardNode.querySelector('.datacode-info').textContent = generatePalletDateCodeInfo(palletData).dateCodeDisplayString;
+
+        palletData.gradeId = null;
+        palletData.gradeCode = null;
+        gradeDisplayEl.value = '';
+        gradeDisplayEl.placeholder = '—';
+
+        if (isCompleteForApiCheck) {
+            gradeDisplayEl.placeholder = "Checking...";
+            try {
+                const payload = {
+                    flavour: parseInt(palletData.flavourId, 10),
+                    prod_date: datecodeObject.prod_date,
+                    prod_time: datecodeObject.prod_time,
+                    line: parseInt(datecodeObject.line, 10),
+                    batch: datecodeObject.batch
+                };
+                const response = await fetchFromAPI(API_ENDPOINTS.checkGrade, {
+                    method: 'POST',
+                    body: JSON.stringify(payload)
+                });
+                if (response && response.grade) {
+                    const gradeObj = masterData.grades.find(g => g.id === response.grade);
+                    if (gradeObj) {
+                        palletData.gradeId = gradeObj.id;
+                        palletData.gradeCode = gradeObj.grade;
+                        gradeDisplayEl.value = gradeObj.grade;
+                    } else {
+                        gradeDisplayEl.value = 'N/A';
+                        console.warn("Grade ID from API not found in masterData:", response.grade);
+                    }
+                } else {
+                    gradeDisplayEl.value = 'N/A';
+                    console.warn('check-grade API did not return a grade:', response);
+                }
+            } catch (error) {
+                gradeDisplayEl.value = 'Error'; gradeDisplayEl.placeholder = 'Error';
+                console.error("Failed to fetch pallet grade:", error);
+            }
+        }
+    }
+
+    function populateSelect(el, items, valueField = 'id', textField = 'name') {
+        el.innerHTML = '<option value="" disabled selected>--Select--</option>'; // Default empty selected option
+        items.forEach(i => {
+            const opt = document.createElement('option');
+            opt.value = i[valueField];
+            if (textField === 'type' && i.type) opt.textContent = i.type;
+            else if (textField === 'flavour' && i.flavour) opt.textContent = i.flavour;
+            else if (textField === 'grade' && i.grade) opt.textContent = i.grade;
+            else if (textField === 'line' && i.line) opt.textContent = i.line;
+            else opt.textContent = i[textField];
+            el.appendChild(opt);
+        });
+    }
+
+    function setElementDisabled(elementOrSelector, disabled) {
+        const el = typeof elementOrSelector === 'string' ? document.querySelector(elementOrSelector) : elementOrSelector;
+        if (el) { el.disabled = disabled; el.classList.toggle('opacity-50', disabled); }
+    }
+
+    // --- State & View Management ---
+
+    /**
+     * Finds the currently active shipment from the drafts array if it's a draft.
+     * @returns {object|null} The active draft shipment object or null.
+     */
+    function findActiveShipment() {
+        if (!activeShipment.id) return null;
+        if (activeShipment.isDraft) {
+            return drafts.find(s => s.tempId === activeShipment.id);
+        }
+        return null;
+    }
+    
+    function showOverviewView() {
+        editorContainer.classList.add('hidden');
+        overviewContainer.classList.remove('hidden');
+        activeShipment = { id: null, isDraft: true }; // Reset active shipment
+        renderOverviewList(); // Now handles drafts
+        renderOffcanvasList(); 
+        document.documentElement.scrollTop = 0;
+    }
+
+    async function showEditorView(shipmentId, isDraft = true) {
+        activeShipment = { id: shipmentId, isDraft: isDraft };
+        overviewContainer.classList.add('hidden');
+        editorContainer.classList.remove('hidden');
+        document.documentElement.scrollTop = 0;
+        
+        let shipmentData;
+        if (isDraft) {
+            shipmentData = drafts.find(s => s.tempId === shipmentId);
+            // btnSaveDraft.classList.remove('hidden'); // Not used in provided HTML
+            btnDeleteShipment.textContent = 'Delete Draft';
+            btnSubmitShipment.classList.remove('hidden'); // Allow submission for drafts
+        } else {
+            try {
+                shipmentData = await fetchFromAPI(`${API_ENDPOINTS.shipments}${shipmentId}/`);
+                // btnSaveDraft.classList.add('hidden'); // Not used in provided HTML
+                btnDeleteShipment.textContent = 'Delete Record';
+                btnSubmitShipment.classList.add('hidden');
+            } catch (err) {
+                showGlobalApiError("Failed to load shipment for editing.");
+                showOverviewView();
+                return;
+            }
+        }
+        
+        if (shipmentData) {
+            populateEditor(shipmentData, isDraft);
+        }
+        renderOffcanvasList();
+    }
+    
+    function handleNewShipment() {
+        const newId = 'draft_' + Date.now();
+        const now = new Date().toISOString();
+        
+        drafts.push({
+            tempId: newId,
+            serverId: null,
+            metadata: {
+                createdDate: now,
+                modifiedDate: now,
+                truckNumber: '',
+                palletQty: '',
+                shipmentGradeId: '',
+                destination: '',
+                truckTypeId: '',
+                remarks: ''
+            },
+            pallets: []
+        });
+        
+        saveDrafts();
+        showEditorView(newId, true);
+        offcanvasShipmentsInstance.hide();
+    }
+    
+    async function handleDeleteShipment() {
+        if (activeShipment.isDraft) {
+            const shipment = findActiveShipment();
+            if (shipment && confirm(`Are you sure you want to delete the draft for truck "${shipment.metadata.truckNumber || '(Untitled)'}"?`)) {
+                drafts = drafts.filter(d => d.tempId !== activeShipment.id);
+                saveDrafts();
+                showGlobalApiSuccess("Draft deleted.");
+                showOverviewView();
+            }
+        } else {
+            // Logic for deleting a recorded shipment from the server (if applicable)
+            if (confirm("Are you sure you want to permanently delete this shipment from the server? This cannot be undone.")) {
+                try {
+                    await fetchFromAPI(`${API_ENDPOINTS.shipments}${activeShipment.id}/`, { method: 'DELETE' });
+                    showGlobalApiSuccess("Shipment deleted successfully from the server.");
+                    showOverviewView();
+                } catch (error) {
+                    // The error is already shown by fetchFromAPI
+                    console.error("Error deleting recorded shipment:", error);
+                }
+            }
+        }
+    }
+
+    // --- Rendering Functions ---
+
+    /**
+     * Renders the list of draft shipments in the overview container.
+     */
+    function renderOverviewList() { // Renamed from renderDraftsList for clarity in overview
+        shipmentCardListContainer.innerHTML = ''; // Clear previous cards
+        if (drafts.length === 0) {
+            noShipmentsMessage.classList.remove('hidden'); // Show "no drafts" message
+            shipmentCardListContainer.classList.add('hidden'); // Hide the container itself
+        } else {
+            noShipmentsMessage.classList.add('hidden'); // Hide "no drafts" message
+            shipmentCardListContainer.classList.remove('hidden'); // Show the container
+            drafts.forEach(s => {
+                const card = shipmentCardTpl.cloneNode(true); // Clone template content
+                const cardElement = card.querySelector('.shipment-card');
+                const cardHeader = card.querySelector('.card-header');
+                const collapseTarget = card.querySelector('.collapse');
+
+                const collapseId = `collapse-${s.tempId}`;
+                cardHeader.setAttribute('data-bs-target', `#${collapseId}`);
+                cardHeader.setAttribute('aria-expanded', 'false');
+                cardHeader.setAttribute('aria-controls', collapseId);
+                collapseTarget.id = collapseId;
+                
+                cardElement.dataset.id = s.tempId;
+                cardElement.dataset.isDraft = 'true';
+                
+                // Populate card details
+                card.querySelector('.truck-number').textContent = s.metadata.truckNumber || '(New Draft)';
+                card.querySelector('.shipment-date').textContent = s.metadata.createdDate ? new Date(s.metadata.createdDate).toLocaleDateString() : new Date().toLocaleDateString();
+                card.querySelector('.dest').textContent = s.metadata.destination || 'N/A';
+                const typeObj = masterData.truckTypes.find(t => t.id == s.metadata.truckTypeId);
+                card.querySelector('.type').textContent = typeObj ? typeObj.type : 'N/A';
+                const gradeObj = masterData.grades.find(g => g.id == s.metadata.shipmentGradeId);
+                card.querySelector('.grade-symbol').textContent = gradeObj ? gradeObj.grade : 'N/A'; // Display grade symbol
+                card.querySelector('.remarks').textContent = s.metadata.remarks || 'No remarks.';
+
+                // Attach click listeners to buttons inside the card
+                const btnModify = card.querySelector('.btn-modify');
+                const btnDeleteDraft = card.querySelector('.btn-delete-draft');
+
+                btnModify.onclick = (e) => { 
+                    e.stopPropagation(); // Prevent card header collapse from firing
+                    showEditorView(s.tempId, true); 
+                };
+                btnDeleteDraft.onclick = (e) => {
+                    e.stopPropagation(); // Prevent card header collapse from firing
+                    if (confirm(`Delete draft: ${s.metadata.truckNumber || '(New Draft)'}?`)) {
+                        drafts = drafts.filter(ship => ship.tempId !== s.tempId);
+                        saveDrafts();
+                        // If the deleted draft was the active one, return to overview
+                        if (activeShipment.id === s.tempId) {
+                            showOverviewView(); 
+                        } else { 
+                            renderOverviewList(); 
+                            renderOffcanvasList(); 
+                        }
+                    }
+                };
+                shipmentCardListContainer.appendChild(card);
+            });
+        }
+    }
+
+    /**
+     * Renders the list of draft shipments in the offcanvas menu.
+     */
+    function renderOffcanvasList() {
+        shipmentOffcanvasList.innerHTML = ''; // Clear previous items
+        if (drafts.length === 0) {
+            const li = document.createElement('li');
+            li.className = 'list-group-item text-muted';
+            li.textContent = 'No drafts.';
+            shipmentOffcanvasList.appendChild(li);
+        } else {
+            drafts.forEach(s => {
+                const li = document.createElement('li');
+                li.className = 'list-group-item list-group-item-action';
+                li.innerHTML = `
+                    <div class="d-flex w-100 justify-content-between">
+                        <h6 class="mb-1">${s.metadata.truckNumber || '(New Draft)'}</h6>
+                        <small>${new Date(s.metadata.modifiedDate).toLocaleDateString()}</small>
+                    </div>
+                    <p class="mb-1 text-muted">${s.metadata.destination || 'N/A'}</p>
+                `;
+                li.dataset.id = s.tempId;
+                if (s.tempId === activeShipment.id) li.classList.add('active');
+                li.onclick = () => {
+                    showEditorView(s.tempId, true);
+                    offcanvasShipmentsInstance.hide();
+                };
+                shipmentOffcanvasList.appendChild(li);
+            });
+        }
+    }
+
+    /**
+     * Fills the editor form with data from a shipment object.
+     * @param {object} shipmentData The shipment object (from draft or API).
+     * @param {boolean} isDraft Whether the data is from a local draft.
+     */
+    function populateEditor(shipmentData, isDraft) {
+        // Access properties based on whether it's a draft or a recorded shipment
+        const metadata = isDraft ? shipmentData.metadata : shipmentData;
+        
+        shipmentEditorTitle.textContent = isDraft ? `Edit Draft: ${metadata.truckNumber || '(Untitled)'}` : `Modify Record: ${metadata.truck_number}`;
+        
+        // Populate main shipment fields
+        inpTruck.value = isDraft ? metadata.truckNumber : metadata.truck_number;
+        inpDest.value = isDraft ? metadata.destination : metadata.destination;
+        selTruckType.value = isDraft ? metadata.truckTypeId : (metadata.type ? metadata.type.id : '');
+        inpPalletQty.value = isDraft ? metadata.palletQty : metadata.pallet_quantity;
+        selShipmentGrade.value = isDraft ? metadata.shipmentGradeId : (metadata.grade ? metadata.grade.id : '');
+        inpRemarks.value = isDraft ? metadata.remarks : metadata.remarks;
+
+        // Populate dropdowns with master data
+        populateSelect(selTruckType, masterData.truckTypes, 'id', 'type');
+        populateSelect(selShipmentGrade, masterData.grades, 'id', 'grade');
+
+        palletContainer.innerHTML = ''; // Clear existing pallets
+        const pallets = isDraft ? shipmentData.pallets : shipmentData.pallets_data; 
+        pallets.forEach((pallet, index) => addPalletToDOM(pallet, index, isDraft));
+
+        // Disable or enable fields based on whether it's a draft
+        const isDisabled = !isDraft;
+        inpTruck.disabled = isDisabled;
+        inpDest.disabled = isDisabled;
+        selTruckType.disabled = isDisabled;
+        inpPalletQty.disabled = isDisabled;
+        selShipmentGrade.disabled = isDisabled;
+        inpRemarks.disabled = isDisabled;
+        btnAddPallet.disabled = isDisabled;
+        btnSubmitShipment.disabled = isDisabled;
+        btnGenerateRemarks.disabled = isDisabled;
+    }
+
+    /**
+     * Renders a single pallet card in the editor and attaches event listeners.
+     * @param {object} palletData The data for the pallet.
+     * @param {number} index The index of the pallet in the shipment's pallets array.
+     * @param {boolean} isDraft Whether the pallet is part of a draft (determines editability).
+     */
+    function addPalletToDOM(palletData, index, isDraft) {
+        const node = palletTpl.cloneNode(true);
+        const card = node.querySelector('.pallet-item-card');
+        card.dataset.idx = index;
+        node.querySelector('.pallet-number').textContent = `#${index + 1}`;
+
+        const selFlavour = node.querySelector('.sel-flavour');
+        const inpBatch = node.querySelector('.inp-batch');
+        const inpDate  = node.querySelector('.inp-date');
+        const selLine  = node.querySelector('.sel-line');
+        const inpTime  = node.querySelector('.inp-time');
+        const readBBDate = node.querySelector('.readonly-bb');
+        const gradeDisplayEl = node.querySelector('.pallet-grade-display');
+        const datacodeInfoEl = node.querySelector('.datacode-info');
+
+        const btnDelPallet = node.querySelector('.btn-delete-pallet');
+        const btnDupPallet = node.querySelector('.btn-duplicate-pallet');
+
+        populateSelect(selFlavour, masterData.flavours, 'id', 'flavour');
+        populateSelect(selLine, masterData.lines, 'id', 'line');
+
+        // Populate form fields with existing palletData
+        selFlavour.value = isDraft ? palletData.flavourId || '' : (palletData.flavour ? palletData.flavour.id : '');
+        inpBatch.value = isDraft ? palletData.batch || '' : palletData.batch;
+        inpDate.value  = isDraft ? palletData.date || '' : palletData.production_date;
+        selLine.value  = isDraft ? palletData.lineId || '' : (palletData.line ? palletData.line.id : '');
+        inpTime.value  = isDraft ? palletData.time || '' : palletData.production_time;
+        readBBDate.value = isDraft ? palletData.bbDate || '' : palletData.best_before_date;
+
+        if (palletData.gradeCode) {
+            gradeDisplayEl.value = palletData.gradeCode;
+        } else {
+            gradeDisplayEl.value = '';
+            gradeDisplayEl.placeholder = '—';
+        }
+
+        datacodeInfoEl.textContent = generatePalletDateCodeInfo(palletData).dateCodeDisplayString;
+
+        const debouncedUpdatePalletStateAndSave = debounce(async (trigger = {}) => {
+            if (!isDraft) return; // Only update/save for drafts
+            const currentS = findActiveShipment();
+            if (!currentS || !currentS.pallets[index]) return;
+            const pD = currentS.pallets[index];
+
+            pD.flavourId = selFlavour.value;
+            pD.batch = inpBatch.value.toUpperCase();
+            pD.date = inpDate.value;
+            pD.lineId = selLine.value;
+            pD.time = inpTime.value;
+
+            const shouldFetchBBDate = trigger.source === 'prodDate' || trigger.source === 'flavourId';
+            const shouldFetchGrade = trigger.source === 'prodDate' || trigger.source === 'prodTime' ||
+                                     trigger.source === 'flavourId' || trigger.source === 'lineId' ||
+                                     trigger.source === 'batch';
+
+            if (shouldFetchBBDate) {
+                await fetchAndSetBBDate(pD, card);
+            }
+            if (shouldFetchGrade) {
+                await fetchAndSetPalletGrade(pD, card);
+            } else {
+                if (pD.gradeCode) {
+                    gradeDisplayEl.value = pD.gradeCode;
+                } else {
+                    gradeDisplayEl.value = '';
+                    gradeDisplayEl.placeholder = '—';
+                }
+                datacodeInfoEl.textContent = generatePalletDateCodeInfo(pD).dateCodeDisplayString;
+            }
+            saveDrafts(); // Save drafts consistently
+        }, 300); // Debounce by 300ms
+
+        // Event listeners for input changes to update the active draft
+        if (isDraft) {
+            selFlavour.onchange = () => debouncedUpdatePalletStateAndSave({ source: 'flavourId' });
+            inpBatch.oninput = () => debouncedUpdatePalletStateAndSave({ source: 'batch' });
+            inpDate.onchange = () => debouncedUpdatePalletStateAndSave({ source: 'prodDate' });
+            selLine.onchange = () => debouncedUpdatePalletStateAndSave({ source: 'lineId' });
+            inpTime.onchange = () => debouncedUpdatePalletStateAndSave({ source: 'prodTime' });
+
+            btnDelPallet.onclick = () => {
+                const s = findActiveShipment();
+                if (s && confirm('Are you sure you want to remove this pallet?')) {
+                    s.pallets.splice(index, 1);
+                    saveDrafts();
+                    renderPallets(); // Re-render all pallets to update indices
+                }
+            };
+            btnDupPallet.onclick = () => {
+                const s = findActiveShipment();
+                if (s) {
+                    const originalPallet = s.pallets[index];
+                    const newPallet = JSON.parse(JSON.stringify(originalPallet)); // Deep copy
+                    // Optionally reset specific fields for the duplicate if desired
+                    newPallet.bbDate = '';
+                    newPallet.gradeId = null;
+                    newPallet.gradeCode = null;
+                    s.pallets.splice(index + 1, 0, newPallet); // Insert after current pallet
+                    saveDrafts();
+                    renderPallets(); // Re-render all pallets
+                }
+            };
+        } else {
+            // Disable fields and buttons for recorded shipments
+            selFlavour.disabled = true;
+            inpBatch.disabled = true;
+            inpDate.disabled = true;
+            selLine.disabled = true;
+            inpTime.disabled = true;
+            readBBDate.disabled = true;
+            gradeDisplayEl.disabled = true;
+            btnDelPallet.disabled = true;
+            btnDupPallet.disabled = true;
+            // Also ensure any check-grade/expiry buttons are disabled/hidden
+            // if you add them inside the pallet template
+        }
+
+        // Initial setup and grade check for existing data on render
+        (async () => {
+            // This ensures BB Date and Grade are fetched or displayed correctly on initial load
+            await debouncedUpdatePalletStateAndSave({});
+        })();
+
+        palletContainer.appendChild(node);
+    }
+
+    /**
+     * Re-renders all pallets for the active shipment. Used after adding or deleting a pallet.
+     */
+    function renderPallets() {
+        palletContainer.innerHTML = ''; // Clear existing pallets
+        const shipment = findActiveShipment();
+        if (shipment) {
+            shipment.pallets.forEach((pallet, index) => addPalletToDOM(pallet, index, true)); // Always pass true for isDraft when actively editing
+        }
+    }
+
+    /**
+     * Handles the submission of a shipment (draft) to the API.
+     * Performs basic validation and sends a POST request.
+     */
+    async function handleSubmitShipment() {
+        const shipment = findActiveShipment();
+        if (!shipment || !activeShipment.isDraft) {
+            showGlobalApiError("No active draft to submit.");
+            return;
+        }
+
+        // --- Basic Validation ---
+        if (!inpTruck.value) { showGlobalApiError("Truck Number is required."); inpTruck.focus(); return; }
+        if (!inpDest.value) { showGlobalApiError("Destination is required."); inpDest.focus(); return; }
+        if (!selTruckType.value) { showGlobalApiError("Truck Type is required."); selTruckType.focus(); return; }
+        if (!inpPalletQty.value || parseInt(inpPalletQty.value, 10) <= 0) { showGlobalApiError("Pallet Quantity must be a positive number."); inpPalletQty.focus(); return; }
+        if (!selShipmentGrade.value) { showGlobalApiError("Shipment Grade is required."); selShipmentGrade.focus(); return; }
+        if (shipment.pallets.length === 0) { showGlobalApiError("Please add at least one pallet."); return; }
+        if (shipment.pallets.length !== parseInt(inpPalletQty.value, 10)) { showGlobalApiError(`Pallet count (${shipment.pallets.length}) does not match Pallet Qty (${inpPalletQty.value}).`); return; }
+
+        // Validate each pallet
+        for (const [i, pallet] of shipment.pallets.entries()) {
+            if (!pallet.flavourId || !pallet.batch || !pallet.date || !pallet.lineId || !pallet.time || !pallet.bbDate || pallet.gradeId === null) {
+                showGlobalApiError(`Pallet #${i + 1} has incomplete or uncalculated data. Please fill all fields and ensure BB Date and Grade are fetched.`);
+                return;
+            }
+        }
+        
+        // Validate shipment grade against pallet grades if shipment grade is 'M'
+        const shipmentGradeObj = masterData.grades.find(g => g.id == selShipmentGrade.value);
+        if (shipmentGradeObj && shipmentGradeObj.grade === 'M') {
+            for (const [i, pallet] of shipment.pallets.entries()) {
+                if (pallet.gradeCode !== 'M') {
+                    showGlobalApiError(`Shipment grade is 'M', but Pallet #${i + 1} is not 'M'.`);
+                    return;
+                }
+            }
+        }
+        // --- End Basic Validation ---
+
+        // Update the active draft with current form values before submission
+        shipment.metadata.truckNumber = inpTruck.value.toUpperCase();
+        shipment.metadata.destination = inpDest.value;
+        shipment.metadata.truckTypeId = selTruckType.value;
+        shipment.metadata.palletQty = inpPalletQty.value;
+        shipment.metadata.shipmentGradeId = selShipmentGrade.value;
+        shipment.metadata.remarks = inpRemarks.value;
+        shipment.metadata.modifiedDate = new Date().toISOString();
+        saveDrafts(); // Ensure the latest data is saved locally first
+
+        // Construct the payload for submission
+        const palletsPayload = shipment.pallets.map(p => ({
+            flavour: parseInt(p.flavourId, 10),
+            datecode: { // Send as an object as per old code's change
+                bb_date: p.bbDate,
+                batch: p.batch,
+                prod_date: p.date,
+                line: parseInt(p.lineId, 10),
+                prod_time: p.time
+            },
+            grade: parseInt(p.gradeId, 10)
+        }));
+
+        const payload = {
+            truck_number: shipment.metadata.truckNumber,
+            destination: shipment.metadata.destination,
+            type: parseInt(shipment.metadata.truckTypeId, 10),
+            grade: parseInt(shipment.metadata.shipmentGradeId, 10),
+            pallet_quantity: parseInt(shipment.metadata.palletQty, 10),
+            remarks: shipment.metadata.remarks,
+            pallets: palletsPayload
+        };
+        
+        setElementDisabled(btnSubmitShipment, true);
+        remarksApiStatus.innerHTML='Submitting... <div class="loading-spinner"></div>';
+
+        try {
+            const method = shipment.serverId ? 'PUT' : 'POST';
+            const url = shipment.serverId ? `${API_ENDPOINTS.shipments}${shipment.serverId}/` : API_ENDPOINTS.shipments;
+
+            const submitted = await fetchFromAPI(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (submitted && submitted.id) {
+                // If submission is successful, remove the draft
+                drafts = drafts.filter(d => d.tempId !== activeShipment.id);
+                saveDrafts();
+                showGlobalApiSuccess(`Shipment "${submitted.truck_number || 'ID: '+submitted.id}" submitted!`);
+                remarksApiStatus.innerHTML = '';
+                showOverviewView();
+            } else {
+                showGlobalApiError("Shipment submission failed. Unexpected API response.");
+                remarksApiStatus.innerHTML = `<span class="text-danger">Submission failed.</span>`;
+            }
+        } catch(error) {
+            // Error message already shown by fetchFromAPI
+            remarksApiStatus.innerHTML = `<span class="text-danger">Submit failed.</span>`;
+        } finally {
+            setElementDisabled(btnSubmitShipment, false);
+        }
+    }
+
+    // --- Main Initialization & Event Listeners ---
+    function setupEventListeners() {
+        btnNewShipmentOverview.onclick = handleNewShipment;
+        btnNewShipmentOffcanvas.onclick = handleNewShipment;
+        btnReturnToOverview.onclick = showOverviewView;
+        btnDeleteShipment.onclick = handleDeleteShipment;
+        btnSubmitShipment.onclick = handleSubmitShipment;
+
+        btnAddPallet.onclick = () => {
+            const shipment = findActiveShipment();
+            if (shipment) {
+                // Add a new empty pallet structure
+                shipment.pallets.push({ flavourId: '', batch: '', date: '', lineId: '', time: '', bbDate: '', gradeId: null, gradeCode: null });
+                saveDrafts(); // Save the updated drafts array
+                renderPallets(); // Re-render pallets to show the new one
+            }
+        };
+
+        // Main shipment metadata input handlers
+        [inpTruck, inpDest, selTruckType, inpPalletQty, selShipmentGrade].forEach(el => {
+            el.addEventListener('input', () => {
+                const s = findActiveShipment();
+                if (s) {
+                    s.metadata.truckNumber = inpTruck.value.toUpperCase();
+                    s.metadata.destination = inpDest.value;
+                    s.metadata.truckTypeId = selTruckType.value;
+                    s.metadata.palletQty = inpPalletQty.value;
+                    s.metadata.shipmentGradeId = selShipmentGrade.value;
+                    s.metadata.modifiedDate = new Date().toISOString();
+                    if (inpTruck.value.trim()) {
+                        shipmentEditorTitle.textContent = `Edit Draft: ${inpTruck.value.trim().toUpperCase()}`;
+                    } else {
+                        shipmentEditorTitle.textContent = 'Create New Shipment Draft';
+                    }
+                    saveDrafts();
+                    renderOffcanvasList(); // Update offcanvas to reflect changes
+                }
+            });
+        });
+
+        inpTruck.addEventListener('blur', (e) => { 
+            e.target.value = e.target.value.toUpperCase(); 
+            // Re-run the general input handler to save and update title
+            e.target.dispatchEvent(new Event('input')); 
+        });
+
+        inpRemarks.addEventListener('input', () => {
+            const s = findActiveShipment();
+            if (s) {
+                s.metadata.remarks = inpRemarks.value;
+                saveDrafts();
+            }
+        });
+
+        btnGenerateRemarks.onclick = async () => {
+            const cS = findActiveShipment();
+            if (!cS) { remarksApiStatus.textContent = 'Error: No active shipment.'; return; }
+            const { truckNumber, destination, truckTypeId, palletQty, shipmentGradeId } = cS.metadata;
+
+            // Fetch display names for prompt
+            const typeN = masterData.truckTypes.find(t => t.id == truckTypeId)?.type || truckTypeId;
+            const gradeN = masterData.grades.find(g => g.id == shipmentGradeId)?.grade || shipmentGradeId; 
+            
+            let pSum = "No pallets.";
+            if (cS.pallets && cS.pallets.length > 0) {
+                const pCt = cS.pallets.length;
+                const uniqueFlavours = [...new Set(cS.pallets.map(p => masterData.flavours.find(f => f.id == p.flavourId)?.flavour || p.flavourId).filter(Boolean))];
+                pSum = `${pCt} pallet(s), including ${uniqueFlavours.slice(0, 2).join(', ')}.`;
+            }
+
+            const prompt = `Provide concise remarks for a shipment: Truck ${truckNumber}, to ${destination}, Type ${typeN}, ${palletQty} pallets, Grade ${gradeN}. Pallets details: ${pSum}. Focus on 1-2 key operational notes, delivery instructions, or any special conditions.`;
+            
+            remarksApiStatus.innerHTML = 'Generating... <div class="loading-spinner"></div>';
+            btnGenerateRemarks.disabled = true;
+
+            try {
+                // Ensure you have an actual API key for Google Gemini API
+                const apiKey = ""; // REPLACE WITH YOUR ACTUAL GOOGLE GEMINI API KEY
+                if (!apiKey) {
+                    throw new Error("Google Gemini API Key is missing. Please set it in the script.");
+                }
+
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }] })
+                });
+
+                if (!response.ok) {
+                    const err = await response.json();
+                    throw new Error(err?.error?.message || response.statusText);
+                }
+
+                const result = await response.json();
+                if (result.candidates?.[0]?.content?.parts?.[0]?.text) {
+                    const generatedText = result.candidates[0].content.parts[0].text;
+                    inpRemarks.value = generatedText;
+                    cS.metadata.remarks = generatedText;
+                    saveDrafts();
+                    remarksApiStatus.textContent = 'Generated!';
+                    remarksApiStatus.className = 'form-text text-success';
+                } else {
+                    throw new Error('No text in response from AI.');
+                }
+            } catch (error) {
+                console.error('AI Remarks Error:', error);
+                remarksApiStatus.textContent = `Error: ${error.message}`;
+                remarksApiStatus.className = 'form-text text-danger';
+            } finally {
+                btnGenerateRemarks.disabled = false;
+                setTimeout(() => {
+                    if (!remarksApiStatus.innerHTML.includes('Generating...')) {
+                        remarksApiStatus.innerHTML = '';
+                    }
+                }, 4000);
+            }
+        };
+    }
+
+    async function initializeApp() {
+        drafts = loadDrafts(); // Load drafts at startup
+        try {
+            setElementDisabled(btnNewShipmentOffcanvas, true);
+            setElementDisabled(btnNewShipmentOverview, true);
+            const [grades, lines, truckTypes, flavours] = await Promise.all([
+                fetchFromAPI(API_ENDPOINTS.grades),
+                fetchFromAPI(API_ENDPOINTS.lines),
+                fetchFromAPI(API_ENDPOINTS.truckTypes),
+                fetchFromAPI(API_ENDPOINTS.flavours)
+            ]);
+            // Assuming API returns results directly or needs .results for list endpoints
+            masterData = { 
+                grades: grades.results || grades, 
+                lines: lines.results || lines, 
+                truckTypes: truckTypes.results || truckTypes, 
+                flavours: flavours.results || flavours 
+            };
+            populateSelect(selTruckType, masterData.truckTypes, 'id', 'type');
+            populateSelect(selShipmentGrade, masterData.grades, 'id', 'grade');
+            showGlobalApiSuccess("SUQCD App ready.");
+        } catch (error) {
+            showGlobalApiError("Master data load failed. App may be limited.");
+            masterData = { grades: [], lines: [], truckTypes: [], flavours: [] }; // Ensure masterData is at least empty arrays
+            console.error("Master data initialization error:", error);
+        } finally {
+            setElementDisabled(btnNewShipmentOffcanvas, false);
+            setElementDisabled(btnNewShipmentOverview, false);
+        }
+        setupEventListeners(); // Setup listeners after DOM is fully ready and masterData is loaded
+        showOverviewView(); // Always start with the overview
+    }
+    
+    // Initialize the app when the DOM is fully loaded
+    document.addEventListener('DOMContentLoaded', initializeApp);
+})();
+

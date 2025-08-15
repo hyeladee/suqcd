@@ -3,24 +3,37 @@
 {% block title %}Login - SUQCD{% endblock %}
 
 {% block content %}
-<div class="flex justify-center">
-    <div class="w-full max-w-xl">
-        <div class="card">
-            <div class="card-header">
-                <h2>Login</h2>
-            </div>
-            <div class="card-body">
-                <form method="post" class="my-3">
-                    {% csrf_token %}
-                    {{ form.as_p }}
-                    <button type="submit" class="btn btn-primary w-100 mt-3">Login</button>
-                </form>
-                <div class="mt-3 text-center">
-                    <a href="{% url 'auth:password_reset' %}">Forgot password?</a>
+<div class="auth-container">
+    <div class="auth-card">
+        <div class="auth-header">
+            <h2>Welcome Back</h2>
+        </div>
+        <div class="auth-body">
+            <form method="post" class="auth-form">
+                {% csrf_token %}
+                {% for field in form %}
+                    <div class="form-group">
+                        <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in field.errors %}
+                                    {{ error }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-primary auth-submit-btn">Sign In</button>
+            </form>
+            
+            <div class="auth-links">
+                <div class="mb-2">
+                    <a href="{% url 'auth:password_reset' %}">Forgot your password?</a>
                 </div>
-                <div class="mt-3 text-center">
-                  <span>Don't have an account? </span>
-                    <a href="{% url 'auth:signup' %}">Sign up.</a>
+                <div>
+                    <span>Don't have an account? </span>
+                    <a href="{% url 'auth:signup' %}">Create one here</a>
                 </div>
             </div>
         </div>

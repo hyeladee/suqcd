@@ -1,33 +1,84 @@
 // --- THEME MANAGEMENT ---
 /**
  * Applies a theme to the document and saves it to local storage.
- * @param {string} theme - The theme to apply ('light' or 'dark').
+ * @param {string} theme - The theme to apply ('light', 'dark', or 'system').
  */
 function applyTheme(theme) {
-    document.documentElement.setAttribute('data-bs-theme', theme);
+    if (theme === 'system') {
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.setAttribute('data-bs-theme', prefersDark ? 'dark' : 'light');
+        document.documentElement.classList.toggle('dark', prefersDark);
+    } else {
+        document.documentElement.setAttribute('data-bs-theme', theme);
+        document.documentElement.classList.toggle('dark', theme === 'dark');
+    }
     localStorage.setItem('theme', theme);
+    updateThemeButton(theme);
 }
 
 /**
- * Toggles between light and dark themes.
+ * Toggles between light, dark, and system themes.
  */
 function toggleTheme() {
-    const currentTheme = document.documentElement.getAttribute('data-bs-theme');
-    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+    const currentTheme = localStorage.getItem('theme') || 'system';
+    let newTheme;
+    
+    switch (currentTheme) {
+        case 'light':
+            newTheme = 'dark';
+            break;
+        case 'dark':
+            newTheme = 'system';
+            break;
+        default:
+            newTheme = 'light';
+            break;
+    }
+    
     applyTheme(newTheme);
+}
+
+/**
+ * Updates the theme toggle button with appropriate icon and text.
+ * @param {string} theme - Current theme mode.
+ */
+function updateThemeButton(theme) {
+    const button = document.getElementById('theme-toggler');
+    if (!button) return;
+    
+    let icon, text;
+    switch (theme) {
+        case 'light':
+            icon = '☀️';
+            text = 'Light';
+            break;
+        case 'dark':
+            icon = '🌙';
+            text = 'Dark';
+            break;
+        default:
+            icon = '💻';
+            text = 'System';
+            break;
+    }
+    
+    button.innerHTML = `${icon} <span class="hidden sm:inline">${text}</span>`;
 }
 
 /**
  * Initializes the theme based on user preference or system settings.
  */
 function initializeTheme() {
-    const savedTheme = localStorage.getItem('theme');
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    if (savedTheme) {
-        applyTheme(savedTheme);
-    } else {
-        applyTheme(prefersDark ? 'dark' : 'light');
-    }
+    const savedTheme = localStorage.getItem('theme') || 'system';
+    applyTheme(savedTheme);
+    
+    // Listen for system theme changes
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+        const currentTheme = localStorage.getItem('theme') || 'system';
+        if (currentTheme === 'system') {
+            applyTheme('system');
+        }
+    });
 }
 
 // --- API & UTILITIES ---
@@ -117,22 +168,37 @@ async function fetchFromAPI(endpoint, options = {}) {
             let detail = 'Unknown API error';
             if (typeof errorData === 'string') detail = errorData;
             else if (errorData.detail) detail = errorData.detail;
-            else if (Array.isArray(errorData) && errorData.length > 0 && typeof errorData[0] === 'string') detail = errorData[0];
+            else if (Array.isArray(errorData) && errorData.length > 0) {
+                const first = errorData[0];
+                detail = typeof first === 'string' ? first : JSON.stringify(first);
+            }
             else if (typeof errorData === 'object' && errorData !== null) {
-                const fieldErrorKey = Object.keys(errorData)[0];
-                if (fieldErrorKey && Array.isArray(errorData[fieldErrorKey])) {
-                    detail = `${fieldErrorKey}: ${errorData[fieldErrorKey][0]}`;
-                } else if (fieldErrorKey) {
-                    detail = `${fieldErrorKey}: ${errorData[fieldErrorKey]}`;
+                // Build a compact summary of all field errors
+                const parts = [];
+                for (const [k, v] of Object.entries(errorData)) {
+                    if (Array.isArray(v)) {
+                        if (v.length && typeof v[0] === 'object') parts.push(`${k}: ${JSON.stringify(v[0])}`);
+                        else parts.push(`${k}: ${v[0]}`);
+                    } else if (typeof v === 'object') {
+                        parts.push(`${k}: ${JSON.stringify(v)}`);
+                    } else {
+                        parts.push(`${k}: ${v}`);
+                    }
                 }
+                if (parts.length) detail = parts.join('; ');
             } else if (errorData.message) detail = errorData.message;
-            throw new Error(`API Error (${response.status}): ${detail}`);
+            const err = new Error(`API Error (${response.status}): ${detail}`);
+            err.status = response.status;
+            err.data = errorData;
+            throw err;
         }
         if (response.status === 204) return null; // Handle 204 No Content
         return response.json();
     } catch (error) {
         console.error(`Fetch error from ${endpoint}:`, error);
-        showGlobalApiError(error.message);
+        if (!(options && options.suppressGlobalError && (error.status === 404 || error.status === 400))) {
+            showGlobalApiError(error.message);
+        }
         throw error;
     }
 }
@@ -174,7 +240,15 @@ function initializeTomSelect(selector, options = {}) {
 }
 
 // --- Initialize Theme on page load ---
-document.addEventListener('DOMContentLoaded', initializeTheme);
+document.addEventListener('DOMContentLoaded', () => {
+    initializeTheme();
+    
+    // Setup theme button if it exists
+    const themeButton = document.getElementById('theme-toggler');
+    if (themeButton) {
+        themeButton.addEventListener('click', toggleTheme);
+    }
+});
 
 // --- EXPIRY DATE CALCULATION (Frontend implementation of backend logic) ---
 /**

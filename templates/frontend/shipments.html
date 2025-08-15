@@ -65,6 +65,20 @@
         <h2 id="shipmentEditorTitle">Shipment Details</h2>
         <div id="shipmentForm" class="shipment-metadata">
           <div class="row g-2">
+            <div class="col-4">
+              <label for="inpLoadingDate" class="form-label">Loading Date</label>
+              <input id="inpLoadingDate" type="date" class="form-control" />
+            </div>
+            <div class="col-4">
+              <label for="inpDealer" class="form-label">Dealer</label>
+              <input id="inpDealer" class="form-control" />
+            </div>
+            <div class="col-4">
+              <label for="inpState" class="form-label">State</label>
+              <input id="inpState" class="form-control" />
+            </div>
+          </div>
+          <div class="row g-2 mt-2">
             <div class="col-5">
               <label for="inpTruck" class="form-label">Truck Number</label>
               <input id="inpTruck" class="form-control uppercase" />
@@ -186,6 +200,5 @@
 {% endblock %}
 
 {% block scripts %}
-  <script src="{% static 'js/utils.js' %}"></script>
   <script src="{% static 'js/shipments.js' %}"></script>
 {% endblock %}

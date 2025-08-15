@@ -88,20 +88,25 @@ class GradeChecker:
         date_start = prod_date - timedelta(days=3)
         date_end = prod_date + timedelta(days=3)
         
-        # Find matching batch
+        # Find matching batch - case insensitive
         matching_batches = Batch.objects.filter(
             flavour_id=flavour_id,
-            batch_number=batch_number,
+            batch_number__iexact=batch_number,  # Case insensitive match
             start_datetime__date__range=[date_start, date_end]
         ).order_by('start_datetime')
         
         if not matching_batches.exists():
             return {
                 'found': False,
-                'error_message': 'No matching batch found for the given parameters'
+                'error_message': f'No matching batch found for flavour_id={flavour_id}, batch_number={batch_number}, date={prod_date}'
             }
         
         batch = matching_batches.first()
+        
+        # Debug: Log what we found
+        print(f"Found batch: {batch.batch_number} (ID: {batch.id})")
+        print(f"Looking for hourly analysis: date={prod_date}, hour={target_hour}")
+        
         hourly_analyses = HourlyAnalysis.objects.filter(
             batch=batch,
             prod_date=prod_date,
@@ -109,13 +114,22 @@ class GradeChecker:
         ).select_related('grade').order_by('prod_time')
         
         if not hourly_analyses.exists():
+            # Debug: Show what hourly analyses exist for this batch and date
+            all_analyses = HourlyAnalysis.objects.filter(
+                batch=batch,
+                prod_date=prod_date
+            ).values('prod_time', 'prod_date')
+            print(f"Available hourly analyses for this batch/date: {list(all_analyses)}")
+            
             return {
                 'found': False,
                 'batch_id': batch.id,
-                'error_message': 'Batch found but no hourly analysis for the specified time'
+                'error_message': f'Batch found but no hourly analysis for date={prod_date}, hour={target_hour}'
             }
         
         analysis = hourly_analyses.first()
+        print(f"Found hourly analysis: {analysis.prod_time} (ID: {analysis.id})")
+        
         return {
             'found': True,
             'grade': analysis.grade,

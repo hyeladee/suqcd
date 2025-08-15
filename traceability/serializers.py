@@ -42,11 +42,17 @@ class GradeSerializer(serializers.ModelSerializer):
         model = models.Grade
         fields = '__all__'
 
+class StateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = models.State
+        fields = '__all__'
+
 class PalletSerializer(serializers.ModelSerializer):
     class Meta:
         model = models.Pallet
         fields = '__all__'
-        read_only_fields = ('created_by', 'updated_by', 'created_at', 'updated_at')
+        # 'shipment' is set by the parent ShipmentSerializer during nested create/update
+        read_only_fields = ('shipment', 'created_by', 'updated_by', 'created_at', 'updated_at')
 
     def create(self, validated_data):
         validated_data['created_by'] = self.context['request'].user
@@ -72,12 +78,12 @@ class ShipmentSerializer(serializers.ModelSerializer):
         validated_data['updated_by'] = self.context['request'].user
         
         with transaction.atomic():
-            shipment = Shipment.objects.create(**validated_data)
+            shipment = models.Shipment.objects.create(**validated_data)
             
             for pallet_data in pallets_data:
                 pallet_data['created_by'] = self.context['request'].user
                 pallet_data['updated_by'] = self.context['request'].user
-                Pallet.objects.create(shipment=shipment, **pallet_data)
+                models.Pallet.objects.create(shipment=shipment, **pallet_data)
         
         return shipment
 
@@ -112,13 +118,13 @@ class ShipmentSerializer(serializers.ModelSerializer):
                         # Create new pallet
                         pallet_data.pop('id', None)  # Remove id if present
                         pallet_data['created_by'] = self.context['request'].user
-                        new_pallet = Pallet.objects.create(shipment=instance, **pallet_data)
+                        new_pallet = models.Pallet.objects.create(shipment=instance, **pallet_data)
                         provided_pallet_ids.add(new_pallet.id)
                 
                 # Delete pallets not included in the update
                 pallets_to_delete = set(existing_pallets.keys()) - provided_pallet_ids
                 if pallets_to_delete:
-                    Pallet.objects.filter(id__in=pallets_to_delete).delete()
+                    models.Pallet.objects.filter(id__in=pallets_to_delete).delete()
         
         return instance
 

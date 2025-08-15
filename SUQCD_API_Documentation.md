@@ -252,6 +252,30 @@ All endpoints require authentication. Include authentication headers in all requ
 }
 ```
 
+### States
+- **URL**: `/api/trace/states/`
+- **Methods**: `GET` (list), `GET` (detail)
+
+**Example Response:**
+```json
+{
+  "results": [
+    {
+      "id": 1,
+      "state": "Lagos"
+    },
+    {
+      "id": 2,
+      "state": "Abuja"
+    },
+    {
+      "id": 3,
+      "state": "Kano"
+    }
+  ]
+}
+```
+
 ---
 
 ## 2. Full CRUD Operations
