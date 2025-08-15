@@ -1012,6 +1012,17 @@ function LaboratoryApp() {
     window.location.hash = '';
   };
 
+  // Clear any existing loading content when app is ready
+  React.useEffect(() => {
+    if (!loading) {
+      const reactRoot = document.getElementById('react-root');
+      const loadingDiv = reactRoot?.querySelector('.flex.items-center.justify-center.min-h-screen');
+      if (loadingDiv) {
+        loadingDiv.remove();
+      }
+    }
+  }, [loading]);
+
   if (loading) {
     return React.createElement('div', { className: 'flex items-center justify-center min-h-screen' },
       React.createElement('div', { className: 'text-center' },

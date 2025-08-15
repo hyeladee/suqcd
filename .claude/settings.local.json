@@ -4,7 +4,11 @@
       "Bash(mkdir:*)",
       "Bash(python manage.py collectstatic:*)",
       "Bash(python manage.py:*)",
-      "Bash(curl:*)"
+      "Bash(curl:*)",
+      "Bash(python manage.py collectstatic:*)",
+      "Bash(python manage.py runserver:*)",
+      "Bash(python manage.py startapp:*)",
+      "Bash(mkdir:*)"
     ],
     "deny": [],
     "ask": [],

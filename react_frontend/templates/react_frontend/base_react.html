@@ -1,128 +1,205 @@
-{% load static %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="h-full">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{% block title %}7up QC React{% endblock %}</title>
-  
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- Lucide React Icons via unpkg -->
-  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
-  
-  <!-- React and Babel from unpkg -->
-  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
-  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-  
-  <!-- Global utilities and API helpers -->
-  <script src="{% static 'js/utils.js' %}"></script>
-  
-  <style>
-    /* Custom animations for React components */
-    @keyframes slide-in {
-      from {
-        transform: translateX(100%);
-        opacity: 0;
-      }
-      to {
-        transform: translateX(0);
-        opacity: 1;
-      }
-    }
-    .animate-slide-in {
-      animation: slide-in 0.3s ease-out;
-    }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SUQCD React{% endblock %}</title>
     
-    /* Dark mode styles */
-    .dark {
-      color-scheme: dark;
-    }
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    animation: {
+                        'slide-in': 'slideIn 0.3s ease-out',
+                    }
+                }
+            }
+        }
+    </script>
     
-    /* Floating label styles */
-    .floating-label {
-      position: relative;
-    }
+    <!-- React and Babel from unpkg -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     
-    .floating-label input:focus + label,
-    .floating-label input:not(:placeholder-shown) + label,
-    .floating-label select:focus + label,
-    .floating-label select:not([value=""]) + label,
-    .floating-label textarea:focus + label,
-    .floating-label textarea:not(:placeholder-shown) + label {
-      transform: translateY(-1.5rem) scale(0.875);
-      background: white;
-      padding: 0 0.25rem;
-    }
-    
-    .dark .floating-label input:focus + label,
-    .dark .floating-label input:not(:placeholder-shown) + label,
-    .dark .floating-label select:focus + label,
-    .dark .floating-label select:not([value=""]) + label,
-    .dark .floating-label textarea:focus + label,
-    .dark .floating-label textarea:not(:placeholder-shown) + label {
-      background: rgb(31 41 55);
-    }
-  </style>
+    <!-- Custom CSS -->
+    <style>
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        .animate-slide-in {
+            animation: slideIn 0.3s ease-out;
+        }
+    </style>
 </head>
-<body class="bg-gray-50 dark:bg-gray-900 transition-colors duration-200">
-  <!-- Navigation -->
-  <nav class="fixed top-0 left-0 right-0 border-b bg-white/80 dark:bg-gray-900/80 backdrop-blur-lg border-gray-200 dark:border-gray-700 z-50">
-    <div class="px-4 py-2 flex items-center max-w-7xl mx-auto">
-      <div class="flex items-center gap-4">
-        {% block navbar_menu %}{% endblock %}
-        <a class="mb-0 font-bold text-lg text-gray-900 dark:text-gray-100" href="{% url 'react_frontend:landing-page' %}">7up QC</a>
-      </div>
-      
-      <div class="ml-auto flex items-center gap-3">
-        <button class="border px-3 py-1 rounded text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors" id="theme-toggler" onclick="toggleTheme()">
-          Theme
-        </button>
-        
-        {% if user.is_authenticated %}
-          <span class="text-gray-700 dark:text-gray-300">Hi {{ user.username|capfirst }}</span>
-          <a href="{% url 'auth:logout' %}" class="border border-red-600 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 px-3 py-1 rounded text-sm transition-colors">
-            Logout
-          </a>
-        {% else %}
-          <a href="{% url 'auth:login' %}" class="border border-blue-600 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 px-3 py-1 rounded text-sm transition-colors">
-            Login
-          </a>
-        {% endif %}
-      </div>
-    </div>
-  </nav>
-
-  <!-- Main Content -->
-  <main class="pt-16">
-    <div id="react-root">
-      <!-- React app will mount here -->
-      <div class="flex items-center justify-center min-h-screen">
-        <div class="text-center">
-          <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
-          <p class="text-gray-600 dark:text-gray-400">Loading React App...</p>
+<body class="h-full bg-gray-50 dark:bg-gray-900">
+    <!-- Global API Status Toast -->
+    <div id="globalApiStatus" class="fixed top-4 right-4 z-50 px-4 py-3 rounded-lg shadow-lg text-white hidden">
+        <div class="flex items-center gap-2">
+            <span id="globalApiStatusText"></span>
+            <button id="globalApiStatusClose" class="ml-2 text-white hover:text-gray-200">×</button>
         </div>
-      </div>
     </div>
-  </main>
 
-  <!-- User context for React -->
-  <script>
-    window.SUQCD_USER_DATA = {
-      id: {% if user.is_authenticated %}{{ user.id }}{% else %}null{% endif %},
-      username: "{% if user.is_authenticated %}{{ user.username }}{% endif %}",
-      is_authenticated: {{ user.is_authenticated|yesno:"true,false" }},
-      groups: [{% if user.is_authenticated %}{% for group in user.groups.all %}"{{ group.name }}"{% if not forloop.last %},{% endif %}{% endfor %}{% endif %}],
-      csrf_token: "{{ csrf_token }}"
-    };
-    
-    // Initialize theme
-    document.addEventListener('DOMContentLoaded', initializeTheme);
-  </script>
+    <!-- Main Content Area -->
+    <main id="react-root" class="h-full">
+        <!-- Loading Spinner -->
+        <div class="flex items-center justify-center min-h-screen">
+            <div class="text-center">
+                <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
+                <p class="text-gray-600 dark:text-gray-400">Loading...</p>
+            </div>
+        </div>
+    </main>
 
-  <!-- React Component Script -->
-  {% block react_script %}{% endblock %}
+    <!-- User Data for React -->
+    <script>
+        window.SUQCD_USER_DATA = {{ request.user|yesno:"{},''" }};
+        {% if request.user.is_authenticated %}
+        window.SUQCD_USER_DATA = {
+            id: {{ request.user.id }},
+            username: "{{ request.user.username }}",
+            email: "{{ request.user.email }}",
+            groups: [{% for group in request.user.groups.all %}"{{ group.name }}"{% if not forloop.last %}, {% endif %}{% endfor %}]
+        };
+        {% endif %}
+    </script>
+
+    <!-- Global Utilities -->
+    <script>
+        // CSRF Token
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        // Global Toast System
+        const globalApiStatusEl = document.getElementById('globalApiStatus');
+        const globalApiStatusText = document.getElementById('globalApiStatusText');
+        const globalApiStatusClose = document.getElementById('globalApiStatusClose');
+        let globalToastTimeout;
+
+        function showGlobalApi(message, isSuccess) {
+            if (!globalApiStatusEl || !globalApiStatusText) return;
+            globalApiStatusText.textContent = message;
+            globalApiStatusEl.classList.remove('hidden');
+            globalApiStatusEl.classList.toggle('bg-green-600', !!isSuccess);
+            globalApiStatusEl.classList.toggle('bg-red-600', !isSuccess);
+            clearTimeout(globalToastTimeout);
+            globalToastTimeout = setTimeout(() => {
+                globalApiStatusEl.classList.add('hidden');
+            }, 5000);
+        }
+
+        function showGlobalApiError(message) { showGlobalApi(message, false); }
+        function showGlobalApiSuccess(message) { showGlobalApi(message, true); }
+
+        if (globalApiStatusClose) {
+            globalApiStatusClose.addEventListener('click', () => globalApiStatusEl.classList.add('hidden'));
+        }
+
+        // Global API Function
+        async function fetchFromAPI(endpoint, options = {}) {
+            const csrftoken = getCookie('csrftoken');
+            const defaultHeaders = { 'Content-Type': 'application/json' };
+
+            if (csrftoken && ['POST', 'PUT', 'DELETE', 'PATCH'].includes(options.method?.toUpperCase())) {
+                defaultHeaders['X-CSRFToken'] = csrftoken;
+            }
+
+            options.headers = { ...defaultHeaders, ...options.headers };
+            options.credentials = 'include';
+
+            try {
+                const response = await fetch(endpoint, options);
+                if (!response.ok) {
+                    let errorData;
+                    try { 
+                        errorData = await response.json(); 
+                    } catch (e) { 
+                        errorData = { message: response.statusText }; 
+                    }
+                    
+                    let detail = 'Unknown API error';
+                    if (typeof errorData === 'string') detail = errorData;
+                    else if (errorData.detail) detail = errorData.detail;
+                    else if (Array.isArray(errorData) && errorData.length > 0) {
+                        const first = errorData[0];
+                        detail = typeof first === 'string' ? first : JSON.stringify(first);
+                    }
+                    else if (typeof errorData === 'object' && errorData !== null) {
+                        const parts = [];
+                        for (const [k, v] of Object.entries(errorData)) {
+                            if (Array.isArray(v)) {
+                                if (v.length && typeof v[0] === 'object') parts.push(`${k}: ${JSON.stringify(v[0])}`);
+                                else parts.push(`${k}: ${v[0]}`);
+                            } else if (typeof v === 'object') {
+                                parts.push(`${k}: ${JSON.stringify(v)}`);
+                            } else {
+                                parts.push(`${k}: ${v}`);
+                            }
+                        }
+                        if (parts.length) detail = parts.join('; ');
+                    } else if (errorData.message) detail = errorData.message;
+                    
+                    const err = new Error(`API Error (${response.status}): ${detail}`);
+                    err.status = response.status;
+                    err.data = errorData;
+                    throw err;
+                }
+                if (response.status === 204) return null;
+                return response.json();
+            } catch (error) {
+                console.error(`Fetch error from ${endpoint}:`, error);
+                if (!(options && options.suppressGlobalError && (error.status === 404 || error.status === 400))) {
+                    showGlobalApiError(error.message);
+                }
+                throw error;
+            }
+        }
+
+        // Theme Management
+        function initializeTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'system';
+            applyTheme(savedTheme);
+        }
+
+        function applyTheme(theme) {
+            if (theme === 'system') {
+                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                document.documentElement.classList.toggle('dark', prefersDark);
+            } else {
+                document.documentElement.classList.toggle('dark', theme === 'dark');
+            }
+            localStorage.setItem('theme', theme);
+        }
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', initializeTheme);
+    </script>
+
+    {% block react_script %}
+    <!-- React component script will be loaded here -->
+    {% endblock %}
 </body>
 </html>
