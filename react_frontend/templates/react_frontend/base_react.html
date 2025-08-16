@@ -1,10 +1,15 @@
+{% load static %}
+
 <!DOCTYPE html>
 <html lang="en" class="h-full">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}SUQCD React{% endblock %}</title>
-    
+
+    <!-- Favicon -->    
+    <link rel="icon" href="{% static 'img/favicon.ico' %}" type="image/x-icon">
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -196,6 +201,87 @@
 
         // Initialize on load
         document.addEventListener('DOMContentLoaded', initializeTheme);
+
+        // --- EXPIRY DATE CALCULATION (Frontend implementation of backend logic) ---
+        function computeBestBeforeDate(flavourObj, prodDateISO) {
+            if (!flavourObj || !prodDateISO) throw new Error('Invalid args to computeBestBeforeDate');
+            const containerCode = getContainerCodeFromFlavour(flavourObj);
+            const isMD = String(flavourObj.flavour || '').toUpperCase() === 'MD';
+            const prodDate = parseISODate(prodDateISO);
+
+            if (containerCode === 'PET') {
+                const sixMonthsLater = addMonths(prodDate, 6);
+                const minusOneDay = addDays(sixMonthsLater, -1);
+                return formatISODate(minusOneDay);
+            }
+
+            if (isMD) {
+                const plusTwelve = addMonths(prodDate, 12);
+                const eom = endOfMonth(plusTwelve);
+                return formatISODate(eom);
+            }
+
+            if (containerCode === 'RGB') {
+                const plusNine = addMonths(prodDate, 9);
+                const eom = endOfMonth(plusNine);
+                return formatISODate(eom);
+            }
+
+            // Fallback: treat as PET-like
+            const sixMonthsLater = addMonths(prodDate, 6);
+            const minusOneDay = addDays(sixMonthsLater, -1);
+            return formatISODate(minusOneDay);
+        }
+
+        function getContainerCodeFromFlavour(flavourObj) {
+            if (flavourObj.container_code && typeof flavourObj.container_code === 'string') {
+                return flavourObj.container_code.toUpperCase();
+            }
+            if (flavourObj.container && typeof flavourObj.container === 'object' && flavourObj.container.container) {
+                return String(flavourObj.container.container).toUpperCase();
+            }
+            const display = String(flavourObj.display_name || '').trim();
+            if (display) {
+                const lastToken = display.split(/\s+/).pop().toUpperCase();
+                if (lastToken === 'PET' || lastToken === 'RGB') return lastToken;
+            }
+            return undefined;
+        }
+
+        function parseISODate(iso) {
+            const [y, m, d] = iso.split('-').map(Number);
+            return new Date(y, m - 1, d);
+        }
+        function formatISODate(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+        function addMonths(date, months) {
+            const d = new Date(date.getTime());
+            const targetMonth = d.getMonth() + months;
+            const y = d.getFullYear() + Math.floor(targetMonth / 12);
+            const m = ((targetMonth % 12) + 12) % 12;
+            const day = Math.min(d.getDate(), daysInMonth(y, m));
+            return new Date(y, m, day);
+        }
+        function addDays(date, days) {
+            const d = new Date(date.getTime());
+            d.setDate(d.getDate() + days);
+            return d;
+        }
+        function endOfMonth(date) {
+            const y = date.getFullYear();
+            const m = date.getMonth();
+            return new Date(y, m + 1, 0);
+        }
+        function daysInMonth(year, monthZeroIndexed) {
+            return new Date(year, monthZeroIndexed + 1, 0).getDate();
+        }
+
+        // Expose for global usage
+        window.SUQCD_EXPIRY = { computeBestBeforeDate };
     </script>
 
     {% block react_script %}

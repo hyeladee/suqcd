@@ -169,13 +169,15 @@
                     if (response && response.grade) {
                         setGrade(response.grade.id);
                     } else {
-                        // Set to "No Data" grade (ID 3) if not found
-                        setGrade(3);
+                        // Set to "No Data" grade - find by grade code 'N'
+                        const noDataGrade = masterData.grades.find(g => g.grade === 'N');
+                        setGrade(noDataGrade ? noDataGrade.id : 3);
                     }
                 }).catch((error) => {
                     if (error.status === 404) {
-                        // Set to "No Data" grade (ID 3) for 404 - quietly handle without console errors
-                        setGrade(3);
+                        // Set to "No Data" grade for 404 - quietly handle without console errors
+                        const noDataGrade = masterData.grades.find(g => g.grade === 'N');
+                        setGrade(noDataGrade ? noDataGrade.id : 3);
                     } else {
                         // For other errors, clear grade
                         setGrade('');
@@ -283,15 +285,17 @@
                         })
                     ),
                     React.createElement('div', { className: 'relative col-span-1' },
-                        React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-500' }, 'Line'),
+                        React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-500' }, 'Line *'),
                         React.createElement('select', {
                             value: line,
                             onChange: (e) => setLine(e.target.value),
-                            className: 'w-full rounded-xl border border-gray-300 dark:border-gray-600 p-3 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors'
+                            className: `w-full rounded-xl border p-3 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors ${
+                                line ? 'border-gray-300 dark:border-gray-600' : 'border-red-300 dark:border-red-600'
+                            }`
                         },
-                            React.createElement('option', { value: '' }, '-'),
+                            React.createElement('option', { value: '' }, 'Select Line'),
                             masterData.lines.map(l => 
-                                React.createElement('option', { key: l.id, value: l.line }, l.line)
+                                React.createElement('option', { key: l.id, value: l.id }, l.line)
                             )
                         )
                     ),
@@ -411,20 +415,22 @@
             }
         };
 
-        // Auto-save to localStorage (drafts only)
+        // Auto-save to localStorage (drafts only) - reduced frequency
         React.useEffect(() => {
             const saveTimeout = setTimeout(() => {
                 if (shipmentData.truckNumber || shipmentData.dealer || cards.length > 0) {
                     saveShipmentDraft();
                 }
-            }, 1000);
+            }, 5000); // Increased from 1000ms to 5000ms (5 seconds)
 
             return () => clearTimeout(saveTimeout);
         }, [shipmentData, cards]);
 
         const saveShipmentDraft = () => {
+            // Use consistent ID to prevent duplicate drafts
+            const draftId = shipmentId || `draft_${shipmentData.truckNumber || 'new'}_${shipmentData.loadingDate || Date.now()}`;
             const draftData = {
-                id: shipmentId || `draft_${Date.now()}`,
+                id: draftId,
                 ...shipmentData,
                 cards,
                 lastModified: new Date().toISOString(),
@@ -432,12 +438,18 @@
             };
 
             const drafts = JSON.parse(localStorage.getItem('shipmentDrafts') || '[]');
-            const existingIndex = drafts.findIndex(s => s.id === draftData.id);
+            const existingIndex = drafts.findIndex(s => s.id === draftId);
             
             if (existingIndex > -1) {
                 drafts[existingIndex] = draftData;
             } else {
-                drafts.push(draftData);
+                // Remove old drafts with same truck number and date to prevent duplicates
+                const filtered = drafts.filter(d => 
+                    !(d.truckNumber === shipmentData.truckNumber && d.loadingDate === shipmentData.loadingDate)
+                );
+                filtered.push(draftData);
+                localStorage.setItem('shipmentDrafts', JSON.stringify(filtered));
+                return;
             }
             
             localStorage.setItem('shipmentDrafts', JSON.stringify(drafts));
@@ -518,7 +530,7 @@
             for (let i = 0; i < cards.length; i++) {
                 const c = cards[i].initialData || {};
                 if (!c.flavour || !c.productionDate || !c.batchNumber || !c.line || !c.productionTime || !c.grade) {
-                    showToast(`Pallet #${i + 1} is incomplete`, 'warning');
+                    showToast(`Pallet #${i + 1} is incomplete. All fields including line must be selected.`, 'warning');
                     return;
                 }
             }
@@ -545,7 +557,7 @@
                     bb_date: card.initialData.expiryDate,
                     batch_number: card.initialData.batchNumber,
                     prod_date: card.initialData.productionDate,
-                    line: parseInt(card.initialData.line), // Convert to integer ID
+                    line: parseInt(card.initialData.line), // Line is required - validation ensures it's not empty
                     prod_time: card.initialData.productionTime ? `${card.initialData.productionTime}:00` : null
                 }));
 
@@ -1220,7 +1232,29 @@
         );
     }
 
-    // Mount the app
+    // Cleanup old drafts on app start
+    function cleanupOldDrafts() {
+        try {
+            const drafts = JSON.parse(localStorage.getItem('shipmentDrafts') || '[]');
+            const oneWeekAgo = new Date();
+            oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
+            
+            const cleaned = drafts.filter(draft => {
+                const lastModified = new Date(draft.lastModified || draft.updated_at || 0);
+                return lastModified > oneWeekAgo;
+            });
+            
+            if (cleaned.length !== drafts.length) {
+                localStorage.setItem('shipmentDrafts', JSON.stringify(cleaned));
+                console.log(`Cleaned up ${drafts.length - cleaned.length} old drafts`);
+            }
+        } catch (error) {
+            console.error('Error cleaning up drafts:', error);
+        }
+    }
+
+    // Clean up drafts and mount the app
+    cleanupOldDrafts();
     const root = ReactDOM.createRoot(document.getElementById('react-root'));
     root.render(React.createElement(ShipmentsApp));
 </script>

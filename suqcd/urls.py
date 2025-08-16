@@ -2,6 +2,13 @@ from django.contrib import admin
 from django.urls import path, include
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
+
+admin.site.site_header = "7up QCD Admin Portal"
+admin.site.site_title = "7up QCD Admin Portal"
+admin.site.index_title = "Welcome to 7up QCD Dashboard"
+# admin.site.site_url = "https://www.7upqcd.com"
+
+
 urlpatterns = [
     # Admin Dashboard
     path("suqcd-admin/", admin.site.urls),
