@@ -69,7 +69,26 @@
         return `${day}${month}${year.slice(-2)}`;
     }
 
-    // Custom hook for master data
+    function formatDateDDMMMYYYY(dateStr) {
+        if (!dateStr) return "";
+        const date = new Date(dateStr);
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const day = date.getDate().toString().padStart(2, '0');
+        const month = months[date.getMonth()];
+        const year = date.getFullYear();
+        return `${day} ${month} ${year}`;
+    }
+
+    // Simple cache for master data
+    const masterDataCache = {
+        data: null,
+        timestamp: null,
+        isValid: function() {
+            return this.data && this.timestamp && (Date.now() - this.timestamp < 5 * 60 * 1000); // 5 minutes
+        }
+    };
+
+    // Custom hook for master data with caching
     function useMasterData() {
         const [masterData, setMasterData] = React.useState({
             grades: [],
@@ -83,6 +102,13 @@
         React.useEffect(() => {
             const loadMasterData = async () => {
                 try {
+                    // Check cache first
+                    if (masterDataCache.isValid()) {
+                        setMasterData(masterDataCache.data);
+                        setLoading(false);
+                        return;
+                    }
+
                     const [gradesRes, linesRes, truckTypesRes, flavoursRes, statesRes] = await Promise.all([
                         fetchFromAPI(API_ENDPOINTS.grades),
                         fetchFromAPI(API_ENDPOINTS.lines),
@@ -93,13 +119,31 @@
 
                     const normalize = (data) => Array.isArray(data) ? data : (data && Array.isArray(data.results) ? data.results : []);
 
-                    setMasterData({
-                        grades: normalize(gradesRes),
-                        lines: normalize(linesRes),
-                        truckTypes: normalize(truckTypesRes),
-                        flavours: normalize(flavoursRes),
-                        states: normalize(statesRes)
-                    });
+                    const normalizedGrades = normalize(gradesRes);
+                    const normalizedLines = normalize(linesRes);
+                    const normalizedTruckTypes = normalize(truckTypesRes);
+                    const normalizedFlavours = normalize(flavoursRes);
+                    const normalizedStates = normalize(statesRes);
+
+                    const processedData = {
+                        grades: normalizedGrades,
+                        lines: normalizedLines,
+                        truckTypes: normalizedTruckTypes,
+                        flavours: normalizedFlavours,
+                        states: normalizedStates,
+                        // Create lookup objects for direct access
+                        gradesById: normalizedGrades.reduce((acc, item) => { acc[item.id] = item; return acc; }, {}),
+                        linesById: normalizedLines.reduce((acc, item) => { acc[item.id] = item; return acc; }, {}),
+                        truckTypesById: normalizedTruckTypes.reduce((acc, item) => { acc[item.id] = item; return acc; }, {}),
+                        flavoursById: normalizedFlavours.reduce((acc, item) => { acc[item.id] = item; return acc; }, {}),
+                        statesById: normalizedStates.reduce((acc, item) => { acc[item.id] = item; return acc; }, {})
+                    };
+                    
+                    // Cache the data
+                    masterDataCache.data = processedData;
+                    masterDataCache.timestamp = Date.now();
+                    
+                    setMasterData(processedData);
                 } catch (error) {
                     console.error('Failed to load master data:', error);
                     showGlobalApiError('Failed to load master data');
@@ -112,6 +156,18 @@
         }, []);
 
         return { masterData, loading };
+    }
+
+    // Reusable Datecode Component - matches editor format exactly
+    function DatecodeDisplay({ batchNumber, line, productionDate, expiryDate, productionTime, masterData, className = '' }) {
+        const expiryFormatted = formatDateDDMMYY(expiryDate);
+        const productionFormatted = formatDateDDMMYY(productionDate);
+        const lineDisplay = masterData.linesById?.[line]?.line || line || "??";
+        const dateCode = `BB${expiryFormatted || "??"}${batchNumber || "??"}\n${productionFormatted || "??"}${lineDisplay}${productionTime || "??"}`;
+        
+        return React.createElement('pre', { className: `font-mono text-sm whitespace-pre-line ${className}` }, 
+            dateCode
+        );
     }
 
     // Pallet Card Component (based on react.js Card component)
@@ -135,7 +191,7 @@
         // Auto-calculate expiry date when production date or flavour changes using frontend logic
         React.useEffect(() => {
             if (productionDate && flavour) {
-                const flavourObj = masterData.flavours.find(f => f.id === parseInt(flavour));
+                const flavourObj = masterData.flavoursById?.[parseInt(flavour)];
                 if (flavourObj) {
                     try {
                         // Use frontend expiry logic from utils.js
@@ -170,13 +226,13 @@
                         setGrade(response.grade.id);
                     } else {
                         // Set to "No Data" grade - find by grade code 'N'
-                        const noDataGrade = masterData.grades.find(g => g.grade === 'N');
+                        const noDataGrade = Object.values(masterData.gradesById || {}).find(g => g.grade === 'N');
                         setGrade(noDataGrade ? noDataGrade.id : 3);
                     }
                 }).catch((error) => {
                     if (error.status === 404) {
                         // Set to "No Data" grade for 404 - quietly handle without console errors
-                        const noDataGrade = masterData.grades.find(g => g.grade === 'N');
+                        const noDataGrade = Object.values(masterData.gradesById || {}).find(g => g.grade === 'N');
                         setGrade(noDataGrade ? noDataGrade.id : 3);
                     } else {
                         // For other errors, clear grade
@@ -214,16 +270,17 @@
 
         const expiryFormatted = formatDateDDMMYY(expiryDate);
         const productionFormatted = formatDateDDMMYY(productionDate);
-        const dateCode = `BB${expiryFormatted || "??"}${batchNumber || "??"}\n${productionFormatted || "??"}${line || "??"}${productionTime || "??"}`;
+        const lineDisplay = masterData.linesById?.[line]?.line || line || "??";
+        const dateCode = `BB${expiryFormatted || "??"}${batchNumber || "??"}\n${productionFormatted || "??"}${lineDisplay}${productionTime || "??"}`;
 
         const isComplete = flavour && productionDate && batchNumber && line && productionTime;
-        const selectedFlavour = masterData.flavours.find(f => f.id === parseInt(flavour));
-        const selectedGrade = masterData.grades.find(g => g.id === parseInt(grade));
+        const selectedFlavour = masterData.flavoursById?.[parseInt(flavour)];
+        const selectedGrade = masterData.gradesById?.[parseInt(grade)];
 
         return React.createElement('div', {
             ref: cardRef,
-            className: `group relative rounded-2xl bg-white dark:bg-gray-800 p-4 shadow-lg hover:shadow-xl transition-all duration-300 w-full border-l-4 ${
-                isComplete ? 'border-l-green-500' : 'border-l-amber-400'
+            className: `group relative rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 shadow-sm hover:shadow-md dark:shadow-none dark:hover:shadow-none transition-all duration-300 w-full border-l-4 ${
+                isComplete ? 'border-l-green-500 dark:border-l-green-400' : 'border-l-amber-400 dark:border-l-amber-300'
             }`
         },
             React.createElement('div', { className: 'flex items-center justify-between mb-4' },
@@ -316,23 +373,46 @@
                 React.createElement('p', { className: 'text-sm font-mono whitespace-pre-line text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 p-2 rounded-lg border text-center' }, dateCode)
             ),
 
-            React.createElement('div', { className: 'flex gap-3 mt-4 pt-3 border-t border-gray-200 dark:border-gray-600' },
+            React.createElement('div', { className: 'flex gap-2 mt-4 pt-3 border-t border-gray-200 dark:border-gray-600' },
                 React.createElement('button', {
                     onClick: () => onDelete(id),
-                    className: 'flex-1 bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-xl text-sm font-medium transition-colors duration-200 flex items-center justify-center gap-2'
+                    className: 'flex-1 px-3 py-2 bg-red-50 hover:bg-red-100 dark:bg-red-900/20 dark:hover:bg-red-800/30 text-red-700 dark:text-red-300 rounded-md transition-colors text-sm font-medium border border-red-200 dark:border-red-700'
                 }, 'Delete'),
                 React.createElement('button', {
                     onClick: handleDuplicate,
-                    className: 'flex-1 bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-medium transition-colors duration-200 flex items-center justify-center gap-2'
+                    className: 'flex-1 px-3 py-2 bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/20 dark:hover:bg-blue-800/30 text-blue-700 dark:text-blue-300 rounded-md transition-colors text-sm font-medium border border-blue-200 dark:border-blue-700'
                 }, 'Duplicate')
             )
         );
+    }
+
+    // Utility function to detect shipment type
+    function getShipmentType(shipmentId, draftData = null) {
+        if (!shipmentId) return { isNew: true, isApiShipment: false, isDraft: false, originalShipmentId: null };
+        
+        const isApiShipment = !isNaN(parseInt(shipmentId)) && !shipmentId.toString().startsWith('draft_');
+        const isDraft = shipmentId.toString().startsWith('draft_');
+        
+        // For drafts, check if they're editing an existing shipment
+        let originalShipmentId = null;
+        if (isDraft && draftData) {
+            originalShipmentId = draftData.originalShipmentId || null;
+        }
+        
+        return { 
+            isNew: false, 
+            isApiShipment, 
+            isDraft, 
+            originalShipmentId,
+            shouldUpdate: isApiShipment || (isDraft && originalShipmentId)
+        };
     }
 
     // Shipment Editor Component (based on react.js ShipmentEditor)
     function ShipmentEditor({ shipmentId, onBack, masterData }) {
         const { showToast } = useToast();
         const [cards, setCards] = React.useState([]);
+        const [currentDraftData, setCurrentDraftData] = React.useState(null); // Store current draft data
         const [shipmentData, setShipmentData] = React.useState({
             truckNumber: "",
             loadingDate: "",
@@ -340,7 +420,7 @@
             grade: "",
             truckType: "",
             dealer: "",
-            destination: "",
+            address: "",
             state: "",
             remarks: ""
         });
@@ -361,6 +441,7 @@
                 const localShipment = drafts.find(s => s.id === shipmentId);
                 
                 if (localShipment) {
+                    setCurrentDraftData(localShipment); // Store the draft data
                     setShipmentData({
                         truckNumber: localShipment.truckNumber || "",
                         loadingDate: localShipment.loadingDate || "",
@@ -368,7 +449,7 @@
                         grade: localShipment.grade || "",
                         truckType: localShipment.truckType || "",
                         dealer: localShipment.dealer || "",
-                        destination: localShipment.destination || "",
+                        address: localShipment.address || localShipment.destination || "", // Handle both old and new field names
                         state: localShipment.state || "",
                         remarks: localShipment.remarks || ""
                     });
@@ -385,7 +466,7 @@
                     grade: response.grade || '',
                     truckType: response.truck_type || '',
                     dealer: response.dealer || '',
-                    destination: response.destination || '',
+                    address: response.Address || response.destination || '', // Handle both Address and destination
                     state: response.state || '',
                     remarks: response.remarks || ''
                 });
@@ -394,6 +475,7 @@
                 const pallets = response.pallets || [];
                 const convertedCards = pallets.map((pallet, index) => ({
                     id: pallet.id || Date.now() + index,
+                    palletId: pallet.id, // Store the API pallet ID for updates
                     serial: index + 1,
                     initialData: {
                         flavour: pallet.flavour,
@@ -428,13 +510,17 @@
 
         const saveShipmentDraft = () => {
             // Use consistent ID to prevent duplicate drafts
+            const { isNew, isApiShipment, isDraft } = getShipmentType(shipmentId);
             const draftId = shipmentId || `draft_${shipmentData.truckNumber || 'new'}_${shipmentData.loadingDate || Date.now()}`;
             const draftData = {
                 id: draftId,
                 ...shipmentData,
                 cards,
                 lastModified: new Date().toISOString(),
-                status: 'draft'
+                status: 'draft',
+                // Preserve original shipment info for proper update logic
+                originalShipmentId: isApiShipment ? parseInt(shipmentId) : null,
+                isEditingExisting: isApiShipment
             };
 
             const drafts = JSON.parse(localStorage.getItem('shipmentDrafts') || '[]');
@@ -464,6 +550,7 @@
         const addCard = (insertIndex = cards.length, initialData = {}) => {
             const newCard = {
                 id: Date.now() + Math.random(),
+                palletId: null, // New cards don't have API pallet IDs
                 serial: cards.length + 1,
                 focusOnRender: true,
                 initialData
@@ -536,10 +623,10 @@
             }
 
             // Grade rule: if shipment grade is 'M', all pallets must be 'M'
-            const shipmentGradeObj = masterData.grades.find(g => g.id === parseInt(shipmentData.grade));
+            const shipmentGradeObj = masterData.gradesById?.[parseInt(shipmentData.grade)];
             if (shipmentGradeObj && shipmentGradeObj.grade === 'M') {
                 const nonMIndex = cards.findIndex(card => {
-                    const cardGradeObj = masterData.grades.find(g => g.id === parseInt(card.initialData.grade));
+                    const cardGradeObj = masterData.gradesById?.[parseInt(card.initialData.grade)];
                     return cardGradeObj && cardGradeObj.grade !== 'M';
                 });
                 if (nonMIndex > -1) {
@@ -551,22 +638,31 @@
             setLoading(true);
             try {
                 // Build pallets payload in the exact format expected by the API
-                const palletsPayload = cards.map(card => ({
-                    flavour: parseInt(card.initialData.flavour),
-                    grade: parseInt(card.initialData.grade),
-                    bb_date: card.initialData.expiryDate,
-                    batch_number: card.initialData.batchNumber,
-                    prod_date: card.initialData.productionDate,
-                    line: parseInt(card.initialData.line), // Line is required - validation ensures it's not empty
-                    prod_time: card.initialData.productionTime ? `${card.initialData.productionTime}:00` : null
-                }));
+                const palletsPayload = cards.map(card => {
+                    const palletData = {
+                        flavour: parseInt(card.initialData.flavour),
+                        grade: parseInt(card.initialData.grade),
+                        bb_date: card.initialData.expiryDate,
+                        batch_number: card.initialData.batchNumber,
+                        prod_date: card.initialData.productionDate,
+                        line: parseInt(card.initialData.line), // Line is required - validation ensures it's not empty
+                        prod_time: card.initialData.productionTime ? `${card.initialData.productionTime}:00` : null
+                    };
+                    
+                    // For updates: include pallet ID if it exists (from API-loaded shipments)
+                    if (card.palletId) {
+                        palletData.id = card.palletId;
+                    }
+                    
+                    return palletData;
+                });
 
-                // Build payload in exact format from original shipments.js
+                // Build payload in exact format matching the model
                 const payload = {
                     loading_date: shipmentData.loadingDate,
                     truck_number: shipmentData.truckNumber,
                     dealer: shipmentData.dealer,
-                    destination: shipmentData.destination,
+                    Address: shipmentData.address, // Using Address to match the model field
                     state: shipmentData.state,
                     truck_type: shipmentData.truckType ? parseInt(shipmentData.truckType) : null,
                     grade: shipmentData.grade ? parseInt(shipmentData.grade) : null,
@@ -575,13 +671,27 @@
                     pallets: palletsPayload
                 };
 
-                // Always POST for new submissions (matching original behavior)
-                const submitted = await fetchFromAPI(API_ENDPOINTS.shipments, { 
-                    method: 'POST', 
-                    body: JSON.stringify(payload) 
-                });
+                // Determine if this is create or update
+                const { isNew, isApiShipment, isDraft, originalShipmentId, shouldUpdate } = getShipmentType(shipmentId, currentDraftData);
+                let submitted;
                 
-                showToast(`Shipment "${submitted.truck_number}" submitted successfully!`, 'success');
+                if (shouldUpdate) {
+                    // Update existing shipment with PUT
+                    const targetId = originalShipmentId || parseInt(shipmentId);
+                    submitted = await fetchFromAPI(`${API_ENDPOINTS.shipments}${targetId}/`, { 
+                        method: 'PUT', 
+                        body: JSON.stringify(payload) 
+                    });
+                } else {
+                    // Create new shipment with POST (for new shipments and new draft submissions)
+                    submitted = await fetchFromAPI(API_ENDPOINTS.shipments, { 
+                        method: 'POST', 
+                        body: JSON.stringify(payload) 
+                    });
+                }
+                
+                const action = shouldUpdate ? 'updated' : 'created';
+                showToast(`Shipment "${submitted.truck_number}" ${action} successfully!`, 'success');
 
                 // Remove related draft if any
                 const drafts = JSON.parse(localStorage.getItem('shipmentDrafts') || '[]');
@@ -604,39 +714,46 @@
         };
 
         const handleDelete = async () => {
-            if (!window.confirm("Are you sure you want to delete this shipment?")) return;
+            const { isNew, isApiShipment, isDraft } = getShipmentType(shipmentId);
+            const itemType = isApiShipment ? 'shipment' : 'draft';
+            
+            if (!window.confirm(`Are you sure you want to delete this ${itemType}?`)) return;
 
             setLoading(true);
             try {
-                if (shipmentId && typeof shipmentId === 'number') {
+                if (isApiShipment) {
                     // Delete from API
-                    await fetchFromAPI(`${API_ENDPOINTS.shipments}${shipmentId}/`, { method: 'DELETE' });
-                    showToast('Shipment deleted from server', 'info');
+                    const numericId = parseInt(shipmentId);
+                    await fetchFromAPI(`${API_ENDPOINTS.shipments}${numericId}/`, { method: 'DELETE' });
+                    showToast('Shipment deleted successfully', 'success');
                 } else {
                     // Remove from drafts
                     const drafts = JSON.parse(localStorage.getItem('shipmentDrafts') || '[]');
                     const filtered = drafts.filter(s => s.id !== shipmentId);
                     localStorage.setItem('shipmentDrafts', JSON.stringify(filtered));
-                    showToast('Draft deleted', 'info');
+                    showToast('Draft deleted successfully', 'success');
                 }
                 onBack();
             } catch (error) {
-                console.error('Failed to delete shipment:', error);
-                showToast('Failed to delete shipment', 'error');
+                console.error('Failed to delete:', error);
+                showToast(`Failed to delete ${itemType}`, 'error');
             } finally {
                 setLoading(false);
             }
         };
 
         const getTitle = () => {
+            const { isNew, isApiShipment, isDraft } = getShipmentType(shipmentId);
+            const prefix = isNew ? 'New' : 'Edit';
+            
             if (shipmentData.truckNumber && shipmentData.dealer) {
-                return `${shipmentData.truckNumber} - ${shipmentData.dealer}`;
+                return `${prefix}: ${shipmentData.truckNumber} - ${shipmentData.dealer}`;
             } else if (shipmentData.truckNumber) {
-                return shipmentData.truckNumber;
+                return `${prefix}: ${shipmentData.truckNumber}`;
             } else if (shipmentData.dealer) {
-                return shipmentData.dealer;
+                return `${prefix}: ${shipmentData.dealer}`;
             } else {
-                return "New Shipment";
+                return `${prefix} Shipment`;
             }
         };
 
@@ -649,27 +766,21 @@
             );
         }
 
-        return React.createElement('div', { className: 'min-h-screen bg-gradient-to-br from-gray-50 via-gray-100 to-gray-200 dark:from-gray-900 dark:via-gray-800 dark:to-gray-700' },
-            // Header
-            React.createElement('div', { className: 'sticky top-0 bg-white/80 dark:bg-gray-900/80 backdrop-blur-lg border-b border-gray-200 dark:border-gray-700 z-10' },
-                React.createElement('div', { className: 'max-w-7xl mx-auto px-4 py-4' },
-                    React.createElement('div', { className: 'flex items-center justify-between' },
-                        React.createElement('div', { className: 'flex items-center gap-4' },
-                            React.createElement('button', {
-                                onClick: onBack,
-                                className: 'p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors'
-                            }, '←'),
-                            React.createElement('div', null,
-                                React.createElement('h1', { className: 'text-2xl font-bold text-gray-900 dark:text-gray-100' }, getTitle()),
-                                React.createElement('p', { className: 'text-gray-600 dark:text-gray-400 mt-1' },
-                                    `${cards.length} ${cards.length === 1 ? 'pallet' : 'pallets'} created`
-                                )
-                            )
-                        ),
+        return React.createElement('div', { className: 'min-h-screen bg-gray-50 dark:bg-gray-900' },
+            // Header - Minimal and Clean
+            React.createElement('div', { className: 'sticky top-0 bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm border-b border-gray-200/50 dark:border-gray-700/50 z-10' },
+                React.createElement('div', { className: 'max-w-7xl mx-auto px-4 py-3' },
+                    React.createElement('div', { className: 'flex items-center gap-3' },
                         React.createElement('button', {
-                            onClick: () => addCard(),
-                            className: 'bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white px-4 py-2 rounded-xl font-medium transition-all duration-200 flex items-center gap-2 shadow-lg hover:shadow-xl'
-                        }, '+ Add Pallet')
+                            onClick: onBack,
+                            className: 'p-2 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-400 rounded-lg transition-colors'
+                        }, '← Back'),
+                        React.createElement('div', null,
+                            React.createElement('h1', { className: 'text-base font-semibold text-gray-900 dark:text-gray-100' }, getTitle()),
+                            React.createElement('p', { className: 'text-xs text-gray-500 dark:text-gray-400' },
+                                `${cards.length} ${cards.length === 1 ? 'pallet' : 'pallets'} created`
+                            )
+                        )
                     )
                 )
             ),
@@ -677,61 +788,53 @@
             // Main Content
             React.createElement('div', { className: 'max-w-7xl mx-auto px-4 py-6' },
                 // Shipment Details Form
-                React.createElement('div', { className: 'bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg mb-6' },
-                    React.createElement('h2', { className: 'text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4' }, 'Shipment Details'),
+                React.createElement('div', { className: 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6 shadow-sm dark:shadow-none mb-6' },
+                    React.createElement('h2', { className: 'text-base font-semibold text-gray-900 dark:text-gray-100 mb-4' }, 'Shipment Details'),
                     
-                    React.createElement('div', { className: 'grid grid-cols-1 md:grid-cols-3 gap-4 mb-4' },
+                    // Row 1: Loading Date and Grade (1/2 each)
+                    React.createElement('div', { className: 'grid grid-cols-2 gap-3 mb-4' },
                         React.createElement('div', { className: 'relative' },
-                            React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-500' }, 'Truck Number'),
-                            React.createElement('input', {
-                                type: 'text',
-                                value: shipmentData.truckNumber,
-                                onChange: (e) => handleInputChange('truckNumber', e.target.value),
-                                className: 'w-full rounded-xl border border-gray-300 dark:border-gray-600 p-3 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors font-mono',
-                                placeholder: 'ABC-123'
-                            })
-                        ),
-                        React.createElement('div', { className: 'relative' },
-                            React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-500' }, 'Loading Date'),
+                            React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20' }, 'Loading Date'),
                             React.createElement('input', {
                                 type: 'date',
                                 value: shipmentData.loadingDate,
                                 onChange: (e) => handleInputChange('loadingDate', e.target.value),
-                                className: 'w-full rounded-xl border border-gray-300 dark:border-gray-600 p-3 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors'
+                                className: 'w-full rounded-lg border border-gray-300 dark:border-gray-600 p-2.5 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors'
                             })
                         ),
                         React.createElement('div', { className: 'relative' },
-                            React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-500' }, 'Pallet Quantity'),
-                            React.createElement('input', {
-                                type: 'number',
-                                value: shipmentData.palletQuantity,
-                                onChange: (e) => handleInputChange('palletQuantity', e.target.value),
-                                className: 'w-full rounded-xl border border-gray-300 dark:border-gray-600 p-3 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors',
-                                min: '1'
-                            })
-                        )
-                    ),
-
-                    React.createElement('div', { className: 'grid grid-cols-1 md:grid-cols-3 gap-4 mb-4' },
-                        React.createElement('div', { className: 'relative' },
-                            React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-500' }, 'Grade'),
+                            React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20' }, 'Grade'),
                             React.createElement('select', {
                                 value: shipmentData.grade,
                                 onChange: (e) => handleInputChange('grade', e.target.value),
-                                className: 'w-full rounded-xl border border-gray-300 dark:border-gray-600 p-3 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors'
+                                className: 'w-full rounded-lg border border-gray-300 dark:border-gray-600 p-2.5 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors'
                             },
                                 React.createElement('option', { value: '' }, 'Select Grade'),
                                 masterData.grades.map(g => 
-                                    React.createElement('option', { key: g.id, value: g.id }, g.grade)
+                                    React.createElement('option', { key: g.id, value: g.id }, `${g.grade} - ${g.name}`)
                                 )
                             )
+                        )
+                    ),
+
+                    // Row 2: Truck Number, Truck Type, Quantity (2/5, 2/5, 1/5)
+                    React.createElement('div', { className: 'grid grid-cols-5 gap-3 mb-4' },
+                        React.createElement('div', { className: 'relative col-span-2' },
+                            React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20' }, 'Truck Number'),
+                            React.createElement('input', {
+                                type: 'text',
+                                value: shipmentData.truckNumber,
+                                onChange: (e) => handleInputChange('truckNumber', e.target.value),
+                                className: 'w-full rounded-lg border border-gray-300 dark:border-gray-600 p-3 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors font-mono',
+                                placeholder: 'ABC-123'
+                            })
                         ),
-                        React.createElement('div', { className: 'relative' },
-                            React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-500' }, 'Truck Type'),
+                        React.createElement('div', { className: 'relative col-span-2' },
+                            React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20' }, 'Truck Type'),
                             React.createElement('select', {
                                 value: shipmentData.truckType,
                                 onChange: (e) => handleInputChange('truckType', e.target.value),
-                                className: 'w-full rounded-xl border border-gray-300 dark:border-gray-600 p-3 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors'
+                                className: 'w-full rounded-lg border border-gray-300 dark:border-gray-600 p-2.5 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors'
                             },
                                 React.createElement('option', { value: '' }, 'Select Type'),
                                 masterData.truckTypes.map(t => 
@@ -739,50 +842,65 @@
                                 )
                             )
                         ),
-                        React.createElement('div', { className: 'relative' },
-                            React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-500' }, 'Dealer'),
+                        React.createElement('div', { className: 'relative col-span-1' },
+                            React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20' }, 'Qty'),
                             React.createElement('input', {
-                                type: 'text',
-                                value: shipmentData.dealer,
-                                onChange: (e) => handleInputChange('dealer', e.target.value),
-                                className: 'w-full rounded-xl border border-gray-300 dark:border-gray-600 p-3 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors'
+                                type: 'number',
+                                value: shipmentData.palletQuantity,
+                                onChange: (e) => handleInputChange('palletQuantity', e.target.value),
+                                className: 'w-full rounded-lg border border-gray-300 dark:border-gray-600 p-3 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors text-center',
+                                placeholder: '0',
+                                min: '1'
                             })
                         )
                     ),
 
-                    React.createElement('div', { className: 'grid grid-cols-1 md:grid-cols-2 gap-4 mb-4' },
-                        React.createElement('div', { className: 'relative' },
-                            React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-500' }, 'Destination'),
+                    // Row 3: Dealer, State, Address (keeping same proportions as before)
+                    React.createElement('div', { className: 'grid grid-cols-3 lg:grid-cols-12 gap-3 mb-4' },
+                        React.createElement('div', { className: 'relative col-span-2 lg:col-span-6' },
+                            React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20' }, 'Dealer'),
                             React.createElement('input', {
                                 type: 'text',
-                                value: shipmentData.destination,
-                                onChange: (e) => handleInputChange('destination', e.target.value),
-                                className: 'w-full rounded-xl border border-gray-300 dark:border-gray-600 p-3 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors'
+                                value: shipmentData.dealer,
+                                onChange: (e) => handleInputChange('dealer', e.target.value),
+                                className: 'w-full rounded-lg border border-gray-300 dark:border-gray-600 p-2.5 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors',
+                                placeholder: 'Dealer name'
                             })
                         ),
-                        React.createElement('div', { className: 'relative' },
-                            React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-500' }, 'State'),
+                        React.createElement('div', { className: 'relative col-span-1 lg:col-span-3' },
+                            React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20' }, 'State'),
                             React.createElement('select', {
                                 value: shipmentData.state,
                                 onChange: (e) => handleInputChange('state', e.target.value),
-                                className: 'w-full rounded-xl border border-gray-300 dark:border-gray-600 p-3 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors'
+                                className: 'w-full rounded-lg border border-gray-300 dark:border-gray-600 p-2.5 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors'
                             },
                                 React.createElement('option', { value: '' }, 'Select State'),
                                 masterData.states.map(s => 
                                     React.createElement('option', { key: s.id, value: s.id }, s.state)
                                 )
                             )
+                        ),
+                        React.createElement('div', { className: 'relative col-span-3 lg:col-span-3' },
+                            React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20' }, 'Address'),
+                            React.createElement('input', {
+                                type: 'text',
+                                value: shipmentData.address,
+                                onChange: (e) => handleInputChange('address', e.target.value),
+                                className: 'w-full rounded-lg border border-gray-300 dark:border-gray-600 p-2.5 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors',
+                                placeholder: 'Delivery address'
+                            })
                         )
                     ),
 
+                    // Row 4: Remarks (full width as text input)
                     React.createElement('div', { className: 'relative' },
-                        React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-500' }, 'Remarks'),
-                        React.createElement('textarea', {
+                        React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-500 z-10' }, 'Remarks'),
+                        React.createElement('input', {
+                            type: 'text',
                             value: shipmentData.remarks,
                             onChange: (e) => handleInputChange('remarks', e.target.value),
-                            rows: 3,
-                            className: 'w-full rounded-xl border border-gray-300 dark:border-gray-600 p-3 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors resize-none',
-                            placeholder: 'Additional notes...'
+                            className: 'w-full rounded-lg border border-gray-300 dark:border-gray-600 p-3 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors',
+                            placeholder: 'Brief additional notes...'
                         })
                     )
                 ),
@@ -797,7 +915,7 @@
                         React.createElement('p', { className: 'text-gray-600 dark:text-gray-400 mb-6' }, 'Add pallets to this shipment'),
                         React.createElement('button', {
                             onClick: () => addCard(),
-                            className: 'bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white px-6 py-3 rounded-xl font-medium transition-all duration-200 inline-flex items-center gap-2 shadow-lg hover:shadow-xl'
+                            className: 'bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-600 text-white px-6 py-3 rounded-md font-medium transition-colors border border-green-600 dark:border-green-700'
                         }, '+ Add First Pallet')
                     )
                 ) : (
@@ -815,24 +933,36 @@
                     )
                 ),
 
-                // Action Buttons
-                React.createElement('div', { className: 'bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg mt-6' },
-                    React.createElement('div', { className: 'flex flex-wrap gap-4 justify-end' },
+                // Add Pallet Button (moved after last pallet or show if no pallets)
+                React.createElement('div', { className: 'mt-6 pt-4 border-t border-gray-200 dark:border-gray-700' },
+                    React.createElement('button', {
+                        onClick: () => addCard(),
+                        className: 'w-full bg-green-50 hover:bg-green-100 dark:bg-green-900/20 dark:hover:bg-green-800/30 text-green-700 dark:text-green-300 py-3 rounded-lg transition-colors font-medium border border-green-200 dark:border-green-700 border-dashed'
+                    }, cards.length > 0 ? '+ Add Another Pallet' : '+ Add First Pallet')
+                ),
+                
+                // Action Buttons - Moved to bottom with elegant design
+                React.createElement('div', { className: 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6 shadow-sm dark:shadow-none mt-6' },
+                    React.createElement('div', { className: 'flex flex-col sm:flex-row gap-3 sm:justify-end' },
                         React.createElement('button', {
                             onClick: handleDelete,
                             disabled: loading,
-                            className: 'bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white px-6 py-3 rounded-xl font-medium transition-colors duration-200 flex items-center gap-2'
-                        }, 'Delete Shipment'),
+                            className: 'px-6 py-3 bg-red-50 hover:bg-red-100 dark:bg-red-900/20 dark:hover:bg-red-800/30 text-red-700 dark:text-red-300 rounded-lg transition-colors font-medium border border-red-200 dark:border-red-700 disabled:opacity-50 order-3 sm:order-1'
+                        }, 'Delete'),
                         React.createElement('button', {
                             onClick: handleSave,
                             disabled: loading,
-                            className: 'bg-gray-500 hover:bg-gray-600 disabled:opacity-50 text-white px-6 py-3 rounded-xl font-medium transition-colors duration-200 flex items-center gap-2'
+                            className: 'px-6 py-3 bg-gray-50 hover:bg-gray-100 dark:bg-gray-800/50 dark:hover:bg-gray-700/50 text-gray-700 dark:text-gray-300 rounded-lg transition-colors font-medium border border-gray-200 dark:border-gray-600 disabled:opacity-50 order-2'
                         }, 'Save Draft'),
                         React.createElement('button', {
                             onClick: handleSubmit,
                             disabled: loading,
-                            className: 'bg-green-500 hover:bg-green-600 disabled:opacity-50 text-white px-6 py-3 rounded-xl font-medium transition-colors duration-200 flex items-center gap-2'
-                        }, loading ? 'Submitting...' : 'Submit Shipment')
+                            className: 'px-6 py-3 bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-600 text-white rounded-lg transition-colors font-medium border border-green-600 dark:border-green-700 disabled:opacity-50 order-1 sm:order-3'
+                        }, (() => {
+                            if (loading) return 'Submitting...';
+                            const { shouldUpdate } = getShipmentType(shipmentId, currentDraftData);
+                            return shouldUpdate ? 'Update' : 'Submit';
+                        })())
                     )
                 )
             )
@@ -893,35 +1023,61 @@
         // Load drafts from localStorage
         const drafts = JSON.parse(localStorage.getItem('shipmentDrafts') || '[]');
 
-        const ShipmentItem = ({ shipment, type }) => (
-            React.createElement('div', {
-                className: 'bg-white dark:bg-gray-800 rounded-xl p-4 shadow hover:shadow-lg transition-all duration-200 cursor-pointer',
+        const ShipmentItem = ({ shipment, type }) => {
+            // Get sub-text information
+            const palletQty = (shipment.pallets?.length ?? shipment.cards?.length) || shipment.pallet_quantity || shipment.palletQuantity || 0;
+            
+            // Access data directly using lookup objects
+            const gradeDisplay = shipment.grade?.name || shipment.grade?.grade || 
+                               masterData.gradesById?.[shipment.grade]?.name || 
+                               masterData.gradesById?.[shipment.grade]?.grade || '-';
+            const stateDisplay = shipment.state?.state || 
+                               masterData.statesById?.[shipment.state]?.state || '-';
+            const truckTypeDisplay = (shipment.truck_type?.type || shipment.truckType?.type) || 
+                                   masterData.truckTypesById?.[shipment.truck_type || shipment.truckType]?.type || 'Unknown';
+
+            // Determine title based on type
+            const getTitle = () => {
+                const truckNumber = shipment.truck_number || shipment.truckNumber || 'No Truck';
+                const dealer = shipment.dealer || 'No Dealer';
+                
+                if (type === 'draft') {
+                    // For drafts: [truck number] ([loading date]) --> [dealer]
+                    const loadingDate = shipment.loading_date 
+                        ? formatDateDDMMYYYY(shipment.loading_date) 
+                        : (shipment.loadingDate ? formatDateDDMMYYYY(shipment.loadingDate) : 'No Date');
+                    return `${truckNumber} (${loadingDate}) --> ${dealer}`;
+                } else {
+                    // For submitted: [truck number] --> [dealer]
+                    return `${truckNumber} --> ${dealer}`;
+                }
+            };
+            
+            return React.createElement('div', {
+                className: 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4 shadow-sm hover:shadow-md dark:shadow-none dark:hover:shadow-none transition-all duration-200 cursor-pointer',
                 onClick: () => onViewShipment(shipment.id)
             },
-                React.createElement('div', { className: 'flex items-center justify-between' },
+                React.createElement('div', { className: 'flex flex-col sm:flex-row sm:items-center justify-between gap-4' },
                     React.createElement('div', { className: 'flex-1' },
-                        React.createElement('h3', { className: 'font-semibold text-gray-900 dark:text-gray-100' },
-                            `${(shipment.truck_number || shipment.truckNumber || 'No Truck')} - ${(shipment.loading_date ? formatDateDDMMYYYY(shipment.loading_date) : (shipment.loadingDate ? formatDateDDMMYYYY(shipment.loadingDate) : 'No Date'))} - ${(shipment.dealer || '-')}`
+                        React.createElement('h3', { className: 'text-sm font-semibold text-gray-900 dark:text-gray-100 mb-2' },
+                            getTitle()
                         ),
-                        React.createElement('div', { className: 'flex flex-wrap gap-4 mt-2 text-sm text-gray-600 dark:text-gray-400' },
-                            React.createElement('span', null, `Destination: ${shipment.destination || '-'}`),
-                            React.createElement('span', null, `State: ${masterData.states.find(s => s.id === (shipment.state))?.state || shipment.state || '-'}`),
-                            React.createElement('span', null, `Pallets: ${(shipment.pallets?.length ?? shipment.cards?.length) || 0}`),
-                            React.createElement('span', { className: 'hidden lg:inline' }, `Grade: ${masterData.grades.find(g => g.id === (shipment.grade))?.grade || '-'}`),
-                            React.createElement('span', { className: 'hidden xl:inline' }, `Type: ${masterData.truckTypes.find(t => t.id === (shipment.truck_type || shipment.truckType))?.type || '-'}`)
+                        React.createElement('div', { className: 'flex flex-wrap gap-2 sm:gap-4 text-xs text-gray-600 dark:text-gray-300' },
+                            React.createElement('span', null, `Pallet: ${palletQty}`),
+                            React.createElement('span', null, `Grade: ${gradeDisplay}`),
+                            React.createElement('span', null, `State: ${stateDisplay}`),
+                            React.createElement('span', { className: 'hidden md:inline' }, `Truck Type: ${truckTypeDisplay}`),
+                            React.createElement('span', { className: 'hidden md:inline' }, `Destination: ${shipment.destination || '-'}`)
                         )
                     ),
-                    React.createElement('div', { className: 'flex gap-2 ml-4' },
+                    React.createElement('div', { className: 'flex flex-row gap-2 sm:ml-4' },
                         React.createElement('button', {
                             onClick: (e) => {
                                 e.stopPropagation();
-                                onEditShipment(shipment.id);
-                            },
-                            className: 'p-2 bg-blue-100 hover:bg-blue-200 dark:bg-blue-900 dark:hover:bg-blue-800 rounded-lg transition-colors'
-                        }, '✏️'),
-                        React.createElement('button', {
-                            onClick: (e) => {
-                                e.stopPropagation();
+                                const itemName = type === 'draft' ? 'draft' : 'shipment';
+                                const identifier = shipment.truck_number || shipment.truckNumber || 'this item';
+                                if (!window.confirm(`Are you sure you want to delete this ${itemName} (${identifier})?`)) return;
+                                
                                 if (type === 'draft') {
                                     const filtered = drafts.filter(s => s.id !== shipment.id);
                                     localStorage.setItem('shipmentDrafts', JSON.stringify(filtered));
@@ -930,22 +1086,29 @@
                                     handleDelete(shipment);
                                 }
                             },
-                            className: 'p-2 bg-red-100 hover:bg-red-200 dark:bg-red-900 dark:hover:bg-red-800 rounded-lg transition-colors'
-                        }, '🗑️')
+                            className: 'px-3 py-1.5 bg-red-50 hover:bg-red-100 dark:bg-red-900/20 dark:hover:bg-red-800/30 text-red-700 dark:text-red-300 rounded-md transition-colors text-xs font-medium border border-red-200 dark:border-red-700'
+                        }, 'Delete'),
+                        React.createElement('button', {
+                            onClick: (e) => {
+                                e.stopPropagation();
+                                onEditShipment(shipment.id);
+                            },
+                            className: 'px-3 py-1.5 bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/20 dark:hover:bg-blue-800/30 text-blue-700 dark:text-blue-300 rounded-md transition-colors text-xs font-medium border border-blue-200 dark:border-blue-700'
+                        }, 'Edit')
                     )
                 )
-            )
-        );
+            );
+        };
 
-        return React.createElement('div', { className: 'min-h-screen bg-gradient-to-br from-gray-50 via-gray-100 to-gray-200 dark:from-gray-900 dark:via-gray-800 dark:to-gray-700' },
+        return React.createElement('div', { className: 'min-h-screen bg-gray-50 dark:bg-gray-900' },
             // Header
-            React.createElement('div', { className: 'sticky top-0 bg-white/80 dark:bg-gray-900/80 backdrop-blur-lg border-b border-gray-200 dark:border-gray-700 z-10' },
+            React.createElement('div', { className: 'sticky top-0 bg-white/95 dark:bg-gray-900/95 backdrop-blur-lg border-b border-gray-200 dark:border-gray-700 z-10' },
                 React.createElement('div', { className: 'max-w-7xl mx-auto px-4 py-4' },
                     React.createElement('div', { className: 'flex items-center justify-between' },
-                        React.createElement('h1', { className: 'text-2xl font-bold text-gray-900 dark:text-gray-100' }, 'All Shipments'),
+                        React.createElement('h1', { className: 'text-lg font-bold text-gray-900 dark:text-gray-100' }, 'All Shipments'),
                         React.createElement('button', {
                             onClick: onNewShipment,
-                            className: 'bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white px-4 py-2 rounded-xl font-medium transition-all duration-200 flex items-center gap-2 shadow-lg hover:shadow-xl'
+                            className: 'bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-600 text-white px-3 py-2 rounded-md text-sm font-medium transition-colors border border-green-600 dark:border-green-700'
                         }, '+ New Shipment')
                     )
                 )
@@ -955,7 +1118,7 @@
                 // Drafts section
                 (drafts.length > 0) && (
                     React.createElement('div', { className: 'mb-8' },
-                        React.createElement('h2', { className: 'text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4' }, `Drafts (${drafts.length})`),
+                        React.createElement('h2', { className: 'text-base font-semibold text-gray-900 dark:text-gray-100 mb-4' }, `Drafts (${drafts.length})`),
                         React.createElement('div', { className: 'space-y-3' },
                             drafts.map(d => React.createElement(ShipmentItem, { key: d.id, shipment: d, type: 'draft' }))
                         )
@@ -964,22 +1127,51 @@
 
                 // Submitted section
                 React.createElement('div', null,
-                    React.createElement('h2', { className: 'text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4' }, `Submitted Shipments (${shipments.length})`),
+                    React.createElement('h2', { className: 'text-base font-semibold text-gray-900 dark:text-gray-100 mb-4' }, 'Submitted Shipments'),
                     shipments.length > 0 ? (
                         React.createElement('div', null,
-                            React.createElement('div', { className: 'space-y-3' },
-                                shipments.map(s => React.createElement(ShipmentItem, { key: s.id, shipment: s, type: 'submitted' }))
-                            ),
+                            // Group shipments by loading date
+                            (() => {
+                                const groupedByDate = {};
+                                shipments.forEach(shipment => {
+                                    const date = shipment.loading_date || 'No Date';
+                                    if (!groupedByDate[date]) {
+                                        groupedByDate[date] = [];
+                                    }
+                                    groupedByDate[date].push(shipment);
+                                });
+
+                                const sortedDates = Object.keys(groupedByDate).sort((a, b) => {
+                                    if (a === 'No Date') return 1;
+                                    if (b === 'No Date') return -1;
+                                    return new Date(b) - new Date(a); // Most recent first
+                                });
+
+                                return sortedDates.map(date => 
+                                    React.createElement('div', { key: date, className: 'mb-6' },
+                                        React.createElement('h3', { 
+                                            className: 'text-sm font-medium text-gray-700 dark:text-gray-300 mb-3 pb-2 border-b border-gray-200 dark:border-gray-600' 
+                                        }, 
+                                            date === 'No Date' ? 'No Loading Date' : formatDateDDMMMYYYY(date)
+                                        ),
+                                        React.createElement('div', { className: 'space-y-3' },
+                                            groupedByDate[date].map(s => 
+                                                React.createElement(ShipmentItem, { key: s.id, shipment: s, type: 'submitted' })
+                                            )
+                                        )
+                                    )
+                                );
+                            })(),
                             hasMore && React.createElement('div', { className: 'text-center mt-6' },
                                 React.createElement('button', {
                                     onClick: handleLoadMore,
                                     disabled: loading,
-                                    className: 'bg-gray-500 hover:bg-gray-600 disabled:opacity-50 text-white px-6 py-2 rounded-xl font-medium transition-colors'
+                                    className: 'px-4 py-2 bg-gray-50 hover:bg-gray-100 dark:bg-gray-800/50 dark:hover:bg-gray-700/50 text-gray-700 dark:text-gray-300 rounded-md transition-colors font-medium border border-gray-200 dark:border-gray-600 disabled:opacity-50'
                                 }, loading ? 'Loading...' : 'Load More')
                             )
                         )
                     ) : (
-                        React.createElement('div', { className: 'text-center py-12 bg-white dark:bg-gray-800 rounded-xl' },
+                        React.createElement('div', { className: 'text-center py-12 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg' },
                             React.createElement('span', { className: 'text-6xl mb-3 block' }, '📦'),
                             React.createElement('p', { className: 'text-gray-500 dark:text-gray-400' }, 'No submitted shipments yet')
                         )
@@ -1041,104 +1233,122 @@
 
         const pallets = shipment.pallets || shipment.cards || [];
 
-        return React.createElement('div', { className: 'min-h-screen bg-gradient-to-br from-gray-50 via-gray-100 to-gray-200 dark:from-gray-900 dark:via-gray-800 dark:to-gray-700' },
-            React.createElement('div', { className: 'sticky top-16 bg-white/80 dark:bg-gray-900/80 backdrop-blur-lg border-b border-gray-200 dark:border-gray-700 z-10' },
-                React.createElement('div', { className: 'max-w-7xl mx-auto px-4 py-4' },
-                    React.createElement('div', { className: 'flex items-center justify-between' },
-                        React.createElement('div', { className: 'flex items-center gap-4' },
-                            React.createElement('button', { onClick: onBack, className: 'p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors' }, '←'),
-                            React.createElement('div', { className: 'flex items-center gap-4' },
-                                React.createElement('h1', { className: 'text-xl font-bold text-gray-900 dark:text-gray-100' }, `${shipment.truck_number || shipment.truckNumber || 'No Truck'} - ${shipment.dealer || 'No Dealer'}`),
-                                React.createElement('div', { className: 'flex gap-2' },
-                                    React.createElement('button', { onClick: () => window.location.hash = `#edit/${shipment.id || shipmentId}`, className: 'px-3 py-1 rounded-lg bg-blue-500 hover:bg-blue-600 text-white text-sm' }, 'Update'),
-                                    React.createElement('button', { onClick: async () => {
-                                        if (!window.confirm('Delete this shipment?')) return;
-                                        if (typeof shipmentId === 'number') {
-                                            try { await fetchFromAPI(`${API_ENDPOINTS.shipments}${shipmentId}/`, { method: 'DELETE' }); onBack(); }
-                                            catch(e) {}
-                                        } else {
-                                            const drafts = JSON.parse(localStorage.getItem('shipmentDrafts') || '[]');
-                                            const filtered = drafts.filter(d => d.id !== shipmentId);
-                                            localStorage.setItem('shipmentDrafts', JSON.stringify(filtered));
-                                            onBack();
-                                        }
-                                    }, className: 'px-3 py-1 rounded-lg bg-red-500 hover:bg-red-600 text-white text-sm' }, 'Delete')
-                                )
-                            )
+        return React.createElement('div', { className: 'min-h-screen bg-gray-50 dark:bg-gray-900' },
+            // Header - Minimal and Clean
+            React.createElement('div', { className: 'sticky top-0 bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm border-b border-gray-200/50 dark:border-gray-700/50 z-10' },
+                React.createElement('div', { className: 'max-w-7xl mx-auto px-4 py-3' },
+                    React.createElement('div', { className: 'flex items-center gap-3' },
+                        React.createElement('button', { 
+                            onClick: onBack, 
+                            className: 'p-2 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-400 rounded-lg transition-colors' 
+                        }, '← Back'),
+                        React.createElement('div', null,
+                            React.createElement('h1', { className: 'text-base font-semibold text-gray-900 dark:text-gray-100' }, `${shipment.truck_number || shipment.truckNumber || 'No Truck'} - ${shipment.dealer || 'No Dealer'}`)
                         )
                     )
                 )
             ),
             React.createElement('div', { className: 'max-w-7xl mx-auto px-4 py-6' },
-                React.createElement('div', { className: 'bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg mb-6' },
-                    React.createElement('h2', { className: 'text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4' }, 'Shipment Information'),
-                    React.createElement('div', { className: 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6' },
+                React.createElement('div', { className: 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6 shadow-sm dark:shadow-none mb-6' },
+                    React.createElement('h2', { className: 'text-base font-semibold text-gray-900 dark:text-gray-100 mb-4' }, 'Shipment Information'),
+                    // Row 1: Loading Date and Grade (1/2 each)
+                    React.createElement('div', { className: 'grid grid-cols-2 gap-4 mb-4' },
                         React.createElement('div', null,
-                            React.createElement('p', { className: 'text-sm text-gray-500 dark:text-gray-400' }, 'Truck Number'),
-                            React.createElement('p', { className: 'text-lg font-semibold text-gray-900 dark:text-gray-100' }, shipment.truck_number || shipment.truckNumber || '-')
+                            React.createElement('p', { className: 'text-xs text-gray-600 dark:text-gray-300 mb-1' }, 'Loading Date'),
+                            React.createElement('p', { className: 'text-sm font-semibold text-gray-900 dark:text-gray-100' }, (shipment.loading_date ? formatDateDDMMYYYY(shipment.loading_date) : (shipment.loadingDate ? formatDateDDMMYYYY(shipment.loadingDate) : '-')))
                         ),
                         React.createElement('div', null,
-                            React.createElement('p', { className: 'text-sm text-gray-500 dark:text-gray-400' }, 'Loading Date'),
-                            React.createElement('p', { className: 'text-lg font-semibold text-gray-900 dark:text-gray-100' }, (shipment.loading_date ? formatDateDDMMYYYY(shipment.loading_date) : (shipment.loadingDate ? formatDateDDMMYYYY(shipment.loadingDate) : '-')))
-                        ),
-                        React.createElement('div', null,
-                            React.createElement('p', { className: 'text-sm text-gray-500 dark:text-gray-400' }, 'Pallet Quantity'),
-                            React.createElement('p', { className: 'text-lg font-semibold text-gray-900 dark:text-gray-100' }, shipment.pallet_quantity || shipment.palletQuantity || '-')
-                        ),
-                        React.createElement('div', null,
-                            React.createElement('p', { className: 'text-sm text-gray-500 dark:text-gray-400' }, 'Grade'),
-                            React.createElement('p', { className: 'text-lg font-semibold text-gray-900 dark:text-gray-100' }, masterData.grades.find(g => g.id === (shipment.grade))?.grade || shipment.grade || '-')
-                        ),
-                        React.createElement('div', null,
-                            React.createElement('p', { className: 'text-sm text-gray-500 dark:text-gray-400' }, 'Truck Type'),
-                            React.createElement('p', { className: 'text-lg font-semibold text-gray-900 dark:text-gray-100' }, masterData.truckTypes.find(t => t.id === (shipment.truck_type || shipment.truckType))?.type || shipment.truckType || '-')
-                        ),
-                        React.createElement('div', null,
-                            React.createElement('p', { className: 'text-sm text-gray-500 dark:text-gray-400' }, 'Dealer'),
-                            React.createElement('p', { className: 'text-lg font-semibold text-gray-900 dark:text-gray-100' }, shipment.dealer || '-')
-                        ),
-                        React.createElement('div', null,
-                            React.createElement('p', { className: 'text-sm text-gray-500 dark:text-gray-400' }, 'Destination'),
-                            React.createElement('p', { className: 'text-lg font-semibold text-gray-900 dark:text-gray-100' }, shipment.destination || '-')
-                        ),
-                        React.createElement('div', null,
-                            React.createElement('p', { className: 'text-sm text-gray-500 dark:text-gray-400' }, 'State'),
-                            React.createElement('p', { className: 'text-lg font-semibold text-gray-900 dark:text-gray-100' }, masterData.states.find(s => s.id === (shipment.state))?.state || shipment.state || '-')
+                            React.createElement('p', { className: 'text-xs text-gray-600 dark:text-gray-300 mb-1' }, 'Grade'),
+                            React.createElement('p', { className: 'text-sm font-semibold text-gray-900 dark:text-gray-100' }, 
+                                (() => {
+                                    const gradeObj = masterData.gradesById?.[shipment.grade];
+                                    return gradeObj ? `${gradeObj.grade} - ${gradeObj.name}` : (shipment.grade || '-');
+                                })()
+                            )
                         )
+                    ),
+                    
+                    // Row 2: Truck Number, Truck Type, Quantity (2/5, 2/5, 1/5)
+                    React.createElement('div', { className: 'grid grid-cols-5 gap-4 mb-4' },
+                        React.createElement('div', { className: 'col-span-2' },
+                            React.createElement('p', { className: 'text-xs text-gray-600 dark:text-gray-300 mb-1' }, 'Truck Number'),
+                            React.createElement('p', { className: 'text-sm font-semibold text-gray-900 dark:text-gray-100 font-mono' }, shipment.truck_number || shipment.truckNumber || '-')
+                        ),
+                        React.createElement('div', { className: 'col-span-2' },
+                            React.createElement('p', { className: 'text-xs text-gray-600 dark:text-gray-300 mb-1' }, 'Truck Type'),
+                            React.createElement('p', { className: 'text-sm font-semibold text-gray-900 dark:text-gray-100' }, masterData.truckTypesById?.[shipment.truck_type || shipment.truckType]?.type || '-')
+                        ),
+                        React.createElement('div', { className: 'col-span-1' },
+                            React.createElement('p', { className: 'text-xs text-gray-600 dark:text-gray-300 mb-1' }, 'Quantity'),
+                            React.createElement('p', { className: 'text-sm font-semibold text-gray-900 dark:text-gray-100 text-center' }, shipment.pallet_quantity || shipment.palletQuantity || '-')
+                        )
+                    ),
+                    
+                    // Row 3: Dealer, State, Address (keeping same proportions)
+                    React.createElement('div', { className: 'grid grid-cols-3 lg:grid-cols-12 gap-4 mb-4' },
+                        React.createElement('div', { className: 'col-span-2 lg:col-span-6' },
+                            React.createElement('p', { className: 'text-xs text-gray-600 dark:text-gray-300 mb-1' }, 'Dealer'),
+                            React.createElement('p', { className: 'text-sm font-semibold text-gray-900 dark:text-gray-100' }, shipment.dealer || '-')
+                        ),
+                        React.createElement('div', { className: 'col-span-1 lg:col-span-3' },
+                            React.createElement('p', { className: 'text-xs text-gray-600 dark:text-gray-300 mb-1' }, 'State'),
+                            React.createElement('p', { className: 'text-sm font-semibold text-gray-900 dark:text-gray-100' }, masterData.statesById?.[shipment.state]?.state || '-')
+                        ),
+                        React.createElement('div', { className: 'col-span-3 lg:col-span-3' },
+                            React.createElement('p', { className: 'text-xs text-gray-600 dark:text-gray-300 mb-1' }, 'Address'),
+                            React.createElement('p', { className: 'text-sm font-semibold text-gray-900 dark:text-gray-100' }, shipment.Address || shipment.destination || '-')
+                        )
+                    ),
+                    // Remarks section (if exists)
+                    shipment.remarks && React.createElement('div', { className: 'border-t border-gray-200 dark:border-gray-700 pt-4' },
+                        React.createElement('p', { className: 'text-sm text-gray-500 dark:text-gray-400 mb-2' }, 'Remarks'),
+                        React.createElement('p', { className: 'text-sm text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-gray-700/50 rounded-md p-3' }, shipment.remarks)
                     )
                 ),
-                React.createElement('div', { className: 'bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg' },
-                    React.createElement('h2', { className: 'text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4' }, `Pallets (${pallets.length})`),
+                React.createElement('div', { className: 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6 shadow-sm dark:shadow-none' },
+                    React.createElement('h2', { className: 'text-base font-semibold text-gray-900 dark:text-gray-100 mb-4' }, `Pallets (${pallets.length})`),
                     pallets.length > 0 ? React.createElement('div', { className: 'grid gap-4 grid-cols-1 lg:grid-cols-2' },
-                        pallets.map((p, idx) => React.createElement('div', { key: p.id || idx, className: 'border border-gray-200 dark:border-gray-700 rounded-xl p-4' },
+                        pallets.map((p, idx) => React.createElement('div', { key: p.id || idx, className: 'border border-gray-200 dark:border-gray-700 rounded-lg p-4' },
                             React.createElement('div', { className: 'flex items-center justify-between mb-3' },
-                                React.createElement('h3', { className: 'font-semibold' }, `Pallet #${idx + 1}`),
-                                React.createElement('span', { className: 'px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-sm' }, `Grade: ${masterData.grades.find(g => g.id === (p.grade))?.grade || p.grade || '-'}`)
+                                React.createElement('h3', { className: 'text-sm font-semibold text-gray-900 dark:text-gray-100' }, masterData.flavoursById?.[p.flavour || p.initialData?.flavour]?.display_name || 'Unknown Flavour'),
+                                React.createElement('span', { className: 'px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs' }, `Grade: ${masterData.gradesById?.[p.grade || p.initialData?.grade]?.grade || p.grade || p.initialData?.grade || '-'}`)
                             ),
-                            React.createElement('div', { className: 'grid grid-cols-2 gap-3 text-sm' },
-                                React.createElement('div', null,
-                                    React.createElement('p', { className: 'text-gray-500 dark:text-gray-400' }, 'Production Date'),
-                                    React.createElement('p', { className: 'font-medium' }, p.prod_date ? formatDateDDMMYYYY(p.prod_date) : (p.initialData?.productionDate ? formatDateDDMMYYYY(p.initialData.productionDate) : '-'))
-                                ),
-                                React.createElement('div', null,
-                                    React.createElement('p', { className: 'text-gray-500 dark:text-gray-400' }, 'Expiry Date'),
-                                    React.createElement('p', { className: 'font-medium' }, p.bb_date ? formatDateDDMMYYYY(p.bb_date) : (p.initialData?.expiryDate ? formatDateDDMMYYYY(p.initialData.expiryDate) : '-'))
-                                ),
-                                React.createElement('div', null,
-                                    React.createElement('p', { className: 'text-gray-500 dark:text-gray-400' }, 'Batch'),
-                                    React.createElement('p', { className: 'font-medium font-mono' }, p.batch_number || p.initialData?.batchNumber || '-')
-                                ),
-                                React.createElement('div', null,
-                                    React.createElement('p', { className: 'text-gray-500 dark:text-gray-400' }, 'Line'),
-                                    React.createElement('p', { className: 'font-medium' }, masterData.lines.find(l => l.id === (p.line || p.initialData?.line))?.line || p.initialData?.line || '-')
-                                )
-                            ),
-                            (p.prod_time || p.initialData?.productionTime) && React.createElement('div', { className: 'mt-3 pt-3 border-t border-gray-100 dark:border-gray-700' },
-                                React.createElement('p', { className: 'text-gray-500 dark:text-gray-400 text-sm' }, 'Production Time'),
-                                React.createElement('p', { className: 'font-medium' }, (p.prod_time || p.initialData?.productionTime || '').toString().slice(0,5))
+                            React.createElement('div', { className: 'mt-3 p-3 rounded-lg bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-700 dark:to-gray-600 border border-gray-200 dark:border-gray-600' },
+                                React.createElement('h4', { className: 'text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide mb-2 text-center' }, 'Date Code Information'),
+                                React.createElement(DatecodeDisplay, {
+                                    batchNumber: p.batch_number || p.initialData?.batchNumber,
+                                    line: p.line || p.initialData?.line,
+                                    productionDate: p.prod_date || p.initialData?.productionDate,
+                                    expiryDate: p.bb_date || p.initialData?.expiryDate,
+                                    productionTime: (p.prod_time || p.initialData?.productionTime || '').toString().slice(0,5),
+                                    masterData: masterData,
+                                    className: 'text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 p-2 rounded-lg border text-center'
+                                })
                             )
                         ))
                     ) : React.createElement('p', { className: 'text-gray-500 dark:text-gray-400 text-center py-8' }, 'No pallets in this shipment')
+                ),
+                
+                // Action Buttons - Moved to bottom with elegant design
+                React.createElement('div', { className: 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6 shadow-sm dark:shadow-none mt-6' },
+                    React.createElement('div', { className: 'flex flex-col sm:flex-row gap-3 sm:justify-end' },
+                        React.createElement('button', { onClick: async () => {
+                            if (!window.confirm('Delete this shipment?')) return;
+                            if (typeof shipmentId === 'number') {
+                                try { await fetchFromAPI(`${API_ENDPOINTS.shipments}${shipmentId}/`, { method: 'DELETE' }); onBack(); }
+                                catch(e) {}
+                            } else {
+                                const drafts = JSON.parse(localStorage.getItem('shipmentDrafts') || '[]');
+                                const filtered = drafts.filter(d => d.id !== shipmentId);
+                                localStorage.setItem('shipmentDrafts', JSON.stringify(filtered));
+                                onBack();
+                            }
+                        }, className: 'px-4 py-2.5 bg-red-50 hover:bg-red-100 dark:bg-red-900/20 dark:hover:bg-red-800/30 text-red-700 dark:text-red-300 rounded-lg transition-colors text-sm font-medium border border-red-200 dark:border-red-700 order-1' }, 'Delete'),
+                        React.createElement('button', { 
+                            onClick: () => window.location.hash = `#edit/${shipment.id || shipmentId}`, 
+                            className: 'px-4 py-2.5 bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 text-white rounded-lg transition-colors text-sm font-medium border border-blue-600 dark:border-blue-700 order-2' 
+                        }, 'Edit')
+                    )
                 )
             )
         );

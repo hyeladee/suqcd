@@ -90,7 +90,7 @@ class Shipment(models.Model):
     loading_date = models.DateField()
     truck_number = models.CharField(max_length=50)
     dealer = models.CharField(max_length=200)
-    destination = models.CharField(max_length=200)
+    Address = models.CharField(max_length=200)
     state = models.ForeignKey(State, on_delete=models.PROTECT)
     truck_type = models.ForeignKey(TruckType, on_delete=models.PROTECT)
     remarks = models.TextField(blank=True)
