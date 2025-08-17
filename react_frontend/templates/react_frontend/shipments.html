@@ -816,7 +816,7 @@
             );
         }
 
-        return React.createElement('div', { className: 'min-h-screen bg-gray-50 dark:bg-gray-900' },
+        return React.createElement('div', { className: 'min-h-full' },
             // Header - Minimal and Clean
             React.createElement('div', { className: 'sticky top-0 bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm border-b border-gray-200/50 dark:border-gray-700/50 z-10' },
                 React.createElement('div', { className: 'max-w-7xl mx-auto px-4 py-3' },
@@ -1150,7 +1150,7 @@
             );
         };
 
-        return React.createElement('div', { className: 'min-h-screen bg-gray-50 dark:bg-gray-900' },
+        return React.createElement('div', { className: 'min-h-full' },
             // Header
             React.createElement('div', { className: 'sticky top-0 bg-white/95 dark:bg-gray-900/95 backdrop-blur-lg border-b border-gray-200 dark:border-gray-700 z-10' },
                 React.createElement('div', { className: 'max-w-7xl mx-auto px-4 py-4' },
@@ -1283,7 +1283,7 @@
 
         const pallets = shipment.pallets || shipment.cards || [];
 
-        return React.createElement('div', { className: 'min-h-screen bg-gray-50 dark:bg-gray-900' },
+        return React.createElement('div', { className: 'min-h-full' },
             // Header - Minimal and Clean
             React.createElement('div', { className: 'sticky top-0 bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm border-b border-gray-200/50 dark:border-gray-700/50 z-10' },
                 React.createElement('div', { className: 'max-w-7xl mx-auto px-4 py-3' },
@@ -1581,23 +1581,31 @@
         }
 
         return React.createElement(ToastProvider, null,
-            currentView === 'list' ? 
-                React.createElement(ShipmentList, {
-                    onViewShipment: (id) => { window.location.hash = `#view/${id}`; },
-                    onEditShipment: handleEditShipment,
-                    onNewShipment: handleNewShipment,
-                    masterData
-                }) :
-            currentView === 'editor' ? React.createElement(ShipmentEditor, {
-                shipmentId: selectedShipmentId,
-                onBack: handleBack,
-                masterData
-            }) :
-            React.createElement(ViewShipment, {
-                shipmentId: selectedShipmentId,
-                onBack: handleBack,
-                masterData
-            })
+            React.createElement('div', { className: 'min-h-screen bg-gray-50 dark:bg-gray-900' },
+                // Universal Navbar
+                React.createElement(window.SUQCD_NAVBAR.UniversalNavbar, { user, showNavbar: true }),
+                
+                // Main content with proper spacing
+                React.createElement('div', { className: 'pt-4' },
+                    currentView === 'list' ? 
+                        React.createElement(ShipmentList, {
+                            onViewShipment: (id) => { window.location.hash = `#view/${id}`; },
+                            onEditShipment: handleEditShipment,
+                            onNewShipment: handleNewShipment,
+                            masterData
+                        }) :
+                    currentView === 'editor' ? React.createElement(ShipmentEditor, {
+                        shipmentId: selectedShipmentId,
+                        onBack: handleBack,
+                        masterData
+                    }) :
+                    React.createElement(ViewShipment, {
+                        shipmentId: selectedShipmentId,
+                        onBack: handleBack,
+                        masterData
+                    })
+                )
+            )
         );
     }
 

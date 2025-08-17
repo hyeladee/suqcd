@@ -17,6 +17,26 @@ from .forms import SignupForm
 User = get_user_model()
 
 
+def get_user_display_name(user):
+    """
+    Get user display name with first name fallback to username, capitalized
+    """
+    if not user:
+        return ''
+    
+    display_name = ''
+    if user.first_name and user.first_name.strip():
+        display_name = user.first_name.strip()
+    elif user.username:
+        display_name = user.username
+    
+    # Capitalize first letter
+    if display_name:
+        return display_name[0].upper() + display_name[1:].lower()
+    
+    return ''
+
+
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def login_api(request):
@@ -75,9 +95,10 @@ def signup_api(request):
             # Send welcome email
             try:
                 from django.core.mail import send_mail
+                display_name = get_user_display_name(user)
                 subject = '7up QC - Welcome to Your Account'
                 message = f"""
-Hello {user.first_name or user.username},
+Hello {display_name},
 
 Welcome to 7up QC! Your account has been successfully created.
 
@@ -246,9 +267,10 @@ def password_reset_request_api(request):
     reset_url = f"http://{current_site.domain}/react/password-reset/confirm/{uid}/{token}/"
     
     # Send email (simplified for development)
+    display_name = get_user_display_name(user)
     subject = '7up QC - Password Reset Request'
     message = f"""
-    Hello {user.username},
+    Hello {display_name},
     
     You have requested a password reset for your 7up QC account.
     

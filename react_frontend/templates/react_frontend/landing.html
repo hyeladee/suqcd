@@ -23,14 +23,17 @@
         React.useEffect(() => {
             // Check if user is authenticated using JWT tokens
             const checkAuth = async () => {
-                if (window.SUQCD_AUTH.isAuthenticated()) {
-                    try {
-                        const response = await window.SUQCD_AUTH.getCurrentUser();
+                try {
+                    // Check authentication status with error suppression for landing page
+                    const isAuth = await window.SUQCD_AUTH.isAuthenticated(true);
+                    if (isAuth) {
+                        const response = await window.SUQCD_AUTH.getCurrentUser(true);
                         setUser(response.user);
-                    } catch (error) {
-                        console.error('Auth check failed:', error);
-                        // Token might be invalid, user will see login options
                     }
+                } catch (error) {
+                    // Silently handle auth check failures on landing page
+                    // No need to show error toasts for unauthenticated users
+                    console.log('User not authenticated, showing login options');
                 }
                 setLoading(false);
             };
@@ -121,7 +124,7 @@
                     user && React.createElement('div', { className: 'text-center mb-8' },
                         React.createElement('div', { className: 'inline-flex items-center gap-4 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm px-6 py-3 rounded-full shadow-lg border border-gray-200/50 dark:border-gray-700/50' },
                             React.createElement('p', { className: 'text-sm text-gray-700 dark:text-gray-300 font-medium' },
-                                `Welcome back, ${user.username}`
+                                `Welcome back, ${window.SUQCD_UTILS.getUserDisplayName(user)}`
                             ),
                             React.createElement('button', {
                                 onClick: handleLogout,
