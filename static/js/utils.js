@@ -255,6 +255,7 @@ document.addEventListener('DOMContentLoaded', () => {
  * Computes Best Before date based on flavour and production date.
  * Rules:
  * - PET: bb = prod_date + 6 months - 1 day
+ * - PET + AQF: bb = prod_date + 12 months - 1 day (exception for AQF flavour)
  * - RGB and flavour.flavour != 'MD': bb = last day of month of (prod_date + 9 months)
  * - flavour.flavour == 'MD': bb = last day of month of (prod_date + 12 months)
  * @param {object} flavourObj Flavour object from API
@@ -265,12 +266,21 @@ function computeBestBeforeDate(flavourObj, prodDateISO) {
     if (!flavourObj || !prodDateISO) throw new Error('Invalid args to computeBestBeforeDate');
     const containerCode = getContainerCodeFromFlavour(flavourObj);
     const isMD = String(flavourObj.flavour || '').toUpperCase() === 'MD';
+    const isAQF = String(flavourObj.flavour || '').toUpperCase() === 'AQF';
     const prodDate = parseISODate(prodDateISO);
 
     if (containerCode === 'PET') {
-        const sixMonthsLater = addMonths(prodDate, 6);
-        const minusOneDay = addDays(sixMonthsLater, -1);
-        return formatISODate(minusOneDay);
+        if (isAQF) {
+            // AQF exception: PET container but 1 year instead of 6 months
+            const oneYearLater = addMonths(prodDate, 12);
+            const minusOneDay = addDays(oneYearLater, -1);
+            return formatISODate(minusOneDay);
+        } else {
+            // Regular PET: 6 months - 1 day
+            const sixMonthsLater = addMonths(prodDate, 6);
+            const minusOneDay = addDays(sixMonthsLater, -1);
+            return formatISODate(minusOneDay);
+        }
     }
 
     if (isMD) {
@@ -285,7 +295,7 @@ function computeBestBeforeDate(flavourObj, prodDateISO) {
         return formatISODate(eom);
     }
 
-    // Fallback: treat as PET-like
+    // Fallback: treat as PET-like (6 months)
     const sixMonthsLater = addMonths(prodDate, 6);
     const minusOneDay = addDays(sixMonthsLater, -1);
     return formatISODate(minusOneDay);

@@ -79,12 +79,50 @@
         return `${day} ${month} ${year}`;
     }
 
-    // Simple cache for master data
+    // Enhanced cache for master data with localStorage persistence
     const masterDataCache = {
         data: null,
         timestamp: null,
+        
         isValid: function() {
-            return this.data && this.timestamp && (Date.now() - this.timestamp < 5 * 60 * 1000); // 5 minutes
+            return this.data && this.timestamp && (Date.now() - this.timestamp < 60 * 60 * 1000); // 1 hour
+        },
+        
+        save: function() {
+            if (this.data && this.timestamp) {
+                try {
+                    localStorage.setItem('suqcd_master_data_cache', JSON.stringify({
+                        data: this.data,
+                        timestamp: this.timestamp
+                    }));
+                } catch (e) {
+                    console.warn('Failed to save master data to localStorage:', e);
+                }
+            }
+        },
+        
+        load: function() {
+            try {
+                const cached = localStorage.getItem('suqcd_master_data_cache');
+                if (cached) {
+                    const parsed = JSON.parse(cached);
+                    if (parsed.data && parsed.timestamp && (Date.now() - parsed.timestamp < 60 * 60 * 1000)) {
+                        this.data = parsed.data;
+                        this.timestamp = parsed.timestamp;
+                        return true;
+                    }
+                }
+            } catch (e) {
+                console.warn('Failed to load master data from localStorage:', e);
+                localStorage.removeItem('suqcd_master_data_cache');
+            }
+            return false;
+        },
+        
+        clear: function() {
+            this.data = null;
+            this.timestamp = null;
+            localStorage.removeItem('suqcd_master_data_cache');
         }
     };
 
@@ -102,19 +140,19 @@
         React.useEffect(() => {
             const loadMasterData = async () => {
                 try {
-                    // Check cache first
-                    if (masterDataCache.isValid()) {
+                    // Check localStorage cache first
+                    if (masterDataCache.load() && masterDataCache.isValid()) {
                         setMasterData(masterDataCache.data);
                         setLoading(false);
                         return;
                     }
 
                     const [gradesRes, linesRes, truckTypesRes, flavoursRes, statesRes] = await Promise.all([
-                        fetchFromAPI(API_ENDPOINTS.grades),
-                        fetchFromAPI(API_ENDPOINTS.lines),
-                        fetchFromAPI(API_ENDPOINTS.truckTypes),
-                        fetchFromAPI(API_ENDPOINTS.flavours),
-                        fetchFromAPI(API_ENDPOINTS.states)
+                        fetchFromAPIWithAuth(API_ENDPOINTS.grades),
+                        fetchFromAPIWithAuth(API_ENDPOINTS.lines),
+                        fetchFromAPIWithAuth(API_ENDPOINTS.truckTypes),
+                        fetchFromAPIWithAuth(API_ENDPOINTS.flavours),
+                        fetchFromAPIWithAuth(API_ENDPOINTS.states)
                     ]);
 
                     const normalize = (data) => Array.isArray(data) ? data : (data && Array.isArray(data.results) ? data.results : []);
@@ -139,9 +177,10 @@
                         statesById: normalizedStates.reduce((acc, item) => { acc[item.id] = item; return acc; }, {})
                     };
                     
-                    // Cache the data
+                    // Cache the data in memory and localStorage
                     masterDataCache.data = processedData;
                     masterDataCache.timestamp = Date.now();
+                    masterDataCache.save();
                     
                     setMasterData(processedData);
                 } catch (error) {
@@ -208,7 +247,10 @@
             }
         }, [productionDate, flavour, masterData.flavours]);
 
-        // Auto-calculate grade based on production data using check-grade API
+        // TODO: Re-enable auto-calculate grade based on production data using check-grade API
+        // Currently disabled - grade is manually selected from dropdown
+        // Future: Uncomment this effect to restore automatic grade calculation
+        /*
         React.useEffect(() => {
             if (flavour && productionDate && batchNumber && line && productionTime) {
                 const time = productionTime && productionTime.length === 5 ? `${productionTime}:00` : productionTime;
@@ -219,7 +261,7 @@
                     time: time
                 });
 
-                fetchFromAPI(`${API_ENDPOINTS.checkGrade}?${params.toString()}`, {
+                fetchFromAPIWithAuth(`${API_ENDPOINTS.checkGrade}?${params.toString()}`, {
                     suppressGlobalError: true
                 }).then(response => {
                     if (response && response.grade) {
@@ -241,6 +283,7 @@
                 });
             }
         }, [flavour, productionDate, batchNumber, line, productionTime]);
+        */
 
         React.useEffect(() => {
             if (onUpdate) {
@@ -287,10 +330,17 @@
                 React.createElement('h1', { className: 'text-xl font-bold text-gray-900 dark:text-gray-100' },
                     `${serial.toString().padStart(2, "0")} - ${selectedFlavour ? selectedFlavour.display_name : 'Select Flavour'}`
                 ),
-                React.createElement('div', { className: 'text-center bg-gray-50 dark:bg-gray-700 rounded-lg px-3 py-2' },
-                    React.createElement('p', { className: 'text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide' }, 'Grade'),
-                    React.createElement('span', { className: 'text-lg font-bold text-gray-900 dark:text-gray-100' }, 
-                        selectedGrade ? selectedGrade.grade : (grade || '-')
+                React.createElement('div', { className: 'relative min-w-[120px]' },
+                    React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-500 z-10' }, 'Grade'),
+                    React.createElement('select', {
+                        value: grade,
+                        onChange: (e) => setGrade(e.target.value),
+                        className: 'w-full rounded-xl border border-gray-300 dark:border-gray-600 p-3 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors font-bold text-center'
+                    },
+                        React.createElement('option', { value: '' }, 'Select Grade'),
+                        masterData.grades.map(g => 
+                            React.createElement('option', { key: g.id, value: g.id }, `${g.grade} - ${g.name}`)
+                        )
                     )
                 )
             ),
@@ -458,7 +508,7 @@
                 }
 
                 // Try to load from API
-                const response = await fetchFromAPI(`${API_ENDPOINTS.shipments}${shipmentId}/`);
+                const response = await fetchFromAPIWithAuth(`${API_ENDPOINTS.shipments}${shipmentId}/`);
                 setShipmentData({
                     truckNumber: response.truck_number || '',
                     loadingDate: response.loading_date || '',
@@ -678,13 +728,13 @@
                 if (shouldUpdate) {
                     // Update existing shipment with PUT
                     const targetId = originalShipmentId || parseInt(shipmentId);
-                    submitted = await fetchFromAPI(`${API_ENDPOINTS.shipments}${targetId}/`, { 
+                    submitted = await fetchFromAPIWithAuth(`${API_ENDPOINTS.shipments}${targetId}/`, { 
                         method: 'PUT', 
                         body: JSON.stringify(payload) 
                     });
                 } else {
                     // Create new shipment with POST (for new shipments and new draft submissions)
-                    submitted = await fetchFromAPI(API_ENDPOINTS.shipments, { 
+                    submitted = await fetchFromAPIWithAuth(API_ENDPOINTS.shipments, { 
                         method: 'POST', 
                         body: JSON.stringify(payload) 
                     });
@@ -724,7 +774,7 @@
                 if (isApiShipment) {
                     // Delete from API
                     const numericId = parseInt(shipmentId);
-                    await fetchFromAPI(`${API_ENDPOINTS.shipments}${numericId}/`, { method: 'DELETE' });
+                    await fetchFromAPIWithAuth(`${API_ENDPOINTS.shipments}${numericId}/`, { method: 'DELETE' });
                     showToast('Shipment deleted successfully', 'success');
                 } else {
                     // Remove from drafts
@@ -984,7 +1034,7 @@
         const loadShipments = async (pageNum = 1) => {
             setLoading(true);
             try {
-                const response = await fetchFromAPI(`${API_ENDPOINTS.shipments}?page=${pageNum}`);
+                const response = await fetchFromAPIWithAuth(`${API_ENDPOINTS.shipments}?page=${pageNum}`);
                 
                 if (pageNum === 1) {
                     setShipments(response.results || []);
@@ -1012,7 +1062,7 @@
             if (!window.confirm(`Are you sure you want to delete shipment ${shipment.truck_number}?`)) return;
 
             try {
-                await fetchFromAPI(`${API_ENDPOINTS.shipments}${shipment.id}/`, { method: 'DELETE' });
+                await fetchFromAPIWithAuth(`${API_ENDPOINTS.shipments}${shipment.id}/`, { method: 'DELETE' });
                 setShipments(prev => prev.filter(s => s.id !== shipment.id));
                 showGlobalApiSuccess('Shipment deleted');
             } catch (error) {
@@ -1067,7 +1117,7 @@
                             React.createElement('span', null, `Grade: ${gradeDisplay}`),
                             React.createElement('span', null, `State: ${stateDisplay}`),
                             React.createElement('span', { className: 'hidden md:inline' }, `Truck Type: ${truckTypeDisplay}`),
-                            React.createElement('span', { className: 'hidden md:inline' }, `Destination: ${shipment.destination || '-'}`)
+                            React.createElement('span', { className: 'hidden md:inline' }, `Address: ${shipment.Address || shipment.address || shipment.destination || '-'}`)
                         )
                     ),
                     React.createElement('div', { className: 'flex flex-row gap-2 sm:ml-4' },
@@ -1200,7 +1250,7 @@
                     }
 
                     // Try API
-                    const res = await fetchFromAPI(`${API_ENDPOINTS.shipments}${shipmentId}/`);
+                    const res = await fetchFromAPIWithAuth(`${API_ENDPOINTS.shipments}${shipmentId}/`);
                     setShipment(res);
                     setLoading(false);
                     return;
@@ -1335,7 +1385,7 @@
                         React.createElement('button', { onClick: async () => {
                             if (!window.confirm('Delete this shipment?')) return;
                             if (typeof shipmentId === 'number') {
-                                try { await fetchFromAPI(`${API_ENDPOINTS.shipments}${shipmentId}/`, { method: 'DELETE' }); onBack(); }
+                                try { await fetchFromAPIWithAuth(`${API_ENDPOINTS.shipments}${shipmentId}/`, { method: 'DELETE' }); onBack(); }
                                 catch(e) {}
                             } else {
                                 const drafts = JSON.parse(localStorage.getItem('shipmentDrafts') || '[]');
@@ -1354,34 +1404,134 @@
         );
     }
 
+    // App state persistence utilities
+    const APP_STATE_KEY = 'suqcd_shipments_app_state';
+    
+    function saveAppState(view, shipmentId) {
+        try {
+            const state = {
+                currentView: view,
+                selectedShipmentId: shipmentId,
+                timestamp: Date.now(),
+                url: window.location.hash
+            };
+            localStorage.setItem(APP_STATE_KEY, JSON.stringify(state));
+        } catch (e) {
+            console.warn('Failed to save app state:', e);
+        }
+    }
+    
+    function loadAppState() {
+        try {
+            const saved = localStorage.getItem(APP_STATE_KEY);
+            if (saved) {
+                const state = JSON.parse(saved);
+                // Only restore if less than 1 hour old
+                if (state.timestamp && (Date.now() - state.timestamp < 60 * 60 * 1000)) {
+                    return state;
+                }
+            }
+        } catch (e) {
+            console.warn('Failed to load app state:', e);
+            localStorage.removeItem(APP_STATE_KEY);
+        }
+        return null;
+    }
+
     // Main App Component
     function ShipmentsApp() {
         const { masterData, loading } = useMasterData();
         const [currentView, setCurrentView] = React.useState('list');
         const [selectedShipmentId, setSelectedShipmentId] = React.useState(null);
+        const [stateRestored, setStateRestored] = React.useState(false);
+        const [user, setUser] = React.useState(null);
+        const [authChecking, setAuthChecking] = React.useState(true);
+
+        // Check authentication and authorization
+        React.useEffect(() => {
+            const checkAuth = async () => {
+                try {
+                    // Check if user is authenticated (supports both JWT and session)
+                    const isAuth = await window.SUQCD_AUTH.isAuthenticated();
+                    if (!isAuth) {
+                        window.location.href = '/react/login/';
+                        return;
+                    }
+
+                    const response = await window.SUQCD_AUTH.getCurrentUser();
+                    const userData = response.user;
+                    
+                    // Check if user has required permissions (Traceability or Manager)
+                    if (!userData.is_traceability && !userData.is_manager) {
+                        window.location.href = '/react/?error=403';
+                        return;
+                    }
+                    
+                    setUser(userData);
+                } catch (error) {
+                    console.error('Auth check failed:', error);
+                    window.location.href = '/react/login/';
+                    return;
+                } finally {
+                    setAuthChecking(false);
+                }
+            };
+
+            checkAuth();
+
+            // Listen for logout events
+            const handleLogout = () => {
+                window.location.href = '/react/login/';
+            };
+
+            window.addEventListener('auth:logout', handleLogout);
+            return () => window.removeEventListener('auth:logout', handleLogout);
+        }, []);
+
+        // Restore state from localStorage on first load
+        React.useEffect(() => {
+            if (!stateRestored && !loading) {
+                const savedState = loadAppState();
+                if (savedState && savedState.url === window.location.hash) {
+                    setCurrentView(savedState.currentView);
+                    setSelectedShipmentId(savedState.selectedShipmentId);
+                    console.log('Restored app state from localStorage:', savedState);
+                }
+                setStateRestored(true);
+            }
+        }, [loading, stateRestored]);
 
         // Handle URL hash routing
         React.useEffect(() => {
             const handleHashChange = () => {
                 const hash = window.location.hash.slice(1); // Remove #
+                let newView = 'list';
+                let newShipmentId = null;
+                
                 if (hash === '') {
-                    setCurrentView('list');
-                    setSelectedShipmentId(null);
+                    newView = 'list';
+                    newShipmentId = null;
                 } else if (hash === 'new') {
-                    setCurrentView('editor');
-                    setSelectedShipmentId(null);
+                    newView = 'editor';
+                    newShipmentId = null;
                 } else if (hash.startsWith('edit/')) {
                     const id = hash.replace('edit/', '');
-                    setCurrentView('editor');
-                    setSelectedShipmentId(id);
+                    newView = 'editor';
+                    newShipmentId = id;
                 } else if (hash.startsWith('view/')) {
                     const id = hash.replace('view/', '');
-                    setCurrentView('view');
-                    setSelectedShipmentId(id);
+                    newView = 'view';
+                    newShipmentId = id;
                 } else {
-                    setCurrentView('list');
-                    setSelectedShipmentId(null);
+                    newView = 'list';
+                    newShipmentId = null;
                 }
+                
+                setCurrentView(newView);
+                setSelectedShipmentId(newShipmentId);
+                
+                // Save state to localStorage
+                saveAppState(newView, newShipmentId);
             };
 
             handleHashChange();
@@ -1403,20 +1553,29 @@
 
         // Clear any existing loading content when app is ready
         React.useEffect(() => {
-            if (!loading) {
-                const reactRoot = document.getElementById('react-root');
-                const loadingDiv = reactRoot?.querySelector('.flex.items-center.justify-center.min-h-screen');
-                if (loadingDiv) {
-                    loadingDiv.remove();
-                }
+            if (!loading && !authChecking) {
+                // Use a timeout to avoid conflicts with React's rendering cycle
+                setTimeout(() => {
+                    try {
+                        const reactRoot = document.getElementById('react-root');
+                        const loadingDiv = reactRoot?.querySelector('.flex.items-center.justify-center.min-h-screen');
+                        if (loadingDiv && loadingDiv.parentNode === reactRoot) {
+                            loadingDiv.remove();
+                        }
+                    } catch (error) {
+                        console.warn('Failed to remove loading div:', error);
+                    }
+                }, 100);
             }
-        }, [loading]);
+        }, [loading, authChecking]);
 
-        if (loading) {
+        if (authChecking || loading) {
             return React.createElement('div', { className: 'flex items-center justify-center min-h-screen' },
                 React.createElement('div', { className: 'text-center' },
                     React.createElement('div', { className: 'animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4' }),
-                    React.createElement('p', { className: 'text-gray-600 dark:text-gray-400' }, 'Loading master data...')
+                    React.createElement('p', { className: 'text-gray-600 dark:text-gray-400' }, 
+                        authChecking ? 'Checking permissions...' : 'Loading master data...'
+                    )
                 )
             );
         }

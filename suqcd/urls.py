@@ -19,7 +19,7 @@ urlpatterns = [
     # Authentication
     path("auth/", include("authentication.urls", namespace="auth")),
     # Backend APIs
-    # path('api/auth/', include('auth.api_urls', namespace='auth-api')),
+    path("api/auth/", include("authentication.api_urls", namespace="auth-api")),
     path("api/lab/", include("laboratory.urls", namespace="lab-api")),
     path("api/trace/", include("traceability.urls", namespace="trace-api")),
     path("api/token/", TokenObtainPairView.as_view(), name="token_obtain_pair"),

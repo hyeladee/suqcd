@@ -8,10 +8,15 @@
       "Bash(python manage.py collectstatic:*)",
       "Bash(python manage.py runserver:*)",
       "Bash(python manage.py startapp:*)",
-      "Bash(mkdir:*)"
+      "Bash(mkdir:*)",
+      "Bash(pipenv install:*)",
+      "Bash(python:*)"
     ],
     "deny": [],
     "ask": [],
-    "defaultMode": "acceptEdits"
+    "defaultMode": "acceptEdits",
+    "additionalDirectories": [
+      "C:\\c\\Users\\Dave\\Desktop\\Codes"
+    ]
   }
 }

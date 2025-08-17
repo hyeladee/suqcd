@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "9988d756fbe475cb3ceac387783ab37dfe4f368ca87009ff92cbde663e22f775"
+            "sha256": "d74cf4271ceebb3eef97bcf007275bda851eb5f8b77da314ad4fc164c09af729"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -196,6 +196,13 @@
             "markers": "python_version >= '3.9'",
             "version": "==4.7.0"
         },
+        "django-security": {
+            "hashes": [
+                "sha256:da749b0cc2f8ad3acefc1b4038bdd1dc5cbef75993fda2ed69a8ebc8dc3904bd"
+            ],
+            "index": "pypi",
+            "version": "==0.12.0"
+        },
         "djangorestframework": {
             "hashes": [
                 "sha256:166809528b1aced0a17dc66c24492af18049f2c9420dbd0be29422029cfc3ff7",
@@ -241,12 +248,12 @@
         },
         "python-dateutil": {
             "hashes": [
-                "sha256:37dd54208da7e1cd875388217d5e00ebd4179249f90fb72437e91a35459a0ad3",
-                "sha256:a8b2bc7bffae282281c8140a97d3aa9c14da0b136dfe83f850eea9a5f7470427"
+                "sha256:7e6584c74aeed623791615e26efd690f29817a27c73085b78e4bad02493df2fb",
+                "sha256:c89805f6f4d64db21ed966fda138f8a5ed7a4fdbc1a8ee329ce1b74e3c74da9e"
             ],
             "index": "pypi",
             "markers": "python_version >= '2.7' and python_version not in '3.0, 3.1, 3.2'",
-            "version": "==2.9.0.post0"
+            "version": "==2.8.0"
         },
         "python-dotenv": {
             "hashes": [
@@ -289,6 +296,21 @@
             "index": "pypi",
             "markers": "python_version >= '2'",
             "version": "==2025.2"
+        },
+        "ua-parser": {
+            "hashes": [
+                "sha256:b059f2cb0935addea7e551251cbbf42e9a8872f86134163bc1a4f79e0945ffea",
+                "sha256:f9d92bf19d4329019cef91707aecc23c6d65143ad7e29a233f0580fb0d15547d"
+            ],
+            "markers": "python_version >= '3.9'",
+            "version": "==1.0.1"
+        },
+        "ua-parser-builtins": {
+            "hashes": [
+                "sha256:eb4f93504040c3a990a6b0742a2afd540d87d7f9f05fd66e94c101db1564674d"
+            ],
+            "markers": "python_version >= '3.9'",
+            "version": "==0.18.0.post1"
         },
         "uvicorn": {
             "hashes": [

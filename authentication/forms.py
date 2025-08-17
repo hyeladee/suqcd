@@ -24,10 +24,12 @@ class SignupForm(UserCreationForm):
     email = forms.EmailField(
         max_length=254, help_text="Required. Inform a valid email address."
     )
+    first_name = forms.CharField(max_length=30, required=False)
+    last_name = forms.CharField(max_length=30, required=False)
 
     class Meta(UserCreationForm.Meta):
         model = User
-        fields = ("username", "email")
+        fields = ("username", "email", "first_name", "last_name")
 
     def __init__(self, *args, **kwargs):
         # Run the parent class's __init__ method first

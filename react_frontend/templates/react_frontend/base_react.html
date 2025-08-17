@@ -145,29 +145,13 @@
                         errorData = { message: response.statusText }; 
                     }
                     
-                    let detail = 'Unknown API error';
-                    if (typeof errorData === 'string') detail = errorData;
-                    else if (errorData.detail) detail = errorData.detail;
-                    else if (Array.isArray(errorData) && errorData.length > 0) {
-                        const first = errorData[0];
-                        detail = typeof first === 'string' ? first : JSON.stringify(first);
-                    }
-                    else if (typeof errorData === 'object' && errorData !== null) {
-                        const parts = [];
-                        for (const [k, v] of Object.entries(errorData)) {
-                            if (Array.isArray(v)) {
-                                if (v.length && typeof v[0] === 'object') parts.push(`${k}: ${JSON.stringify(v[0])}`);
-                                else parts.push(`${k}: ${v[0]}`);
-                            } else if (typeof v === 'object') {
-                                parts.push(`${k}: ${JSON.stringify(v)}`);
-                            } else {
-                                parts.push(`${k}: ${v}`);
-                            }
-                        }
-                        if (parts.length) detail = parts.join('; ');
-                    } else if (errorData.message) detail = errorData.message;
+                    // Get user-friendly error message
+                    let userMessage = getUserFriendlyErrorMessage(response.status, errorData);
                     
-                    const err = new Error(`API Error (${response.status}): ${detail}`);
+                    // Log technical details for debugging
+                    console.error(`API Error ${response.status} from ${endpoint}:`, errorData);
+                    
+                    const err = new Error(userMessage);
                     err.status = response.status;
                     err.data = errorData;
                     throw err;
@@ -180,6 +164,69 @@
                     showGlobalApiError(error.message);
                 }
                 throw error;
+            }
+        }
+
+        // Helper function to convert technical errors to user-friendly messages
+        function getUserFriendlyErrorMessage(status, errorData) {
+            // First check if the API already provided a user-friendly error message
+            if (errorData && errorData.error) {
+                return errorData.error;
+            }
+            
+            // Extract message from various error data formats
+            let detail = '';
+            if (typeof errorData === 'string') {
+                detail = errorData;
+            } else if (errorData && errorData.detail) {
+                detail = errorData.detail;
+            } else if (errorData && errorData.message) {
+                detail = errorData.message;
+            } else if (Array.isArray(errorData) && errorData.length > 0) {
+                const first = errorData[0];
+                detail = typeof first === 'string' ? first : '';
+            } else if (typeof errorData === 'object' && errorData !== null) {
+                // Extract field-specific errors
+                const parts = [];
+                for (const [k, v] of Object.entries(errorData)) {
+                    if (Array.isArray(v) && v.length > 0) {
+                        parts.push(typeof v[0] === 'string' ? v[0] : '');
+                    } else if (typeof v === 'string') {
+                        parts.push(v);
+                    }
+                }
+                if (parts.length) detail = parts.join('; ');
+            }
+            
+            // If we have a clean detail message without technical jargon, use it
+            if (detail && !detail.includes('HTTP') && !detail.includes('status') && !detail.includes('code')) {
+                return detail;
+            }
+            
+            // Otherwise, provide user-friendly messages based on status code
+            switch (status) {
+                case 400:
+                    return 'Invalid request. Please check your input and try again.';
+                case 401:
+                    return 'Authentication required. Please log in and try again.';
+                case 403:
+                    return 'You do not have permission to perform this action.';
+                case 404:
+                    return 'The requested resource was not found.';
+                case 409:
+                    return 'This action conflicts with existing data.';
+                case 422:
+                    return 'Invalid data provided. Please check your input.';
+                case 429:
+                    return 'Too many requests. Please wait a moment and try again.';
+                case 500:
+                    return 'A server error occurred. Please try again later.';
+                case 502:
+                case 503:
+                case 504:
+                    return 'The service is temporarily unavailable. Please try again later.';
+                default:
+                    return 'An unexpected error occurred. Please try again later.';
             }
         }
 
@@ -202,17 +249,43 @@
         // Initialize on load
         document.addEventListener('DOMContentLoaded', initializeTheme);
 
+        // Handle browser tab visibility changes to prevent white screen issues
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+                const hash = window.location.hash.slice(1);
+                // If we're on a specific view/edit page and tab becomes visible, reload to restore state
+                if (hash.startsWith('view/') || hash.startsWith('edit/')) {
+                    // Small delay to ensure tab is fully active
+                    setTimeout(() => {
+                        if (document.querySelector('#react-root .flex.items-center.justify-center.min-h-screen')) {
+                            // White screen detected, reload the page
+                            window.location.reload();
+                        }
+                    }, 100);
+                }
+            }
+        });
+
         // --- EXPIRY DATE CALCULATION (Frontend implementation of backend logic) ---
         function computeBestBeforeDate(flavourObj, prodDateISO) {
             if (!flavourObj || !prodDateISO) throw new Error('Invalid args to computeBestBeforeDate');
             const containerCode = getContainerCodeFromFlavour(flavourObj);
             const isMD = String(flavourObj.flavour || '').toUpperCase() === 'MD';
+            const isAQF = String(flavourObj.flavour || '').toUpperCase() === 'AQF';
             const prodDate = parseISODate(prodDateISO);
 
             if (containerCode === 'PET') {
-                const sixMonthsLater = addMonths(prodDate, 6);
-                const minusOneDay = addDays(sixMonthsLater, -1);
-                return formatISODate(minusOneDay);
+                if (isAQF) {
+                    // AQF exception: PET container but 1 year instead of 6 months
+                    const oneYearLater = addMonths(prodDate, 12);
+                    const minusOneDay = addDays(oneYearLater, -1);
+                    return formatISODate(minusOneDay);
+                } else {
+                    // Regular PET: 6 months - 1 day
+                    const sixMonthsLater = addMonths(prodDate, 6);
+                    const minusOneDay = addDays(sixMonthsLater, -1);
+                    return formatISODate(minusOneDay);
+                }
             }
 
             if (isMD) {
@@ -227,7 +300,7 @@
                 return formatISODate(eom);
             }
 
-            // Fallback: treat as PET-like
+            // Fallback: treat as PET-like (6 months)
             const sixMonthsLater = addMonths(prodDate, 6);
             const minusOneDay = addDays(sixMonthsLater, -1);
             return formatISODate(minusOneDay);
@@ -282,6 +355,203 @@
 
         // Expose for global usage
         window.SUQCD_EXPIRY = { computeBestBeforeDate };
+
+        // --- AUTHENTICATION UTILITIES ---
+        
+        // Token management
+        const AUTH_STORAGE_KEY = 'suqcd_auth';
+        
+        function getAuthTokens() {
+            try {
+                const auth = localStorage.getItem(AUTH_STORAGE_KEY);
+                return auth ? JSON.parse(auth) : null;
+            } catch (e) {
+                localStorage.removeItem(AUTH_STORAGE_KEY);
+                return null;
+            }
+        }
+        
+        function setAuthTokens(tokens) {
+            localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(tokens));
+        }
+        
+        function removeAuthTokens() {
+            localStorage.removeItem(AUTH_STORAGE_KEY);
+        }
+        
+        function isTokenExpired(token) {
+            if (!token) return true;
+            try {
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                return Date.now() >= payload.exp * 1000;
+            } catch (e) {
+                return true;
+            }
+        }
+        
+        // Enhanced API function with JWT authentication
+        async function fetchFromAPIWithAuth(endpoint, options = {}) {
+            const auth = getAuthTokens();
+            
+            if (auth && auth.access) {
+                // Check if access token is expired
+                if (isTokenExpired(auth.access)) {
+                    console.log('Access token expired, attempting refresh...');
+                    // Try to refresh token
+                    try {
+                        const refreshResponse = await fetch('/api/auth/token/refresh/', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ refresh: auth.refresh })
+                        });
+                        
+                        if (refreshResponse.ok) {
+                            const refreshData = await refreshResponse.json();
+                            const newAuth = { ...auth, access: refreshData.access };
+                            setAuthTokens(newAuth);
+                            auth.access = refreshData.access;
+                            console.log('Token refresh successful');
+                        } else {
+                            console.error('Token refresh failed:', refreshResponse.status, refreshResponse.statusText);
+                            // Refresh failed, remove tokens
+                            removeAuthTokens();
+                            window.dispatchEvent(new CustomEvent('auth:logout'));
+                            throw new Error('Authentication required');
+                        }
+                    } catch (error) {
+                        console.error('Token refresh error:', error);
+                        removeAuthTokens();
+                        window.dispatchEvent(new CustomEvent('auth:logout'));
+                        throw new Error('Authentication required');
+                    }
+                }
+                
+                // Add authorization header
+                options.headers = {
+                    ...options.headers,
+                    'Authorization': `Bearer ${auth.access}`
+                };
+            }
+            
+            return fetchFromAPI(endpoint, options);
+        }
+        
+        // Authentication API functions
+        async function loginUser(username, password) {
+            console.log('Attempting login for user:', username);
+            try {
+                const response = await fetchFromAPI('/api/auth/login/', {
+                    method: 'POST',
+                    body: JSON.stringify({ username, password })
+                });
+                
+                if (response.access) {
+                    console.log('Login successful for user:', username);
+                    setAuthTokens({
+                        access: response.access,
+                        refresh: response.refresh
+                    });
+                    window.dispatchEvent(new CustomEvent('auth:login', { detail: response.user }));
+                    return response;
+                }
+                console.error('Login failed for user:', username, 'Response:', response);
+                throw new Error(response.error || 'Login failed');
+            } catch (error) {
+                console.error('Login error for user:', username, error);
+                throw error;
+            }
+        }
+        
+        async function signupUser(userData) {
+            console.log('Attempting signup for user:', userData.username);
+            try {
+                const response = await fetchFromAPI('/api/auth/signup/', {
+                    method: 'POST',
+                    body: JSON.stringify(userData)
+                });
+                
+                if (response.access) {
+                    console.log('Signup successful for user:', userData.username);
+                    setAuthTokens({
+                        access: response.access,
+                        refresh: response.refresh
+                    });
+                    window.dispatchEvent(new CustomEvent('auth:login', { detail: response.user }));
+                    return response;
+                }
+                console.error('Signup failed for user:', userData.username, 'Response:', response);
+                throw new Error(response.error || 'Signup failed');
+            } catch (error) {
+                console.error('Signup error for user:', userData.username, error);
+                throw error;
+            }
+        }
+        
+        async function logoutUser() {
+            console.log('Logging out user...');
+            const auth = getAuthTokens();
+            if (auth && auth.refresh) {
+                try {
+                    await fetchFromAPIWithAuth('/api/auth/logout/', {
+                        method: 'POST',
+                        body: JSON.stringify({ refresh: auth.refresh })
+                    });
+                    console.log('Logout API call successful');
+                } catch (e) {
+                    console.warn('Logout API call failed (ignoring):', e);
+                    // Ignore logout API errors
+                }
+            }
+            removeAuthTokens();
+            window.dispatchEvent(new CustomEvent('auth:logout'));
+            console.log('User logged out successfully');
+        }
+        
+        async function getCurrentUser() {
+            console.log('Getting current user profile...');
+            try {
+                // First try with JWT authentication
+                const response = await fetchFromAPIWithAuth('/api/auth/profile/');
+                console.log('Current user profile retrieved successfully');
+                return response;
+            } catch (error) {
+                console.log('JWT auth failed, trying session auth fallback...');
+                // If JWT auth fails, try session-based auth as fallback
+                try {
+                    const sessionResponse = await fetchFromAPI('/api/auth/profile/');
+                    console.log('Current user profile retrieved via session auth');
+                    return sessionResponse;
+                } catch (sessionError) {
+                    console.error('Both JWT and session auth failed:', sessionError);
+                    removeAuthTokens();
+                    throw sessionError;
+                }
+            }
+        }
+        
+        // Expose authentication functions globally
+        window.SUQCD_AUTH = {
+            login: loginUser,
+            signup: signupUser,
+            logout: logoutUser,
+            getCurrentUser: getCurrentUser,
+            getTokens: getAuthTokens,
+            isAuthenticated: async () => {
+                // First check JWT tokens
+                const auth = getAuthTokens();
+                if (auth && auth.access && !isTokenExpired(auth.access)) {
+                    return true;
+                }
+                
+                // If no valid JWT tokens, try session-based auth
+                try {
+                    await fetchFromAPI('/api/auth/profile/');
+                    return true;
+                } catch (error) {
+                    return false;
+                }
+            }
+        };
     </script>
 
     {% block react_script %}
