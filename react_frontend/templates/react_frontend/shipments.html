@@ -327,7 +327,7 @@
             }`
         },
             React.createElement('div', { className: 'flex items-center justify-between mb-4' },
-                React.createElement('h1', { className: 'text-xl font-bold text-gray-900 dark:text-gray-100' },
+                React.createElement('h1', { className: 'text-2xl font-bold text-gray-900 dark:text-gray-100' },
                     `${serial.toString().padStart(2, "0")} - ${selectedFlavour ? selectedFlavour.display_name : 'Select Flavour'}`
                 ),
                 React.createElement('div', { className: 'relative min-w-[120px]' },
@@ -376,7 +376,7 @@
                             value: batchNumber,
                             onChange: handleBatchChange,
                             placeholder: 'AB123',
-                            className: 'w-full rounded-xl border border-gray-300 dark:border-gray-600 p-3 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors font-mono'
+                            className: 'w-full rounded-xl border border-gray-300 dark:border-gray-600 p-3 text-base bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors font-mono'
                         })
                     )
                 ),
@@ -419,8 +419,8 @@
             ),
 
             React.createElement('div', { className: 'mt-4 p-3 rounded-xl bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-700 dark:to-gray-600 border border-gray-200 dark:border-gray-600' },
-                React.createElement('h3', { className: 'text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide mb-2 text-center' }, 'Date Code Information'),
-                React.createElement('p', { className: 'text-sm font-mono whitespace-pre-line text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 p-2 rounded-lg border text-center' }, dateCode)
+                React.createElement('h3', { className: 'text-base font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide mb-2 text-center' }, 'Date Code Information'),
+                React.createElement('p', { className: 'text-base font-mono whitespace-pre-line text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 p-2 rounded-lg border text-center' }, dateCode)
             ),
 
             React.createElement('div', { className: 'flex gap-2 mt-4 pt-3 border-t border-gray-200 dark:border-gray-600' },
@@ -826,8 +826,8 @@
                             className: 'p-2 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-400 rounded-lg transition-colors'
                         }, '← Back'),
                         React.createElement('div', null,
-                            React.createElement('h1', { className: 'text-base font-semibold text-gray-900 dark:text-gray-100' }, getTitle()),
-                            React.createElement('p', { className: 'text-xs text-gray-500 dark:text-gray-400' },
+                            React.createElement('h1', { className: 'text-lg font-semibold text-gray-900 dark:text-gray-100' }, getTitle()),
+                            React.createElement('p', { className: 'text-sm text-gray-500 dark:text-gray-400' },
                                 `${cards.length} ${cards.length === 1 ? 'pallet' : 'pallets'} created`
                             )
                         )
@@ -839,25 +839,25 @@
             React.createElement('div', { className: 'max-w-7xl mx-auto px-4 py-6' },
                 // Shipment Details Form
                 React.createElement('div', { className: 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6 shadow-sm dark:shadow-none mb-6' },
-                    React.createElement('h2', { className: 'text-base font-semibold text-gray-900 dark:text-gray-100 mb-4' }, 'Shipment Details'),
+                    React.createElement('h2', { className: 'text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4' }, 'Shipment Details'),
                     
                     // Row 1: Loading Date and Grade (1/2 each)
                     React.createElement('div', { className: 'grid grid-cols-2 gap-3 mb-4' },
                         React.createElement('div', { className: 'relative' },
-                            React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20' }, 'Loading Date'),
+                            React.createElement('label', { className: 'absolute -top-2 left-3 text-sm bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20' }, 'Loading Date'),
                             React.createElement('input', {
                                 type: 'date',
                                 value: shipmentData.loadingDate,
                                 onChange: (e) => handleInputChange('loadingDate', e.target.value),
-                                className: 'w-full rounded-lg border border-gray-300 dark:border-gray-600 p-2.5 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors'
+                                className: 'w-full rounded-lg border border-gray-300 dark:border-gray-600 p-2.5 text-base bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors'
                             })
                         ),
                         React.createElement('div', { className: 'relative' },
-                            React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20' }, 'Grade'),
+                            React.createElement('label', { className: 'absolute -top-2 left-3 text-sm bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20' }, 'Grade'),
                             React.createElement('select', {
                                 value: shipmentData.grade,
                                 onChange: (e) => handleInputChange('grade', e.target.value),
-                                className: 'w-full rounded-lg border border-gray-300 dark:border-gray-600 p-2.5 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors'
+                                className: 'w-full rounded-lg border border-gray-300 dark:border-gray-600 p-2.5 text-base bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors'
                             },
                                 React.createElement('option', { value: '' }, 'Select Grade'),
                                 masterData.grades.map(g => 
@@ -870,21 +870,21 @@
                     // Row 2: Truck Number, Truck Type, Quantity (2/5, 2/5, 1/5)
                     React.createElement('div', { className: 'grid grid-cols-5 gap-3 mb-4' },
                         React.createElement('div', { className: 'relative col-span-2' },
-                            React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20' }, 'Truck Number'),
+                            React.createElement('label', { className: 'absolute -top-2 left-3 text-sm bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20' }, 'Truck Number'),
                             React.createElement('input', {
                                 type: 'text',
                                 value: shipmentData.truckNumber,
                                 onChange: (e) => handleInputChange('truckNumber', e.target.value),
-                                className: 'w-full rounded-lg border border-gray-300 dark:border-gray-600 p-3 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors font-mono',
+                                className: 'w-full rounded-lg border border-gray-300 dark:border-gray-600 p-3 text-base bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors font-mono',
                                 placeholder: 'ABC-123'
                             })
                         ),
                         React.createElement('div', { className: 'relative col-span-2' },
-                            React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20' }, 'Truck Type'),
+                            React.createElement('label', { className: 'absolute -top-2 left-3 text-sm bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20' }, 'Truck Type'),
                             React.createElement('select', {
                                 value: shipmentData.truckType,
                                 onChange: (e) => handleInputChange('truckType', e.target.value),
-                                className: 'w-full rounded-lg border border-gray-300 dark:border-gray-600 p-2.5 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors'
+                                className: 'w-full rounded-lg border border-gray-300 dark:border-gray-600 p-2.5 text-base bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors'
                             },
                                 React.createElement('option', { value: '' }, 'Select Type'),
                                 masterData.truckTypes.map(t => 
@@ -893,7 +893,7 @@
                             )
                         ),
                         React.createElement('div', { className: 'relative col-span-1' },
-                            React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20' }, 'Qty'),
+                            React.createElement('label', { className: 'absolute -top-2 left-3 text-sm bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20' }, 'Qty'),
                             React.createElement('input', {
                                 type: 'number',
                                 value: shipmentData.palletQuantity,
@@ -908,21 +908,21 @@
                     // Row 3: Dealer, State, Address (keeping same proportions as before)
                     React.createElement('div', { className: 'grid grid-cols-3 lg:grid-cols-12 gap-3 mb-4' },
                         React.createElement('div', { className: 'relative col-span-2 lg:col-span-6' },
-                            React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20' }, 'Dealer'),
+                            React.createElement('label', { className: 'absolute -top-2 left-3 text-sm bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20' }, 'Dealer'),
                             React.createElement('input', {
                                 type: 'text',
                                 value: shipmentData.dealer,
                                 onChange: (e) => handleInputChange('dealer', e.target.value),
-                                className: 'w-full rounded-lg border border-gray-300 dark:border-gray-600 p-2.5 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors',
+                                className: 'w-full rounded-lg border border-gray-300 dark:border-gray-600 p-2.5 text-base bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors',
                                 placeholder: 'Dealer name'
                             })
                         ),
                         React.createElement('div', { className: 'relative col-span-1 lg:col-span-3' },
-                            React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20' }, 'State'),
+                            React.createElement('label', { className: 'absolute -top-2 left-3 text-sm bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20' }, 'State'),
                             React.createElement('select', {
                                 value: shipmentData.state,
                                 onChange: (e) => handleInputChange('state', e.target.value),
-                                className: 'w-full rounded-lg border border-gray-300 dark:border-gray-600 p-2.5 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors'
+                                className: 'w-full rounded-lg border border-gray-300 dark:border-gray-600 p-2.5 text-base bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors'
                             },
                                 React.createElement('option', { value: '' }, 'Select State'),
                                 masterData.states.map(s => 
@@ -931,12 +931,12 @@
                             )
                         ),
                         React.createElement('div', { className: 'relative col-span-3 lg:col-span-3' },
-                            React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20' }, 'Address'),
+                            React.createElement('label', { className: 'absolute -top-2 left-3 text-sm bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20' }, 'Address'),
                             React.createElement('input', {
                                 type: 'text',
                                 value: shipmentData.address,
                                 onChange: (e) => handleInputChange('address', e.target.value),
-                                className: 'w-full rounded-lg border border-gray-300 dark:border-gray-600 p-2.5 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors',
+                                className: 'w-full rounded-lg border border-gray-300 dark:border-gray-600 p-2.5 text-base bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors',
                                 placeholder: 'Delivery address'
                             })
                         )
@@ -961,7 +961,7 @@
                         React.createElement('div', { className: 'w-20 h-20 mx-auto mb-4 bg-gray-200 dark:bg-gray-700 rounded-full flex items-center justify-center' },
                             React.createElement('span', { className: 'text-3xl' }, '📦')
                         ),
-                        React.createElement('h2', { className: 'text-xl font-bold text-gray-900 dark:text-gray-100 mb-2' }, 'No pallets yet'),
+                        React.createElement('h2', { className: 'text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2' }, 'No pallets yet'),
                         React.createElement('p', { className: 'text-gray-600 dark:text-gray-400 mb-6' }, 'Add pallets to this shipment'),
                         React.createElement('button', {
                             onClick: () => addCard(),
@@ -1112,7 +1112,7 @@
                         React.createElement('h3', { className: 'text-sm font-semibold text-gray-900 dark:text-gray-100 mb-2' },
                             getTitle()
                         ),
-                        React.createElement('div', { className: 'flex flex-wrap gap-2 sm:gap-4 text-xs text-gray-600 dark:text-gray-300' },
+                        React.createElement('div', { className: 'flex flex-wrap gap-2 sm:gap-4 text-sm text-gray-600 dark:text-gray-300' },
                             React.createElement('span', null, `Pallet: ${palletQty}`),
                             React.createElement('span', null, `Grade: ${gradeDisplay}`),
                             React.createElement('span', null, `State: ${stateDisplay}`),
@@ -1168,7 +1168,7 @@
                 // Drafts section
                 (drafts.length > 0) && (
                     React.createElement('div', { className: 'mb-8' },
-                        React.createElement('h2', { className: 'text-base font-semibold text-gray-900 dark:text-gray-100 mb-4' }, `Drafts (${drafts.length})`),
+                        React.createElement('h2', { className: 'text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4' }, `Drafts (${drafts.length})`),
                         React.createElement('div', { className: 'space-y-3' },
                             drafts.map(d => React.createElement(ShipmentItem, { key: d.id, shipment: d, type: 'draft' }))
                         )
@@ -1177,7 +1177,7 @@
 
                 // Submitted section
                 React.createElement('div', null,
-                    React.createElement('h2', { className: 'text-base font-semibold text-gray-900 dark:text-gray-100 mb-4' }, 'Submitted Shipments'),
+                    React.createElement('h2', { className: 'text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4' }, 'Submitted Shipments'),
                     shipments.length > 0 ? (
                         React.createElement('div', null,
                             // Group shipments by loading date
@@ -1293,22 +1293,22 @@
                             className: 'p-2 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-400 rounded-lg transition-colors' 
                         }, '← Back'),
                         React.createElement('div', null,
-                            React.createElement('h1', { className: 'text-base font-semibold text-gray-900 dark:text-gray-100' }, `${shipment.truck_number || shipment.truckNumber || 'No Truck'} - ${shipment.dealer || 'No Dealer'}`)
+                            React.createElement('h1', { className: 'text-lg font-semibold text-gray-900 dark:text-gray-100' }, `${shipment.truck_number || shipment.truckNumber || 'No Truck'} - ${shipment.dealer || 'No Dealer'}`)
                         )
                     )
                 )
             ),
             React.createElement('div', { className: 'max-w-7xl mx-auto px-4 py-6' },
                 React.createElement('div', { className: 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6 shadow-sm dark:shadow-none mb-6' },
-                    React.createElement('h2', { className: 'text-base font-semibold text-gray-900 dark:text-gray-100 mb-4' }, 'Shipment Information'),
+                    React.createElement('h2', { className: 'text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4' }, 'Shipment Information'),
                     // Row 1: Loading Date and Grade (1/2 each)
                     React.createElement('div', { className: 'grid grid-cols-2 gap-4 mb-4' },
                         React.createElement('div', null,
-                            React.createElement('p', { className: 'text-xs text-gray-600 dark:text-gray-300 mb-1' }, 'Loading Date'),
+                            React.createElement('p', { className: 'text-sm text-gray-600 dark:text-gray-300 mb-1' }, 'Loading Date'),
                             React.createElement('p', { className: 'text-sm font-semibold text-gray-900 dark:text-gray-100' }, (shipment.loading_date ? formatDateDDMMYYYY(shipment.loading_date) : (shipment.loadingDate ? formatDateDDMMYYYY(shipment.loadingDate) : '-')))
                         ),
                         React.createElement('div', null,
-                            React.createElement('p', { className: 'text-xs text-gray-600 dark:text-gray-300 mb-1' }, 'Grade'),
+                            React.createElement('p', { className: 'text-sm text-gray-600 dark:text-gray-300 mb-1' }, 'Grade'),
                             React.createElement('p', { className: 'text-sm font-semibold text-gray-900 dark:text-gray-100' }, 
                                 (() => {
                                     const gradeObj = masterData.gradesById?.[shipment.grade];
@@ -1321,15 +1321,15 @@
                     // Row 2: Truck Number, Truck Type, Quantity (2/5, 2/5, 1/5)
                     React.createElement('div', { className: 'grid grid-cols-5 gap-4 mb-4' },
                         React.createElement('div', { className: 'col-span-2' },
-                            React.createElement('p', { className: 'text-xs text-gray-600 dark:text-gray-300 mb-1' }, 'Truck Number'),
+                            React.createElement('p', { className: 'text-sm text-gray-600 dark:text-gray-300 mb-1' }, 'Truck Number'),
                             React.createElement('p', { className: 'text-sm font-semibold text-gray-900 dark:text-gray-100 font-mono' }, shipment.truck_number || shipment.truckNumber || '-')
                         ),
                         React.createElement('div', { className: 'col-span-2' },
-                            React.createElement('p', { className: 'text-xs text-gray-600 dark:text-gray-300 mb-1' }, 'Truck Type'),
+                            React.createElement('p', { className: 'text-sm text-gray-600 dark:text-gray-300 mb-1' }, 'Truck Type'),
                             React.createElement('p', { className: 'text-sm font-semibold text-gray-900 dark:text-gray-100' }, masterData.truckTypesById?.[shipment.truck_type || shipment.truckType]?.type || '-')
                         ),
                         React.createElement('div', { className: 'col-span-1' },
-                            React.createElement('p', { className: 'text-xs text-gray-600 dark:text-gray-300 mb-1' }, 'Quantity'),
+                            React.createElement('p', { className: 'text-sm text-gray-600 dark:text-gray-300 mb-1' }, 'Quantity'),
                             React.createElement('p', { className: 'text-sm font-semibold text-gray-900 dark:text-gray-100 text-center' }, shipment.pallet_quantity || shipment.palletQuantity || '-')
                         )
                     ),
@@ -1337,15 +1337,15 @@
                     // Row 3: Dealer, State, Address (keeping same proportions)
                     React.createElement('div', { className: 'grid grid-cols-3 lg:grid-cols-12 gap-4 mb-4' },
                         React.createElement('div', { className: 'col-span-2 lg:col-span-6' },
-                            React.createElement('p', { className: 'text-xs text-gray-600 dark:text-gray-300 mb-1' }, 'Dealer'),
+                            React.createElement('p', { className: 'text-sm text-gray-600 dark:text-gray-300 mb-1' }, 'Dealer'),
                             React.createElement('p', { className: 'text-sm font-semibold text-gray-900 dark:text-gray-100' }, shipment.dealer || '-')
                         ),
                         React.createElement('div', { className: 'col-span-1 lg:col-span-3' },
-                            React.createElement('p', { className: 'text-xs text-gray-600 dark:text-gray-300 mb-1' }, 'State'),
+                            React.createElement('p', { className: 'text-sm text-gray-600 dark:text-gray-300 mb-1' }, 'State'),
                             React.createElement('p', { className: 'text-sm font-semibold text-gray-900 dark:text-gray-100' }, masterData.statesById?.[shipment.state]?.state || '-')
                         ),
                         React.createElement('div', { className: 'col-span-3 lg:col-span-3' },
-                            React.createElement('p', { className: 'text-xs text-gray-600 dark:text-gray-300 mb-1' }, 'Address'),
+                            React.createElement('p', { className: 'text-sm text-gray-600 dark:text-gray-300 mb-1' }, 'Address'),
                             React.createElement('p', { className: 'text-sm font-semibold text-gray-900 dark:text-gray-100' }, shipment.Address || shipment.destination || '-')
                         )
                     ),
@@ -1356,7 +1356,7 @@
                     )
                 ),
                 React.createElement('div', { className: 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6 shadow-sm dark:shadow-none' },
-                    React.createElement('h2', { className: 'text-base font-semibold text-gray-900 dark:text-gray-100 mb-4' }, `Pallets (${pallets.length})`),
+                    React.createElement('h2', { className: 'text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4' }, `Pallets (${pallets.length})`),
                     pallets.length > 0 ? React.createElement('div', { className: 'grid gap-4 grid-cols-1 lg:grid-cols-2' },
                         pallets.map((p, idx) => React.createElement('div', { key: p.id || idx, className: 'border border-gray-200 dark:border-gray-700 rounded-lg p-4' },
                             React.createElement('div', { className: 'flex items-center justify-between mb-3' },

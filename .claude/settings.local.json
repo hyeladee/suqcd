@@ -10,7 +10,8 @@
       "Bash(python manage.py startapp:*)",
       "Bash(mkdir:*)",
       "Bash(pipenv install:*)",
-      "Bash(python:*)"
+      "Bash(python:*)",
+      "Bash(grep:*)"
     ],
     "deny": [],
     "ask": [],

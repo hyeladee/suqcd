@@ -61,3 +61,13 @@ class ReactShipmentsPageView(TemplateView):
         context = super().get_context_data(**kwargs)
         context['title'] = 'Shipments - SUQCD React'
         return context
+
+
+class ReactLaboratoryPageView(TemplateView):
+    """React-based laboratory page - JWT auth handled in frontend"""
+    template_name = "react_frontend/laboratory.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['title'] = 'Laboratory - SUQCD React'
+        return context

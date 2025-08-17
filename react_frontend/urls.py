@@ -10,4 +10,5 @@ urlpatterns = [
     path("password-reset/", views.ReactPasswordResetPageView.as_view(), name="password_reset"),
     path("password-reset/confirm/<str:uid>/<str:token>/", views.ReactPasswordResetConfirmPageView.as_view(), name="password_reset_confirm"),
     path("shipments/", views.ReactShipmentsPageView.as_view(), name="shipments"),
+    path("laboratory/", views.ReactLaboratoryPageView.as_view(), name="laboratory"),
 ]
