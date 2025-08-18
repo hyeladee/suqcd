@@ -1,4 +1,8 @@
 def user_groups_processor(request):
+    """
+    Context processor to add user group flags to all templates.
+    Provides is_manager, is_traceability, and is_laboratory flags.
+    """
     # Start with default flags
     context = {
         "is_manager": False,

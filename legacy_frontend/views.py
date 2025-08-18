@@ -2,7 +2,7 @@ from django.shortcuts import render
 from django.views.generic import TemplateView
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.urls import reverse_lazy
-from .utils import GroupRequiredMixin
+from authentication.utils import GroupRequiredMixin
 
 # Create your views here.
 """

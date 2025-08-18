@@ -12,8 +12,8 @@ admin.site.index_title = "Welcome to 7up QCD Dashboard"
 urlpatterns = [
     # Admin Dashboard
     path("suqcd-admin/", admin.site.urls),
-    # Frontend URLs (Original Django Templates)
-    path("", include("frontend.urls", namespace="frontend")),
+    # Legacy Frontend URLs (Original Django Templates)
+    path("", include("legacy_frontend.urls", namespace="legacy_frontend")),
     # React Frontend URLs
     path("react/", include("react_frontend.urls", namespace="react_frontend")),
     # Authentication

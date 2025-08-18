@@ -1,7 +1,7 @@
 from django.urls import path
 from . import views
 
-app_name = "frontend"
+app_name = "legacy_frontend"
 
 urlpatterns = [
     path("", views.LandingPageView.as_view(), name="landing-page"),

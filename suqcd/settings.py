@@ -24,7 +24,7 @@ INSTALLED_APPS = [
 
     # Local apps
     "authentication.apps.AuthenticationConfig",
-    "frontend.apps.FrontendConfig",
+    "legacy_frontend.apps.LegacyFrontendConfig",
     "react_frontend.apps.ReactFrontendConfig",
     "laboratory.apps.LaboratoryConfig",
     "traceability.apps.TraceabilityConfig",
@@ -64,18 +64,17 @@ MIDDLEWARE = [
 
 ROOT_URLCONF = "suqcd.urls"
 
-TEMPLATES_DIR = BASE_DIR / "templates"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [TEMPLATES_DIR],
+        "DIRS": [],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
-                "frontend.context_processors.user_groups_processor",
+                "authentication.context_processors.user_groups_processor",
             ],
         },
     },
@@ -112,7 +111,6 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
-STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

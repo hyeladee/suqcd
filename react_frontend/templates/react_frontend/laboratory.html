@@ -37,7 +37,7 @@
 
         return React.createElement(ToastContext.Provider, { value: { showToast } },
             children,
-            React.createElement('div', { className: 'fixed bottom-4 right-4 z-50 space-y-2' },
+            React.createElement('div', { className: 'fixed top-20 right-4 z-[9999] space-y-2' },
                 toasts.map(toast => 
                     React.createElement('div', {
                         key: toast.id,
@@ -203,7 +203,7 @@
     }
 
     // Hourly Analysis Card Component (equivalent to PalletCard in shipments)
-    function HourlyAnalysisCard({ id, serial, onDelete, onDuplicate, focusOnRender, initialData = {}, onUpdate, masterData, batchFlavour, batchRanges }) {
+    function HourlyAnalysisCard({ id, serial, onDelete, onDuplicate, focusOnRender, initialData = {}, onUpdate, masterData, batchFlavour, batchRanges, batchNumber }) {
         const [prodDate, setProdDate] = React.useState(initialData.prod_date || "");
         const [prodTime, setProdTime] = React.useState(initialData.prod_time || "");
         const [co2, setCo2] = React.useState(initialData.co2 || "");
@@ -211,6 +211,7 @@
         const [brix, setBrix] = React.useState(initialData.brix || "");
         const [line, setLine] = React.useState(initialData.line || "");
         const [grade, setGrade] = React.useState(initialData.grade || "");
+        const [gradeOverridden, setGradeOverridden] = React.useState(false);
 
         const cardRef = React.useRef(null);
 
@@ -221,7 +222,7 @@
         }, [focusOnRender]);
 
         // Auto-calculate best before date when production date changes using frontend logic
-        const [bbDate, setBbDate] = React.useState('');
+        const [bbDate, setBbDate] = React.useState(initialData.bb_date || '');
         React.useEffect(() => {
             if (prodDate && batchFlavour) {
                 try {
@@ -237,9 +238,9 @@
             }
         }, [prodDate, batchFlavour]);
 
-        // Auto-calculate grade based on batch ranges and measured values
+        // Auto-calculate grade based on batch ranges and measured values - pause when manually overridden
         React.useEffect(() => {
-            if (co2 && tAcid && batchRanges) {
+            if (co2 && tAcid && batchRanges && !gradeOverridden) {
                 const co2Val = parseFloat(co2);
                 const taVal = parseFloat(tAcid);
                 const brixVal = brix ? parseFloat(brix) : null;
@@ -253,29 +254,33 @@
                     brixInRange = brixVal >= batchRanges.min_brix && brixVal <= batchRanges.max_brix;
                 }
 
-                // Only auto-set grade if not manually overridden
-                if (!grade) {
-                    // Determine grade: M if all in range, O otherwise
-                    const gradeM = masterData.grades.find(g => g.grade === 'M');
-                    const gradeO = masterData.grades.find(g => g.grade === 'O');
-                    const gradeN = masterData.grades.find(g => g.grade === 'N');
+                // Calculate and set grade only if not overridden
+                const gradeM = masterData.grades.find(g => g.grade === 'M');
+                const gradeO = masterData.grades.find(g => g.grade === 'O');
+                const gradeN = masterData.grades.find(g => g.grade === 'N');
 
-                    if (co2InRange && taInRange && brixInRange) {
-                        setGrade(gradeM?.id || '');
-                    } else if (!isNaN(co2Val) && !isNaN(taVal)) {
-                        setGrade(gradeO?.id || '');
-                    } else {
-                        setGrade(gradeN?.id || '');
-                    }
+                if (co2InRange && taInRange && brixInRange) {
+                    setGrade(gradeM?.id || '');
+                } else if (!isNaN(co2Val) && !isNaN(taVal)) {
+                    setGrade(gradeO?.id || '');
+                } else {
+                    setGrade(gradeN?.id || '');
                 }
             }
-        }, [co2, tAcid, brix, batchRanges, masterData.grades, batchFlavour?.sugar]);
+        }, [co2, tAcid, brix, batchRanges, masterData.grades, batchFlavour?.sugar, gradeOverridden]);
+
+        // Reset override flag when spec values change to resume auto-calculation
+        React.useEffect(() => {
+            if (gradeOverridden) {
+                setGradeOverridden(false);
+            }
+        }, [co2, tAcid, brix]);
 
         React.useEffect(() => {
             if (onUpdate) {
                 onUpdate(id, getCurrentCardData());
             }
-        }, [prodDate, prodTime, co2, tAcid, brix, line, grade]);
+        }, [prodDate, prodTime, co2, tAcid, brix, line, grade, bbDate]);
 
         const getCurrentCardData = () => ({
             prod_date: prodDate,
@@ -301,7 +306,7 @@
         const bbFormatted = formatDateDDMMYY(bbDate);
         const prodFormatted = formatDateDDMMYY(prodDate);
         const lineCode = masterData.linesById?.[line]?.line || '?';
-        const dateCode = `BB${bbFormatted || "??"}${id || "??"}\n${prodFormatted || "??"}${lineCode}${prodTime || "??"}`;
+        const dateCode = `BB${bbFormatted || "??"}${batchNumber || "??"}\n${prodFormatted || "??"}${lineCode}${prodTime || "??"}`;
 
         const isComplete = prodDate && prodTime && co2 && tAcid && line && grade;
         const selectedGrade = masterData.gradesById?.[parseInt(grade)];
@@ -314,13 +319,17 @@
         },
             React.createElement('div', { className: 'flex items-center justify-between mb-4' },
                 React.createElement('h1', { className: 'text-lg font-bold text-gray-900 dark:text-gray-100' },
-                    `${serial.toString().padStart(2, "0")} - ${prodDate ? formatDateDDMMYYYY(prodDate) : 'Set Date'} ${prodTime || ''}`
+                    (prodTime && prodDate) ? `${prodTime} ${formatDateDDMMMYYYY(prodDate)}` : 
+                    prodDate ? formatDateDDMMMYYYY(prodDate) : 'Set Date'
                 ),
                 React.createElement('div', { className: 'relative min-w-[120px]' },
                     React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-500 z-10' }, 'Grade'),
                     React.createElement('select', {
                         value: grade,
-                        onChange: (e) => setGrade(e.target.value),
+                        onChange: (e) => {
+                            setGrade(e.target.value);
+                            setGradeOverridden(true);
+                        },
                         className: 'w-full rounded-xl border border-gray-300 dark:border-gray-600 p-3 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors font-bold text-center'
                     },
                         React.createElement('option', { value: '' }, 'Select Grade'),
@@ -331,11 +340,11 @@
                 )
             ),
 
-            React.createElement('div', { className: 'space-y-3' },
+            React.createElement('div', { className: 'space-y-3 mt-6' },
                 // First row: Date, Line, Time
                 React.createElement('div', { className: 'grid grid-cols-5 gap-3' },
                     React.createElement('div', { className: 'relative col-span-2' },
-                        React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-500 z-10' }, 'Production Date'),
+                        React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-500 z-10' }, 'Date'),
                         React.createElement('input', {
                             type: 'date',
                             value: prodDate,
@@ -357,7 +366,7 @@
                         )
                     ),
                     React.createElement('div', { className: 'relative col-span-2' },
-                        React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-500 z-10' }, 'Production Time'),
+                        React.createElement('label', { className: 'absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-500 z-10' }, 'Time'),
                         React.createElement('input', {
                             type: 'time',
                             value: prodTime,
@@ -567,8 +576,9 @@
         }, [batchData, analysisCards]);
 
         const saveBatchDraft = () => {
+            // Use consistent ID to prevent duplicate drafts
             const { isNew, isApiBatch, isDraft } = getBatchType(batchId);
-            const draftId = batchId || `draft_${batchData.batchNumber || 'new'}_${Date.now()}`;
+            const draftId = batchId || `draft_${batchData.batchNumber || 'new'}_${batchData.startTime || Date.now()}`;
             const draftData = {
                 id: draftId,
                 batch_number: batchData.batchNumber,
@@ -587,6 +597,7 @@
                 hourly_analysis: analysisCards,
                 lastModified: new Date().toISOString(),
                 status: 'draft',
+                // Preserve original batch info for proper update logic
                 originalBatchId: isApiBatch ? parseInt(batchId) : null,
                 isEditingExisting: isApiBatch
             };
@@ -597,7 +608,13 @@
             if (existingIndex > -1) {
                 drafts[existingIndex] = draftData;
             } else {
-                drafts.push(draftData);
+                // Remove old drafts with same batch number and start time to prevent duplicates
+                const filtered = drafts.filter(d => 
+                    !(d.batch_number === batchData.batchNumber && d.start_datetime === batchData.startTime)
+                );
+                filtered.push(draftData);
+                localStorage.setItem('batchDrafts', JSON.stringify(filtered));
+                return;
             }
             
             localStorage.setItem('batchDrafts', JSON.stringify(drafts));
@@ -646,7 +663,17 @@
         };
 
         const handleInputChange = (field, value) => {
-            setBatchData(prev => ({ ...prev, [field]: value }));
+            if (field === 'batchNumber') {
+                // Apply constraints: max 5 digits, always caps, O->0
+                let processedValue = value
+                    .toUpperCase()                    // Always caps
+                    .replace(/O/g, '0')               // O and o become 0
+                    .replace(/[^A-Z0-9]/g, '')        // Only alphanumeric
+                    .slice(0, 5);                     // Max 5 characters
+                setBatchData(prev => ({ ...prev, [field]: processedValue }));
+            } else {
+                setBatchData(prev => ({ ...prev, [field]: value }));
+            }
         };
 
         const handleSubmit = async () => {
@@ -671,30 +698,47 @@
                 return;
             }
 
+            // Validate required range fields
+            if (!batchData.minTA || !batchData.maxTA || !batchData.minCO2 || !batchData.maxCO2) {
+                showToast('All target range fields (Min/Max TA and CO₂) are required', 'error');
+                return;
+            }
+
             // Completeness check
             for (let i = 0; i < analysisCards.length; i++) {
                 const a = analysisCards[i].initialData || {};
                 if (!a.prod_date || !a.prod_time || !a.co2 || !a.t_acid || !a.line || !a.grade) {
-                    showToast(`Lab Log #${i + 1} is incomplete. All fields are required.`, 'warning');
+                    showToast(`Lab Log #${i + 1} is incomplete. All required fields must be filled.`, 'warning');
                     return;
+                }
+                // bb_date should be auto-calculated from prod_date, warn if missing
+                if (!a.bb_date) {
+                    console.warn(`Lab Log #${i + 1} missing bb_date - should be auto-calculated from prod_date`);
                 }
             }
 
             setLoading(true);
             try {
+                console.log('=== SUBMIT DEBUG INFO ===');
+                console.log('Batch Data:', batchData);
+                console.log('Analysis Cards:', analysisCards);
+                console.log('Number of analysis cards:', analysisCards.length);
+                
                 // Build hourly analysis payload
                 const hourlyAnalysisPayload = analysisCards.map(card => {
+                    const data = card.initialData || {};
                     const analysisData = {
-                        co2: parseFloat(card.initialData.co2),
-                        t_acid: parseFloat(card.initialData.t_acid),
-                        brix: card.initialData.brix ? parseFloat(card.initialData.brix) : null,
-                        grade: parseInt(card.initialData.grade),
-                        bb_date: card.initialData.bb_date,
-                        prod_date: card.initialData.prod_date,
-                        line: parseInt(card.initialData.line),
-                        prod_time: card.initialData.prod_time ? `${card.initialData.prod_time}:00` : null
+                        co2: parseFloat(data.co2),
+                        t_acid: parseFloat(data.t_acid),
+                        brix: data.brix ? parseFloat(data.brix) : null,
+                        grade: parseInt(data.grade),
+                        bb_date: data.bb_date,  // Required field
+                        prod_date: data.prod_date,  // Required field
+                        line: parseInt(data.line),  // Required field
+                        prod_time: data.prod_time  // Required field, no null fallback
                     };
                     
+                    // For updates: include analysis ID if it exists
                     if (card.analysisId) {
                         analysisData.id = card.analysisId;
                     }
@@ -706,22 +750,26 @@
                 const payload = {
                     batch_number: batchData.batchNumber,
                     flavour: parseInt(batchData.flavour),
-                    start_datetime: batchData.startTime,
+                    start_datetime: batchData.startTime, // Ensure proper datetime format
                     stop_datetime: batchData.stopTime || null,
                     control_ta: batchData.controlTA ? parseFloat(batchData.controlTA) : null,
                     control_brix: batchData.controlBrix ? parseFloat(batchData.controlBrix) : null,
                     control_co2: batchData.controlCO2 ? parseFloat(batchData.controlCO2) : null,
-                    min_ta: batchData.minTA ? parseFloat(batchData.minTA) : 0,
-                    max_ta: batchData.maxTA ? parseFloat(batchData.maxTA) : 0,
-                    min_co2: batchData.minCO2 ? parseFloat(batchData.minCO2) : 0,
-                    max_co2: batchData.maxCO2 ? parseFloat(batchData.maxCO2) : 0,
+                    min_ta: parseFloat(batchData.minTA) || 0.00,
+                    max_ta: parseFloat(batchData.maxTA) || 0.00,
+                    min_co2: parseFloat(batchData.minCO2) || 0.00,
+                    max_co2: parseFloat(batchData.maxCO2) || 0.00,
                     min_brix: batchData.minBrix ? parseFloat(batchData.minBrix) : null,
                     max_brix: batchData.maxBrix ? parseFloat(batchData.maxBrix) : null,
                     hourly_analysis: hourlyAnalysisPayload
                 };
 
+                console.log('Final payload:', JSON.stringify(payload, null, 2));
+                
                 // Determine if this is create or update using smart logic from shipments
                 const { isNew, isApiBatch, isDraft, originalBatchId, shouldUpdate } = getBatchType(batchId, currentDraftData);
+                console.log('Batch type:', { isNew, isApiBatch, isDraft, originalBatchId, shouldUpdate });
+                
                 let submitted;
                 
                 if (shouldUpdate) {
@@ -742,15 +790,17 @@
                 const action = shouldUpdate ? 'updated' : 'created';
                 showToast(`Batch "${submitted.batch_number}" ${action} successfully!`, 'success');
 
-                // Remove related draft
+                // Remove related draft if any
                 const drafts = JSON.parse(localStorage.getItem('batchDrafts') || '[]');
-                const filtered = drafts.filter(d => d.batch_number !== batchData.batchNumber);
+                const filtered = drafts.filter(d => d.batch_number !== batchData.batchNumber || d.start_datetime !== batchData.startTime);
                 localStorage.setItem('batchDrafts', JSON.stringify(filtered));
 
                 onBack();
             } catch (error) {
                 console.error('Failed to submit batch:', error);
-                showToast('Failed to submit batch', 'error');
+                console.error('Payload was:', JSON.stringify(payload, null, 2));
+                const errorMsg = error.message || 'Failed to submit batch';
+                showToast(`Submit failed: ${errorMsg}`, 'error');
             } finally {
                 setLoading(false);
             }
@@ -850,8 +900,8 @@
                     React.createElement('h2', { className: 'text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4' }, 'Batch Details'),
                     
                     // Row 1: Flavour and Batch Number
-                    React.createElement('div', { className: 'grid grid-cols-2 gap-3 mb-4' },
-                        React.createElement('div', { className: 'relative' },
+                    React.createElement('div', { className: 'grid grid-cols-5 gap-3 mb-4' },
+                        React.createElement('div', { className: 'relative col-span-3' },
                             React.createElement('label', { className: 'absolute -top-2 left-3 text-sm bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20' }, 'Flavour'),
                             React.createElement('select', {
                                 value: batchData.flavour,
@@ -864,7 +914,7 @@
                                 )
                             )
                         ),
-                        React.createElement('div', { className: 'relative' },
+                        React.createElement('div', { className: 'relative col-span-2' },
                             React.createElement('label', { className: 'absolute -top-2 left-3 text-sm bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20' }, 'Batch Number'),
                             React.createElement('input', {
                                 type: 'text',
@@ -1033,7 +1083,8 @@
                                 onUpdate: handleAnalysisUpdate,
                                 masterData: masterData,
                                 batchFlavour: batchFlavour,
-                                batchRanges: batchRanges
+                                batchRanges: batchRanges,
+                                batchNumber: batchData.batchNumber
                             })
                         )
                     )
@@ -1392,47 +1443,67 @@
                             key: analysis.id || idx, 
                             className: 'border border-gray-200 dark:border-gray-700 rounded-lg p-4' 
                         },
-                            React.createElement('div', { className: 'flex items-center justify-between mb-3' },
-                                React.createElement('h3', { className: 'text-sm font-semibold text-gray-900 dark:text-gray-100' }, `Lab Log #${idx + 1}`),
-                                React.createElement('span', { className: 'px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs' }, 
-                                    `Grade: ${masterData.gradesById?.[analysis.grade]?.grade || analysis.grade || '-'}`
-                                )
-                            ),
-                            React.createElement('div', { className: 'grid grid-cols-2 gap-3 text-sm' },
-                                React.createElement('div', null,
-                                    React.createElement('p', { className: 'text-gray-500 dark:text-gray-400' }, 'Production Date'),
-                                    React.createElement('p', { className: 'font-medium' }, 
-                                        analysis.prod_date ? formatDateDDMMYYYY(analysis.prod_date) : '-'
-                                    )
+                            // Title: time date format like analysis card
+                            React.createElement('div', { className: 'mb-3' },
+                                React.createElement('h3', { className: 'text-lg font-bold text-gray-900 dark:text-gray-100 mb-2' },
+                                    (analysis.prod_time && analysis.prod_date) ? 
+                                        `${analysis.prod_time.slice(0, 5)} ${formatDateDDMMMYYYY(analysis.prod_date)}` : 
+                                        analysis.prod_date ? formatDateDDMMMYYYY(analysis.prod_date) : 'No Date'
                                 ),
-                                React.createElement('div', null,
-                                    React.createElement('p', { className: 'text-gray-500 dark:text-gray-400' }, 'Production Time'),
-                                    React.createElement('p', { className: 'font-medium' }, 
-                                        analysis.prod_time ? analysis.prod_time.slice(0, 5) : '-'
-                                    )
-                                ),
-                                React.createElement('div', null,
-                                    React.createElement('p', { className: 'text-gray-500 dark:text-gray-400' }, 'CO₂'),
-                                    React.createElement('p', { className: 'font-medium' }, analysis.co2 || '-')
-                                ),
-                                React.createElement('div', null,
-                                    React.createElement('p', { className: 'text-gray-500 dark:text-gray-400' }, 'TA'),
-                                    React.createElement('p', { className: 'font-medium' }, analysis.t_acid || '-')
-                                ),
-                                analysis.brix && React.createElement('div', null,
-                                    React.createElement('p', { className: 'text-gray-500 dark:text-gray-400' }, 'Brix'),
-                                    React.createElement('p', { className: 'font-medium' }, analysis.brix)
-                                ),
-                                React.createElement('div', null,
-                                    React.createElement('p', { className: 'text-gray-500 dark:text-gray-400' }, 'Line'),
-                                    React.createElement('p', { className: 'font-medium' }, 
-                                        masterData.linesById?.[analysis.line]?.line || analysis.line || '-'
+                                // Grade below title
+                                React.createElement('div', { className: 'mb-3' },
+                                    React.createElement('span', { className: 'px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-lg text-sm font-medium' }, 
+                                        `Grade: ${masterData.gradesById?.[analysis.grade]?.grade || analysis.grade || '-'} - ${masterData.gradesById?.[analysis.grade]?.name || ''}`
                                     )
                                 )
                             ),
-                            analysis.bb_date && React.createElement('div', { className: 'mt-3 pt-3 border-t border-gray-100 dark:border-gray-700' },
-                                React.createElement('p', { className: 'text-gray-500 dark:text-gray-400 text-sm' }, 'Best Before Date'),
-                                React.createElement('p', { className: 'font-medium' }, formatDateDDMMYYYY(analysis.bb_date))
+                            // Spec values section
+                            React.createElement('div', { className: 'mb-4' },
+                                React.createElement('h4', { className: 'text-sm font-medium text-gray-700 dark:text-gray-300 mb-2' }, 'Measurements'),
+                                React.createElement('div', { className: 'grid grid-cols-3 gap-3 text-sm' },
+                                    React.createElement('div', null,
+                                        React.createElement('p', { className: 'text-gray-500 dark:text-gray-400' }, 'CO₂'),
+                                        React.createElement('p', { className: 'font-medium' }, analysis.co2 || '-')
+                                    ),
+                                    React.createElement('div', null,
+                                        React.createElement('p', { className: 'text-gray-500 dark:text-gray-400' }, 'TA'),
+                                        React.createElement('p', { className: 'font-medium' }, analysis.t_acid || '-')
+                                    ),
+                                    analysis.brix && React.createElement('div', null,
+                                        React.createElement('p', { className: 'text-gray-500 dark:text-gray-400' }, 'Brix'),
+                                        React.createElement('p', { className: 'font-medium' }, analysis.brix)
+                                    )
+                                )
+                            ),
+                            // Datecode information section
+                            React.createElement('div', { className: 'mt-4 pt-3 border-t border-gray-200 dark:border-gray-600' },
+                                React.createElement('h4', { className: 'text-sm font-medium text-gray-700 dark:text-gray-300 mb-2' }, 'Date Code Information'),
+                                React.createElement('div', { className: 'bg-gray-50 dark:bg-gray-700 rounded-lg p-3' },
+                                    React.createElement('div', { className: 'grid grid-cols-2 gap-3 text-sm' },
+                                        React.createElement('div', null,
+                                            React.createElement('p', { className: 'text-gray-500 dark:text-gray-400' }, 'Production Date'),
+                                            React.createElement('p', { className: 'font-medium' }, 
+                                                analysis.prod_date ? formatDateDDMMYYYY(analysis.prod_date) : '-'
+                                            )
+                                        ),
+                                        React.createElement('div', null,
+                                            React.createElement('p', { className: 'text-gray-500 dark:text-gray-400' }, 'Production Time'),
+                                            React.createElement('p', { className: 'font-medium' }, 
+                                                analysis.prod_time ? analysis.prod_time.slice(0, 5) : '-'
+                                            )
+                                        ),
+                                        React.createElement('div', null,
+                                            React.createElement('p', { className: 'text-gray-500 dark:text-gray-400' }, 'Line'),
+                                            React.createElement('p', { className: 'font-medium' }, 
+                                                masterData.linesById?.[analysis.line]?.line || analysis.line || '-'
+                                            )
+                                        ),
+                                        analysis.bb_date && React.createElement('div', null,
+                                            React.createElement('p', { className: 'text-gray-500 dark:text-gray-400' }, 'Best Before Date'),
+                                            React.createElement('p', { className: 'font-medium' }, formatDateDDMMYYYY(analysis.bb_date))
+                                        )
+                                    )
+                                )
                             )
                         ))
                     ) : React.createElement('p', { className: 'text-gray-500 dark:text-gray-400 text-center py-8' }, 'No hourly analysis data in this batch')

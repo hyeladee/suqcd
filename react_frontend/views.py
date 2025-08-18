@@ -1,6 +1,6 @@
 from django.shortcuts import render
 from django.views.generic import TemplateView
-from frontend.utils import GroupRequiredMixin
+from authentication.utils import GroupRequiredMixin
 
 
 class ReactLandingPageView(TemplateView):

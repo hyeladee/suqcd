@@ -13,28 +13,10 @@ from django.utils.encoding import force_bytes, force_str
 from django.conf import settings
 from django.db import IntegrityError
 from .forms import SignupForm
+from .utils import get_user_display_name, get_user_role_flags
 
 User = get_user_model()
 
-
-def get_user_display_name(user):
-    """
-    Get user display name with first name fallback to username, capitalized
-    """
-    if not user:
-        return ''
-    
-    display_name = ''
-    if user.first_name and user.first_name.strip():
-        display_name = user.first_name.strip()
-    elif user.username:
-        display_name = user.username
-    
-    # Capitalize first letter
-    if display_name:
-        return display_name[0].upper() + display_name[1:].lower()
-    
-    return ''
 
 
 @api_view(['POST'])
@@ -56,6 +38,7 @@ def login_api(request):
     if user:
         refresh = RefreshToken.for_user(user)
         user_groups = list(user.groups.values_list('name', flat=True))
+        role_flags = get_user_role_flags(user)
         
         return Response({
             'access': str(refresh.access_token),
@@ -67,9 +50,7 @@ def login_api(request):
                 'first_name': user.first_name,
                 'last_name': user.last_name,
                 'groups': user_groups,
-                'is_manager': 'Manager' in user_groups,
-                'is_laboratory': 'Laboratory' in user_groups,
-                'is_traceability': 'Traceability' in user_groups,
+                **role_flags,
             }
         })
     else:
@@ -91,6 +72,7 @@ def signup_api(request):
             user = form.save()
             refresh = RefreshToken.for_user(user)
             user_groups = list(user.groups.values_list('name', flat=True))
+            role_flags = get_user_role_flags(user)
             
             # Send welcome email
             try:
@@ -140,9 +122,7 @@ Best regards,
                     'first_name': user.first_name,
                     'last_name': user.last_name,
                     'groups': user_groups,
-                    'is_manager': 'Manager' in user_groups,
-                    'is_laboratory': 'Laboratory' in user_groups,
-                    'is_traceability': 'Traceability' in user_groups,
+                    **role_flags,
                 }
             }, status=status.HTTP_201_CREATED)
         except IntegrityError:
@@ -204,6 +184,7 @@ def user_profile_api(request):
     """
     user = request.user
     user_groups = list(user.groups.values_list('name', flat=True))
+    role_flags = get_user_role_flags(user)
     
     return Response({
         'user': {
@@ -213,9 +194,7 @@ def user_profile_api(request):
             'first_name': user.first_name,
             'last_name': user.last_name,
             'groups': user_groups,
-            'is_manager': 'Manager' in user_groups,
-            'is_laboratory': 'Laboratory' in user_groups,
-            'is_traceability': 'Traceability' in user_groups,
+            **role_flags,
         }
     })
 

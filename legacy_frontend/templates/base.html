@@ -18,7 +18,7 @@
   <nav class="fixed top-0 left-0 right-0 border-b bg-white/90 backdrop-blur-sm z-50">
     <div class="px-4 py-2 flex items-center">
       {% block navbar_toggler %}{% endblock %}
-      <a class="mb-0 font-bold text-lg" href="{% url 'frontend:landing-page' %}">7up QC</a>
+      <a class="mb-0 font-bold text-lg" href="{% url 'legacy_frontend:landing-page' %}">7up QC</a>
 
 
       
@@ -31,7 +31,7 @@
         
       {% comment %} {% if request.user.is_staff %} {# or is_manager #}
         <li class="nav-item">
-          <a class="nav-link" href="{% url 'frontend:admin-dashboard' %}">Admin</a>
+          <a class="nav-link" href="{% url 'legacy_frontend:admin-dashboard' %}">Admin</a>
         </li>
       {% endif %} {% endcomment %}
 
@@ -42,10 +42,10 @@
         {% if dont_load_this %}
           <ul class="navbar-nav flex-row">
             <li class="nav-item">
-              <a class="nav-link {% if request.resolver_match.view_name == 'frontend:shipments' %}active{% endif %}" href="{% url 'frontend:shipments' %}">Shipments</a>
+              <a class="nav-link {% if request.resolver_match.view_name == 'legacy_frontend:shipments' %}active{% endif %}" href="{% url 'legacy_frontend:shipments' %}">Shipments</a>
             </li>
             <li class="nav-item ms-2">
-              <a class="nav-link {% if request.resolver_match.view_name == 'frontend:laboratory' %}active{% endif %}" href="{% url 'frontend:laboratory' %}">Laboratory</a>
+              <a class="nav-link {% if request.resolver_match.view_name == 'legacy_frontend:laboratory' %}active{% endif %}" href="{% url 'legacy_frontend:laboratory' %}">Laboratory</a>
             </li>
           </ul>
       {% endif %}
