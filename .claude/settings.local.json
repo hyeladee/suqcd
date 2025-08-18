@@ -11,7 +11,8 @@
       "Bash(mkdir:*)",
       "Bash(pipenv install:*)",
       "Bash(python:*)",
-      "Bash(grep:*)"
+      "Bash(grep:*)",
+      "Bash(find:*)"
     ],
     "deny": [],
     "ask": [],

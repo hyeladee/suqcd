@@ -3,11 +3,91 @@
 Based on comprehensive analysis of the codebase, here's complete API documentation for both the **Laboratory** and **Traceability** apps:
 
 ## 🔗 Base URLs
+- **Authentication API**: `/api/auth/`
 - **Laboratory API**: `/api/lab/`
 - **Traceability API**: `/api/trace/`
+- **JWT Tokens**: `/api/token/`
 
 ## 🔐 Authentication
-All endpoints require authentication. Include authentication headers in all requests.
+All endpoints require authentication. Use JWT tokens for API access:
+
+### JWT Token Authentication
+- **Login**: `POST /api/token/` - Get access and refresh tokens
+- **Refresh**: `POST /api/token/refresh/` - Refresh access token
+
+**Login Request:**
+```json
+{
+  "username": "your-username",
+  "password": "your-password"
+}
+```
+
+**Response:**
+```json
+{
+  "access": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...",
+  "refresh": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9..."
+}
+```
+
+**Include in requests:**
+```
+Authorization: Bearer your-access-token-here
+Content-Type: application/json
+```
+
+---
+
+# 🔑 Authentication API
+
+The authentication system provides both traditional session-based authentication and JWT token-based API access.
+
+## Authentication Endpoints
+**Base URL**: `/api/auth/`
+
+### User Registration
+- **URL**: `/api/auth/signup/`
+- **Method**: `POST`
+- **Description**: Create new user account
+
+**Request:**
+```json
+{
+  "username": "newuser",
+  "email": "user@example.com",
+  "password1": "securepassword123",
+  "password2": "securepassword123",
+  "first_name": "John",
+  "last_name": "Doe"
+}
+```
+
+### User Login (JWT)
+- **URL**: `/api/auth/login/`
+- **Method**: `POST`
+- **Description**: Login and receive JWT tokens
+
+### User Profile
+- **URL**: `/api/auth/profile/`
+- **Method**: `GET`
+- **Description**: Get current user profile information
+- **Authentication**: Required
+
+### Logout
+- **URL**: `/api/auth/logout/`
+- **Method**: `POST`
+- **Description**: Logout (for session-based auth)
+
+### Password Reset Request
+- **URL**: `/api/auth/password-reset/`
+- **Method**: `POST`
+- **Description**: Request password reset email
+
+### Password Reset Confirm
+- **URL**: `/api/auth/password-reset/confirm/`
+- **Method**: `POST`
+- **Description**: Confirm password reset with token
 
 ---
 
@@ -16,13 +96,15 @@ All endpoints require authentication. Include authentication headers in all requ
 ## 1. Batches API
 **Base URL**: `/api/lab/batches/`  
 **ViewSet**: `BatchViewSet` (Full CRUD with nested hourly analysis)  
-**Pagination**: 15 items per page
+**Pagination**: Default DRF pagination  
+**Permissions**: Authenticated users only  
+**Ordering**: By `start_datetime` ascending
 
 ### List Batches
 - **Method**: `GET`
 - **URL**: `/api/lab/batches/`
 - **Description**: Retrieve all batches with prefetched hourly analysis data
-- **Response**: Paginated list of batches (15 per page)
+- **Response**: Paginated list of batches
 
 **Example Response:**
 ```json
@@ -70,6 +152,7 @@ All endpoints require authentication. Include authentication headers in all requ
 - **Method**: `POST`
 - **URL**: `/api/lab/batches/`
 - **Description**: Create new batch with optional nested hourly analysis
+- **Auto Fields**: `created_by`/`updated_by` set from request user
 
 **Example Request:**
 ```json
@@ -105,22 +188,33 @@ All endpoints require authentication. Include authentication headers in all requ
 - **Methods**: `GET`, `PUT`, `PATCH`, `DELETE`
 - **URL**: `/api/lab/batches/{id}/`
 - **Description**: Standard CRUD operations for specific batch
+- **Update Behavior**: Nested hourly analysis can be created, updated, or deleted
 
 ---
 
 ## 2. Hourly Analysis API
 **Base URL**: `/api/lab/hourly-analysis/`  
 **ViewSet**: `HourlyAnalysisViewSet` (Full CRUD)  
-**Pagination**: No pagination (returns all records)
+**Pagination**: Default DRF pagination  
+**Permissions**: Authenticated users only  
+**Ordering**: By `prod_date`, `prod_time` ascending
+
+### Field Validation
+- `co2`, `t_acid`, `brix`: Must be non-negative decimal values (max 5 digits, 2 decimal places)
+- `brix`: Required if flavour has `sugar=True`
+- All `created_by`/`updated_by` fields automatically set to request user
 
 ### List Hourly Analysis
 - **Method**: `GET`
 - **URL**: `/api/lab/hourly-analysis/`
+- **Query Parameters**: Standard DRF pagination (`page`, `page_size`)
 
 **Example Response:**
 ```json
 {
   "count": 150,
+  "next": "/api/lab/hourly-analysis/?page=2",
+  "previous": null,
   "results": [
     {
       "id": 1,
@@ -162,17 +256,22 @@ All endpoints require authentication. Include authentication headers in all requ
 ### Standard CRUD Operations
 - **Methods**: `GET`, `PUT`, `PATCH`, `DELETE`
 - **URL**: `/api/lab/hourly-analysis/{id}/`
+- **Validation**: All decimal fields validated for non-negative values
+- **Auto Fields**: `created_by`/`updated_by` automatically managed
 
 ---
 
 # 📦 Traceability App APIs
 
 ## 1. Read-Only Reference Data
-**Pagination**: No pagination (returns all records)
+**Pagination**: Default DRF pagination  
+**Permissions**: Authenticated users only  
+**ViewSet Type**: `ReadOnlyModelViewSet` (only `GET` methods supported)
 
 ### Truck Types
 - **URL**: `/api/trace/truck-types/`
 - **Methods**: `GET` (list), `GET` (detail)
+- **Ordering**: By `type` alphabetical
 
 **Example Response:**
 ```json
@@ -186,10 +285,60 @@ All endpoints require authentication. Include authentication headers in all requ
 }
 ```
 
+### Containers
+- **URL**: `/api/trace/containers/`
+- **Methods**: `GET` (list), `GET` (detail)
+- **Ordering**: By `container` alphabetical
+- **Fields**: `container` (3 char max), `name` (optional)
+
+**Example Response:**
+```json
+{
+  "results": [
+    {
+      "id": 1,
+      "container": "PET",
+      "name": "Plastic Bottle"
+    },
+    {
+      "id": 2,
+      "container": "CAN",
+      "name": "Aluminum Can"
+    }
+  ]
+}
+```
+
+### Sizes
+- **URL**: `/api/trace/sizes/`
+- **Methods**: `GET` (list), `GET` (detail)
+- **Ordering**: By `size` numeric
+- **Fields**: `size` (positive integer), `unit` (optional, 2 char max)
+
+**Example Response:**
+```json
+{
+  "results": [
+    {
+      "id": 1,
+      "size": 330,
+      "unit": "ml"
+    },
+    {
+      "id": 2,
+      "size": 500,
+      "unit": "ml"
+    }
+  ]
+}
+```
+
 ### Flavours
 - **URL**: `/api/trace/flavours/`
 - **Methods**: `GET` (list), `GET` (detail)
-- **Special Field**: `display_name` for UI display
+- **Special Field**: `display_name` for UI display (computed from `__str__` method)
+- **Ordering**: By `flavour`, `size`, `container`
+- **Constraints**: Unique combination of `flavour`, `size`, `container`
 
 **Example Response:**
 ```json
@@ -211,6 +360,8 @@ All endpoints require authentication. Include authentication headers in all requ
 ### Lines
 - **URL**: `/api/trace/lines/`
 - **Methods**: `GET` (list), `GET` (detail)
+- **Ordering**: By `line` alphabetical
+- **Constraints**: `line` field is unique (1 character max)
 
 **Example Response:**
 ```json
@@ -228,6 +379,12 @@ All endpoints require authentication. Include authentication headers in all requ
 ### Grades
 - **URL**: `/api/trace/grades/`
 - **Methods**: `GET` (list), `GET` (detail)
+- **Ordering**: By `id` (primary key order)
+- **Constraints**: `grade` field is unique (1 character max)
+- **Standard Values**: 
+  - ID 1: Grade "A" (within spec)
+  - ID 2: Grade "B" (out of spec) 
+  - ID 3: Grade "X" (no data)
 
 **Example Response:**
 ```json
@@ -255,6 +412,8 @@ All endpoints require authentication. Include authentication headers in all requ
 ### States
 - **URL**: `/api/trace/states/`
 - **Methods**: `GET` (list), `GET` (detail)
+- **Ordering**: By `state` alphabetical
+- **Purpose**: Nigerian states for shipment destinations
 
 **Example Response:**
 ```json
@@ -284,7 +443,13 @@ All endpoints require authentication. Include authentication headers in all requ
 - **URL**: `/api/trace/pallets/`
 - **Methods**: `GET`, `POST`, `PUT`, `PATCH`, `DELETE`
 - **Description**: Manage pallets with embedded datecode information
-- **Pagination**: No pagination (returns all records)
+- **Pagination**: Default DRF pagination
+- **Permissions**: Authenticated users only
+- **Ordering**: By `flavour`, `created_at`
+- **Relationships**: 
+  - Belongs to a `Shipment` (CASCADE delete)
+  - References `Flavour`, `Grade`, `Line` (PROTECT)
+  - Optional reference to `laboratory.Batch` (SET_NULL)
 
 **Example Response:**
 ```json
@@ -313,7 +478,11 @@ All endpoints require authentication. Include authentication headers in all requ
 - **URL**: `/api/trace/shipments/`
 - **Methods**: `GET`, `POST`, `PUT`, `PATCH`, `DELETE`
 - **Description**: Manage shipments with nested pallets support
-- **Pagination**: 15 items per page
+- **Pagination**: Default DRF pagination
+- **Permissions**: Authenticated users only
+- **Ordering**: By `loading_date`, `truck_number`, `dealer`
+- **Prefetch**: Includes nested `pallets` data
+- **Note**: Model has `Address` field (should be `address` - potential typo)
 
 **Example Response:**
 ```json
@@ -327,8 +496,8 @@ All endpoints require authentication. Include authentication headers in all requ
       "loading_date": "2024-01-16",
       "truck_number": "ABC123",
       "dealer": "Lagos Distributor",
-      "destination": "Lagos",
-      "state": "Lagos",
+      "Address": "Lagos Warehouse District",
+      "state": 1,
       "truck_type": 1,
       "remarks": "Regular delivery",
       "pallet_quantity": 20,
@@ -360,8 +529,8 @@ All endpoints require authentication. Include authentication headers in all requ
   "loading_date": "2024-01-17",
   "truck_number": "XYZ789",
   "dealer": "Abuja Distributor",
-  "destination": "Abuja",
-  "state": "FCT",
+  "Address": "Abuja Central",
+  "state": 2,
   "truck_type": 1,
   "pallet_quantity": 15,
   "grade": 1,
@@ -390,6 +559,8 @@ All endpoints require authentication. Include authentication headers in all requ
 - **Method**: `GET`
 - **Description**: Check grade information with two lookup scenarios
 - **Authentication**: Required
+- **Purpose**: Determine product grade based on production data and lab analysis
+- **Implementation**: Uses `GradeChecker` utility class with comprehensive error handling
 
 #### Scenario 1: Direct Batch Lookup
 **Query Parameters:**
@@ -438,29 +609,38 @@ GET /api/trace/check-grade/?flavour_id=1&batch_number=B001&date=2024-01-15&time=
 ```
 
 #### Error Responses
-**No Data Found (both scenarios):**
+**No Data Found (returns 404):**
 ```json
 {
-  "batch_id": null,
-  "grade": {
-    "id": 3,
-    "grade": "X",
-    "name": "No Data"
-  }
+  "error": "No hourly analysis found for the given batch and time"
 }
 ```
 
-**Missing Parameters:**
+**Or for scenario 2:**
+```json
+{
+  "error": "Batch found but no hourly analysis for date=2024-01-15, hour=9"
+}
+```
+
+**Missing Parameters (400):**
 ```json
 {
   "error": "Either provide (batch_id, date, time) or (flavour_id, batch_number, date, time)"
 }
 ```
 
-**Invalid Date/Time Format:**
+**Invalid Date/Time Format (400):**
 ```json
 {
   "error": "Invalid date or time format: time data '25:00:00' does not match format '%H:%M:%S'"
+}
+```
+
+**Server Error (500):**
+```json
+{
+  "error": "An error occurred: [detailed error message]"
 }
 ```
 
@@ -473,20 +653,25 @@ GET /api/trace/check-grade/?flavour_id=1&batch_number=B001&date=2024-01-15&time=
 - These fields are read-only in API requests
 
 ### Nested Operations
-- **Batches**: Support nested `hourly_analysis` creation/updates
-- **Shipments**: Support nested `pallets` creation/updates
+- **Batches**: Support nested `hourly_analysis` creation/updates (atomic transactions)
+- **Shipments**: Support nested `pallets` creation/updates (atomic transactions)
 - When updating nested objects, provide `id` to update existing, omit `id` to create new
-- Objects not included in update requests will be deleted
+- Objects not included in update requests will be deleted (be careful!)
+- All operations wrapped in database transactions for consistency
 
 ### Pagination Summary
-- **Paginated (15 items per page)**: Batches, Shipments
-- **Not Paginated**: Hourly Analysis, Truck Types, Flavours, Lines, Grades, Pallets
-- Use `page` parameter for pagination: `?page=2`
+- **Default DRF Pagination**: All list endpoints use Django REST Framework's default pagination
+- **Configuration**: Check `REST_FRAMEWORK['PAGE_SIZE']` in settings for page size (currently 100)
+- **Parameters**: Use `page` for pagination: `?page=2`
+- **Response Format**: Standard DRF pagination with `count`, `next`, `previous`, `results`
 
 ### Search Logic
-- **Check Grade**: Searches by exact hour match (minutes ignored)
-- **Scenario 2**: Searches within ±3 days of provided date
-- Results ordered by production time, returns first match
+- **Check Grade**: Searches by exact hour match (minutes and seconds ignored)
+- **Scenario 2**: 
+  - Searches within ±3 days of provided date for batch identification
+  - Uses case-insensitive batch number matching (`batch_number__iexact`)
+  - Results ordered by `start_datetime`, returns first match
+  - Debug logging enabled for troubleshooting
 
 ### HTTP Status Codes
 - **200**: Success
@@ -500,11 +685,27 @@ GET /api/trace/check-grade/?flavour_id=1&batch_number=B001&date=2024-01-15&time=
 
 ## 🚀 Quick Start Examples
 
-### Authentication
-Include authentication headers in all requests:
+### Get JWT Token
+```javascript
+const response = await fetch('/api/token/', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    username: 'your-username',
+    password: 'your-password'
+  })
+});
+
+const tokens = await response.json();
+// Store tokens.access and tokens.refresh
+```
+
+### Use JWT Token in Requests
 ```javascript
 headers: {
-  'Authorization': 'Bearer your-token-here',
+  'Authorization': `Bearer ${accessToken}`,
   'Content-Type': 'application/json'
 }
 ```
@@ -512,7 +713,7 @@ headers: {
 ### Fetch All Flavours
 ```javascript
 fetch('/api/trace/flavours/', {
-  headers: { 'Authorization': 'Bearer your-token' }
+  headers: { 'Authorization': `Bearer ${accessToken}` }
 })
 .then(response => response.json())
 .then(data => console.log(data.results));
@@ -523,7 +724,7 @@ fetch('/api/trace/flavours/', {
 fetch('/api/lab/batches/', {
   method: 'POST',
   headers: {
-    'Authorization': 'Bearer your-token',
+    'Authorization': `Bearer ${accessToken}`,
     'Content-Type': 'application/json'
   },
   body: JSON.stringify({
@@ -544,10 +745,55 @@ const params = new URLSearchParams({
 });
 
 fetch(`/api/trace/check-grade/?${params}`, {
-  headers: { 'Authorization': 'Bearer your-token' }
+  headers: { 'Authorization': `Bearer ${accessToken}` }
 })
 .then(response => response.json())
 .then(data => console.log(data.grade));
 ```
+
+---
+
+## 📋 Model Constraints & Business Logic
+
+### Laboratory App
+- **Batch Model**: 
+  - Unique constraint on `(flavour, batch_number, start_datetime)`
+  - All range fields (`min_ta`, `max_ta`, etc.) are required except Brix ranges which are optional
+  - Control values (`control_ta`, `control_brix`, `control_co2`) are optional
+
+- **HourlyAnalysis Model**:
+  - Linked to Batch via foreign key with CASCADE protection
+  - All measurement fields validated for non-negative values
+  - Brix field required if the related flavour has `sugar=True`
+
+### Traceability App
+- **Flavour Model**: 
+  - Unique constraint on combination of `(flavour, size, container)`
+  - `sugar` boolean determines if Brix measurement is required in lab analysis
+
+- **Shipment Model**:
+  - References multiple foreign keys with PROTECT (prevents deletion of referenced objects)
+  - Contains both `Address` and `state` fields for location information
+
+- **Pallet Model**:
+  - CASCADE delete with shipment (when shipment is deleted, pallets are auto-deleted)
+  - Optional link to laboratory.Batch via SET_NULL (batch deletion won't affect pallet)
+
+## 🔧 Advanced Features
+
+### Automatic Field Management
+- All models automatically track `created_by`, `updated_by`, `created_at`, `updated_at`
+- User fields set from `request.user` in serializers
+- Timestamp fields managed by Django (`auto_now_add`, `auto_now`)
+
+### Transaction Safety
+- Nested create/update operations use `transaction.atomic()`
+- Ensures data consistency when creating batches with hourly analysis
+- Rollback protection for complex shipment + pallets operations
+
+### Performance Optimizations
+- Batch queries use `prefetch_related('hourly_analysis')` to avoid N+1 queries
+- Shipment queries use `prefetch_related('pallets')` for efficient data loading
+- Grade checker uses `select_related('grade', 'batch')` for optimized lookups
 
 This documentation provides all the essential information needed to integrate with the SUQCD APIs effectively.
