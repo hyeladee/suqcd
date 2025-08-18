@@ -12,7 +12,9 @@
       "Bash(pipenv install:*)",
       "Bash(python:*)",
       "Bash(grep:*)",
-      "Bash(find:*)"
+      "Bash(find:*)",
+      "Bash(timeout 10 python manage.py runserver:*)",
+      "Bash(true)"
     ],
     "deny": [],
     "ask": [],
