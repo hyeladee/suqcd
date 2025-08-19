@@ -24,10 +24,10 @@ INSTALLED_APPS = [
 
     # Local apps
     "authentication.apps.AuthenticationConfig",
-    "legacy_frontend.apps.LegacyFrontendConfig",
     "react_frontend.apps.ReactFrontendConfig",
-    "laboratory.apps.LaboratoryConfig",
+    "legacy_frontend.apps.LegacyFrontendConfig",
     "traceability.apps.TraceabilityConfig",
+    "laboratory.apps.LaboratoryConfig",
     
     # 3rd party apps
     "rest_framework",

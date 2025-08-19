@@ -7,7 +7,7 @@ class HourlyAnalysisSerializer(serializers.ModelSerializer):
     class Meta:
         model = HourlyAnalysis
         fields = '__all__'
-        read_only_fields = ('created_by', 'updated_by', 'created_at', 'updated_at')
+        read_only_fields = ('batch','created_by', 'updated_by', 'created_at', 'updated_at')
 
     def create(self, validated_data):
         validated_data['created_by'] = self.context['request'].user

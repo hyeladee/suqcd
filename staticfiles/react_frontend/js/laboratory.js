@@ -77,9 +77,9 @@ function useAPIData() {
     const loadMasterData = async () => {
       try {
         const [gradesRes, linesRes, flavoursRes] = await Promise.all([
-          fetchFromAPI(API_ENDPOINTS.grades),
-          fetchFromAPI(API_ENDPOINTS.lines),
-          fetchFromAPI(API_ENDPOINTS.flavours)
+          fetchFromAPIWithAuth(API_ENDPOINTS.grades),
+          fetchFromAPIWithAuth(API_ENDPOINTS.lines),
+          fetchFromAPIWithAuth(API_ENDPOINTS.flavours)
         ]);
 
         setMasterData({
@@ -410,7 +410,7 @@ function BatchEditor({ batchId, onBack, masterData }) {
 
   const loadBatch = async (id) => {
     try {
-      const response = await fetchFromAPI(`${API_ENDPOINTS.batches}${id}/`);
+      const response = await fetchFromAPIWithAuth(`${API_ENDPOINTS.batches}${id}/`);
       setBatchData({
         batchNumber: response.batch_number || '',
         flavour: response.flavour || '',
@@ -516,18 +516,45 @@ function BatchEditor({ batchId, onBack, masterData }) {
   const handleSave = async () => {
     setSaving(true);
     try {
+      // Validate required fields
+      if (!batchData.batchNumber) {
+        showToast('Batch number is required', 'error');
+        setSaving(false);
+        return;
+      }
+      if (!batchData.flavour) {
+        showToast('Flavour is required', 'error');
+        setSaving(false);
+        return;
+      }
+      if (!batchData.startDateTime) {
+        showToast('Start date and time is required', 'error');
+        setSaving(false);
+        return;
+      }
+      if (!batchData.minTa || !batchData.maxTa) {
+        showToast('T.Acid min and max values are required', 'error');
+        setSaving(false);
+        return;
+      }
+      if (!batchData.minCo2 || !batchData.maxCo2) {
+        showToast('CO₂ min and max values are required', 'error');
+        setSaving(false);
+        return;
+      }
+
       const payload = {
         batch_number: batchData.batchNumber,
-        flavour: parseInt(batchData.flavour) || null,
-        start_datetime: batchData.startDateTime ? new Date(batchData.startDateTime).toISOString() : null,
+        flavour: parseInt(batchData.flavour),
+        start_datetime: new Date(batchData.startDateTime).toISOString(),
         stop_datetime: batchData.stopDateTime ? new Date(batchData.stopDateTime).toISOString() : null,
         control_ta: parseFloat(batchData.controlTa) || null,
         control_brix: parseFloat(batchData.controlBrix) || null,
         control_co2: parseFloat(batchData.controlCo2) || null,
-        min_ta: parseFloat(batchData.minTa) || null,
-        max_ta: parseFloat(batchData.maxTa) || null,
-        min_co2: parseFloat(batchData.minCo2) || null,
-        max_co2: parseFloat(batchData.maxCo2) || null,
+        min_ta: parseFloat(batchData.minTa),
+        max_ta: parseFloat(batchData.maxTa),
+        min_co2: parseFloat(batchData.minCo2),
+        max_co2: parseFloat(batchData.maxCo2),
         min_brix: parseFloat(batchData.minBrix) || null,
         max_brix: parseFloat(batchData.maxBrix) || null,
         hourly_analysis: cards.map(card => ({
@@ -546,7 +573,7 @@ function BatchEditor({ batchId, onBack, masterData }) {
       const url = batchId ? `${API_ENDPOINTS.batches}${batchId}/` : API_ENDPOINTS.batches;
       const method = batchId ? 'PUT' : 'POST';
       
-      const response = await fetchFromAPI(url, {
+      const response = await fetchFromAPIWithAuth(url, {
         method,
         body: JSON.stringify(payload)
       });
@@ -569,7 +596,7 @@ function BatchEditor({ batchId, onBack, masterData }) {
     if (window.confirm("Are you sure you want to delete this entire batch?")) {
       if (batchId) {
         try {
-          await fetchFromAPI(`${API_ENDPOINTS.batches}${batchId}/`, { method: 'DELETE' });
+          await fetchFromAPIWithAuth(`${API_ENDPOINTS.batches}${batchId}/`, { method: 'DELETE' });
           showToast('Batch deleted', 'info');
         } catch (error) {
           showToast('Failed to delete batch', 'error');
@@ -844,7 +871,7 @@ function BatchList({ onEditBatch, onNewBatch, masterData }) {
   const loadBatches = async (pageNum = 1) => {
     try {
       setLoading(true);
-      const response = await fetchFromAPI(`${API_ENDPOINTS.batches}?page=${pageNum}`);
+      const response = await fetchFromAPIWithAuth(`${API_ENDPOINTS.batches}?page=${pageNum}`);
       
       if (pageNum === 1) {
         setBatches(response.results || []);
@@ -868,7 +895,7 @@ function BatchList({ onEditBatch, onNewBatch, masterData }) {
   const handleDelete = async (batchId) => {
     if (window.confirm("Are you sure you want to delete this batch?")) {
       try {
-        await fetchFromAPI(`${API_ENDPOINTS.batches}${batchId}/`, { method: 'DELETE' });
+        await fetchFromAPIWithAuth(`${API_ENDPOINTS.batches}${batchId}/`, { method: 'DELETE' });
         setBatches(prev => prev.filter(b => b.id !== batchId));
         showGlobalApiSuccess('Batch deleted');
       } catch (error) {

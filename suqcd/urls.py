@@ -3,9 +3,9 @@ from django.urls import path, include
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 
-admin.site.site_header = "7up QCD Admin Portal"
+admin.site.site_header = "Admin Portal"
 admin.site.site_title = "7up QCD Admin Portal"
-admin.site.index_title = "Welcome to 7up QCD Dashboard"
+admin.site.index_title = "Welcome to 7up QC Dashboard"
 # admin.site.site_url = "https://www.7upqcd.com"
 
 
@@ -13,9 +13,9 @@ urlpatterns = [
     # Admin Dashboard
     path("suqcd-admin/", admin.site.urls),
     # Legacy Frontend URLs (Original Django Templates)
-    path("", include("legacy_frontend.urls", namespace="legacy_frontend")),
+    path("legacy/", include("legacy_frontend.urls", namespace="legacy_frontend")),
     # React Frontend URLs
-    path("react/", include("react_frontend.urls", namespace="react_frontend")),
+    path("", include("react_frontend.urls", namespace="react_frontend")),
     # Authentication
     path("auth/", include("authentication.urls", namespace="auth")),
     # Backend APIs

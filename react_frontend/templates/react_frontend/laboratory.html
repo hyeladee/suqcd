@@ -727,12 +727,26 @@
                 // Build hourly analysis payload
                 const hourlyAnalysisPayload = analysisCards.map(card => {
                     const data = card.initialData || {};
+                    
+                    // Calculate bb_date using the global expiry calculation function
+                    let bb_date = data.bb_date;
+                    if (!bb_date && data.prod_date && batchData.flavour) {
+                        try {
+                            const flavourObj = masterData.flavoursById[batchData.flavour];
+                            if (flavourObj && data.prod_date) {
+                                bb_date = window.SUQCD_EXPIRY.computeBestBeforeDate(flavourObj, data.prod_date);
+                            }
+                        } catch (error) {
+                            console.warn('Failed to calculate bb_date:', error);
+                        }
+                    }
+                    
                     const analysisData = {
                         co2: parseFloat(data.co2),
                         t_acid: parseFloat(data.t_acid),
                         brix: data.brix ? parseFloat(data.brix) : null,
                         grade: parseInt(data.grade),
-                        bb_date: data.bb_date,  // Required field
+                        bb_date: bb_date,  // Calculated or provided
                         prod_date: data.prod_date,  // Required field
                         line: parseInt(data.line),  // Required field
                         prod_time: data.prod_time  // Required field, no null fallback
@@ -750,15 +764,15 @@
                 const payload = {
                     batch_number: batchData.batchNumber,
                     flavour: parseInt(batchData.flavour),
-                    start_datetime: batchData.startTime, // Ensure proper datetime format
-                    stop_datetime: batchData.stopTime || null,
+                    start_datetime: batchData.startTime ? new Date(batchData.startTime).toISOString() : null,
+                    stop_datetime: batchData.stopTime ? new Date(batchData.stopTime).toISOString() : null,
                     control_ta: batchData.controlTA ? parseFloat(batchData.controlTA) : null,
                     control_brix: batchData.controlBrix ? parseFloat(batchData.controlBrix) : null,
                     control_co2: batchData.controlCO2 ? parseFloat(batchData.controlCO2) : null,
-                    min_ta: parseFloat(batchData.minTA) || 0.00,
-                    max_ta: parseFloat(batchData.maxTA) || 0.00,
-                    min_co2: parseFloat(batchData.minCO2) || 0.00,
-                    max_co2: parseFloat(batchData.maxCO2) || 0.00,
+                    min_ta: parseFloat(batchData.minTA),
+                    max_ta: parseFloat(batchData.maxTA),
+                    min_co2: parseFloat(batchData.minCO2),
+                    max_co2: parseFloat(batchData.maxCO2),
                     min_brix: batchData.minBrix ? parseFloat(batchData.minBrix) : null,
                     max_brix: batchData.maxBrix ? parseFloat(batchData.maxBrix) : null,
                     hourly_analysis: hourlyAnalysisPayload
