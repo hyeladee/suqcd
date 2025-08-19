@@ -36,7 +36,7 @@
             try {
                 await window.SUQCD_AUTH.login(formData.username, formData.password);
                 // Redirect to main page on success
-                window.location.href = '/react/';
+                window.location.href = '/';
             } catch (err) {
                 setError(err.message || 'Login failed');
             } finally {
@@ -107,13 +107,13 @@
 
                                 React.createElement('div', { className: 'flex items-center justify-between pt-2' },
                                     React.createElement('a', {
-                                        href: '/react/password-reset/',
+                                        href: '/password-reset/',
                                         className: 'text-sm text-blue-600 dark:text-blue-400 hover:underline font-medium'
                                     }, 'Forgot password?'),
                                     React.createElement('div', { className: 'text-sm text-gray-600 dark:text-gray-400' },
                                         'New here? ',
                                         React.createElement('a', {
-                                            href: '/react/signup/',
+                                            href: '/signup/',
                                             className: 'text-blue-600 dark:text-blue-400 hover:underline font-medium'
                                         }, 'Sign up')
                                     )

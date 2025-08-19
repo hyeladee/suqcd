@@ -1596,7 +1596,7 @@
                 try {
                     const isAuth = await window.SUQCD_AUTH.isAuthenticated();
                     if (!isAuth) {
-                        window.location.href = '/react/login/';
+                        window.location.href = '/login/';
                         return;
                     }
 
@@ -1605,14 +1605,14 @@
                     
                     // Check if user has required permissions (Laboratory, Traceability or Manager)
                     if (!userData.is_laboratory && !userData.is_traceability && !userData.is_manager) {
-                        window.location.href = '/react/?error=403';
+                        window.location.href = '/?error=403';
                         return;
                     }
                     
                     setUser(userData);
                 } catch (error) {
                     console.error('Auth check failed:', error);
-                    window.location.href = '/react/login/';
+                    window.location.href = '/login/';
                     return;
                 } finally {
                     setAuthChecking(false);
@@ -1623,7 +1623,7 @@
 
             // Listen for logout events
             const handleLogout = () => {
-                window.location.href = '/react/login/';
+                window.location.href = '/login/';
             };
 
             window.addEventListener('auth:logout', handleLogout);

@@ -51,7 +51,7 @@
             try {
                 await window.SUQCD_AUTH.signup(formData);
                 // Redirect to main page on success
-                window.location.href = '/react/';
+                window.location.href = '/';
             } catch (err) {
                 setError(err.message || 'Signup failed');
             } finally {
@@ -185,7 +185,7 @@
                                     React.createElement('div', { className: 'text-sm text-gray-600 dark:text-gray-400' },
                                         'Already have an account? ',
                                         React.createElement('a', {
-                                            href: '/react/login/',
+                                            href: '/login/',
                                             className: 'text-blue-600 dark:text-blue-400 hover:underline font-medium'
                                         }, 'Sign in here')
                                     )

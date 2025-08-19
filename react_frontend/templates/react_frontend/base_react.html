@@ -387,11 +387,11 @@
             const handleLogout = async () => {
                 try {
                     await window.SUQCD_AUTH.logout();
-                    window.location.href = '/react/login/';
+                    window.location.href = '/login/';
                 } catch (error) {
                     console.error('Logout error:', error);
                     // Force logout anyway
-                    window.location.href = '/react/login/';
+                    window.location.href = '/login/';
                 }
             };
 
@@ -403,7 +403,7 @@
                         // Left side - Logo/Title
                         React.createElement('div', { className: 'flex items-center space-x-4' },
                             React.createElement('a', { 
-                                href: '/react/',
+                                href: '/',
                                 className: 'flex items-center space-x-2 text-xl font-bold text-gray-900 dark:text-gray-100 hover:text-blue-600 dark:hover:text-blue-400 transition-colors'
                             },
                                 React.createElement('div', { 
