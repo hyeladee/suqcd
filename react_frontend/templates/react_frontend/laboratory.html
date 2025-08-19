@@ -1603,8 +1603,8 @@
                     const response = await window.SUQCD_AUTH.getCurrentUser();
                     const userData = response.user;
                     
-                    // Check if user has required permissions (Laboratory, Traceability or Manager)
-                    if (!userData.is_laboratory && !userData.is_traceability && !userData.is_manager) {
+                    // Check if user has required permissions (Laboratory or Manager)
+                    if (!userData.is_laboratory && !userData.is_manager) {
                         window.location.href = '/?error=403';
                         return;
                     }

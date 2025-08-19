@@ -6,6 +6,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import api_view, permission_classes
 from traceability.utils.grade_checker import GradeChecker
+from authentication.permissions import TraceabilityOrManagerPermission
 # from traceability.utils.grade_checker import GradeChecker
 
 
@@ -49,12 +50,12 @@ class StateViewSet(viewsets.ReadOnlyModelViewSet):
 class PalletViewSet(viewsets.ModelViewSet):
     queryset = models.Pallet.objects.all()
     serializer_class = serializers.PalletSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [TraceabilityOrManagerPermission]
 
 class ShipmentViewSet(viewsets.ModelViewSet):
     queryset = models.Shipment.objects.prefetch_related('pallets')
     serializer_class = serializers.ShipmentSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [TraceabilityOrManagerPermission]
 
 
 
