@@ -247,10 +247,7 @@
             }
         }, [productionDate, flavour, masterData.flavours]);
 
-        // TODO: Re-enable auto-calculate grade based on production data using check-grade API
-        // Currently disabled - grade is manually selected from dropdown
-        // Future: Uncomment this effect to restore automatic grade calculation
-        /*
+        // Auto-calculate grade based on production data using check-grade API
         React.useEffect(() => {
             if (flavour && productionDate && batchNumber && line && productionTime) {
                 const time = productionTime && productionTime.length === 5 ? `${productionTime}:00` : productionTime;
@@ -267,23 +264,20 @@
                     if (response && response.grade) {
                         setGrade(response.grade.id);
                     } else {
-                        // Set to "No Data" grade - find by grade code 'N'
-                        const noDataGrade = Object.values(masterData.gradesById || {}).find(g => g.grade === 'N');
-                        setGrade(noDataGrade ? noDataGrade.id : 3);
+                        // No grade data found - leave blank for manual selection
+                        setGrade('');
                     }
                 }).catch((error) => {
                     if (error.status === 404) {
-                        // Set to "No Data" grade for 404 - quietly handle without console errors
-                        const noDataGrade = Object.values(masterData.gradesById || {}).find(g => g.grade === 'N');
-                        setGrade(noDataGrade ? noDataGrade.id : 3);
+                        // 404 means no data found - leave grade blank for manual selection
+                        setGrade('');
                     } else {
-                        // For other errors, clear grade
+                        // For other errors, also leave blank
                         setGrade('');
                     }
                 });
             }
         }, [flavour, productionDate, batchNumber, line, productionTime]);
-        */
 
         React.useEffect(() => {
             if (onUpdate) {
@@ -375,7 +369,7 @@
                             type: 'text',
                             value: batchNumber,
                             onChange: handleBatchChange,
-                            placeholder: 'AB123',
+                            placeholder: 'KN01X',
                             className: 'w-full rounded-xl border border-gray-300 dark:border-gray-600 p-3 text-base bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors font-mono'
                         })
                     )

@@ -267,7 +267,7 @@ function PalletCard({ id, serial, onDelete, onDuplicate, focusOnRender, initialD
             type: 'text',
             value: batchNumber,
             onChange: handleBatchChange,
-            placeholder: 'AB123',
+            placeholder: 'KN01X',
             className: 'w-full rounded-xl border border-gray-300 dark:border-gray-600 p-3 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors font-mono'
           })
         )

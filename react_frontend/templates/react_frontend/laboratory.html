@@ -306,7 +306,7 @@
         const bbFormatted = formatDateDDMMYY(bbDate);
         const prodFormatted = formatDateDDMMYY(prodDate);
         const lineCode = masterData.linesById?.[line]?.line || '?';
-        const dateCode = `BB${bbFormatted || "??"}${batchNumber || "??"}\n${prodFormatted || "??"}${lineCode}${prodTime || "??"}`;
+        const dateCode = `BB${bbFormatted || "??"}${batchNumber || "??"}\n${prodFormatted || "??"}${lineCode}${prodTime ? prodTime.slice(0, 5) : "??"}`;
 
         const isComplete = prodDate && prodTime && co2 && tAcid && line && grade;
         const selectedGrade = masterData.gradesById?.[parseInt(grade)];
@@ -319,7 +319,7 @@
         },
             React.createElement('div', { className: 'flex items-center justify-between mb-4' },
                 React.createElement('h1', { className: 'text-lg font-bold text-gray-900 dark:text-gray-100' },
-                    (prodTime && prodDate) ? `${prodTime} ${formatDateDDMMMYYYY(prodDate)}` : 
+                    (prodTime && prodDate) ? `${prodTime.slice(0, 5)} ${formatDateDDMMMYYYY(prodDate)}` : 
                     prodDate ? formatDateDDMMMYYYY(prodDate) : 'Set Date'
                 ),
                 React.createElement('div', { className: 'relative min-w-[120px]' },
@@ -935,7 +935,7 @@
                                 value: batchData.batchNumber,
                                 onChange: (e) => handleInputChange('batchNumber', e.target.value),
                                 className: 'w-full rounded-lg border border-gray-300 dark:border-gray-600 p-2.5 text-base bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors',
-                                placeholder: 'Enter batch number'
+                                placeholder: 'KN01X'
                             })
                         )
                     ),
@@ -1416,34 +1416,49 @@
                 React.createElement('div', { className: 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6 shadow-sm dark:shadow-none mb-6' },
                     React.createElement('h2', { className: 'text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4' }, 'Batch Information'),
                     
-                    // Batch details grid
-                    React.createElement('div', { className: 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6' },
-                        React.createElement('div', null,
-                            React.createElement('p', { className: 'text-sm text-gray-500 dark:text-gray-400' }, 'Batch Number'),
-                            React.createElement('p', { className: 'text-lg font-semibold' }, batch.batch_number || '-')
-                        ),
-                        React.createElement('div', null,
-                            React.createElement('p', { className: 'text-sm text-gray-500 dark:text-gray-400' }, 'Flavour'),
-                            React.createElement('p', { className: 'text-lg font-semibold' }, 
-                                masterData.flavoursById?.[batch.flavour]?.display_name || batch.flavour || '-'
+                    // Batch details with consistent row layout
+                    React.createElement('div', { className: 'space-y-4' },
+                        // Flavour and Batch Number on same line
+                        React.createElement('div', { className: 'grid grid-cols-2 gap-6' },
+                            React.createElement('div', null,
+                                React.createElement('p', { className: 'text-sm text-gray-500 dark:text-gray-400' }, 'Flavour'),
+                                React.createElement('p', { className: 'text-lg font-semibold' }, 
+                                    masterData.flavoursById?.[batch.flavour]?.display_name || batch.flavour || '-'
+                                )
+                            ),
+                            React.createElement('div', null,
+                                React.createElement('p', { className: 'text-sm text-gray-500 dark:text-gray-400' }, 'Batch Number'),
+                                React.createElement('p', { className: 'text-lg font-semibold' }, batch.batch_number || '-')
                             )
                         ),
-                        React.createElement('div', null,
-                            React.createElement('p', { className: 'text-sm text-gray-500 dark:text-gray-400' }, 'Start Time'),
-                            React.createElement('p', { className: 'text-lg font-semibold' }, 
-                                batch.start_datetime ? new Date(batch.start_datetime).toLocaleString() : '-'
+                        // Start and Stop Time on same line
+                        React.createElement('div', { className: 'grid grid-cols-2 gap-6' },
+                            React.createElement('div', null,
+                                React.createElement('p', { className: 'text-sm text-gray-500 dark:text-gray-400' }, 'Start Time'),
+                                React.createElement('p', { className: 'text-lg font-semibold' }, 
+                                    batch.start_datetime ? new Date(batch.start_datetime).toLocaleString('en-GB', { 
+                                        day: '2-digit', month: 'short', year: 'numeric', 
+                                        hour: '2-digit', minute: '2-digit', hour12: false 
+                                    }) : '-'
+                                )
+                            ),
+                            React.createElement('div', null,
+                                React.createElement('p', { className: 'text-sm text-gray-500 dark:text-gray-400' }, 'Stop Time'),
+                                React.createElement('p', { className: 'text-lg font-semibold' }, 
+                                    batch.stop_datetime ? new Date(batch.stop_datetime).toLocaleString('en-GB', { 
+                                        day: '2-digit', month: 'short', year: 'numeric', 
+                                        hour: '2-digit', minute: '2-digit', hour12: false 
+                                    }) : '-'
+                                )
                             )
                         ),
+                        // All target/control values on same line
                         React.createElement('div', null,
-                            React.createElement('p', { className: 'text-sm text-gray-500 dark:text-gray-400' }, 'Stop Time'),
-                            React.createElement('p', { className: 'text-lg font-semibold' }, 
-                                batch.stop_datetime ? new Date(batch.stop_datetime).toLocaleString() : '-'
-                            )
-                        ),
-                        React.createElement('div', null,
-                            React.createElement('p', { className: 'text-sm text-gray-500 dark:text-gray-400' }, 'Control Values'),
-                            React.createElement('p', { className: 'text-sm font-semibold' }, 
-                                `TA: ${batch.control_ta || '-'}, CO₂: ${batch.control_co2 || '-'}${batch.control_brix ? `, Brix: ${batch.control_brix}` : ''}`
+                            React.createElement('p', { className: 'text-sm text-gray-500 dark:text-gray-400 mb-2' }, 'Target Control Values'),
+                            React.createElement('div', { className: 'flex flex-wrap gap-6 text-lg font-semibold text-gray-900 dark:text-gray-100' },
+                                React.createElement('span', null, `TA: ${batch.control_ta || '-'}`),
+                                React.createElement('span', null, `CO₂: ${batch.control_co2 || '-'}`),
+                                batch.control_brix && React.createElement('span', null, `Brix: ${batch.control_brix}`)
                             )
                         )
                     )
@@ -1452,74 +1467,62 @@
                     React.createElement('h2', { className: 'text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4' }, 
                         `Hourly Analysis (${hourlyAnalysis.length})`
                     ),
-                    hourlyAnalysis.length > 0 ? React.createElement('div', { className: 'grid gap-4 grid-cols-1 lg:grid-cols-2' },
-                        hourlyAnalysis.map((analysis, idx) => React.createElement('div', { 
-                            key: analysis.id || idx, 
-                            className: 'border border-gray-200 dark:border-gray-700 rounded-lg p-4' 
-                        },
-                            // Title: time date format like analysis card
-                            React.createElement('div', { className: 'mb-3' },
-                                React.createElement('h3', { className: 'text-lg font-bold text-gray-900 dark:text-gray-100 mb-2' },
-                                    (analysis.prod_time && analysis.prod_date) ? 
-                                        `${analysis.prod_time.slice(0, 5)} ${formatDateDDMMMYYYY(analysis.prod_date)}` : 
-                                        analysis.prod_date ? formatDateDDMMMYYYY(analysis.prod_date) : 'No Date'
-                                ),
-                                // Grade below title
-                                React.createElement('div', { className: 'mb-3' },
-                                    React.createElement('span', { className: 'px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-lg text-sm font-medium' }, 
-                                        `Grade: ${masterData.gradesById?.[analysis.grade]?.grade || analysis.grade || '-'} - ${masterData.gradesById?.[analysis.grade]?.name || ''}`
-                                    )
-                                )
-                            ),
-                            // Spec values section
-                            React.createElement('div', { className: 'mb-4' },
-                                React.createElement('h4', { className: 'text-sm font-medium text-gray-700 dark:text-gray-300 mb-2' }, 'Measurements'),
-                                React.createElement('div', { className: 'grid grid-cols-3 gap-3 text-sm' },
-                                    React.createElement('div', null,
-                                        React.createElement('p', { className: 'text-gray-500 dark:text-gray-400' }, 'CO₂'),
-                                        React.createElement('p', { className: 'font-medium' }, analysis.co2 || '-')
+                    hourlyAnalysis.length > 0 ? React.createElement('div', { className: 'grid gap-4 grid-cols-1 lg:grid-cols-2 xl:grid-cols-3' },
+                        hourlyAnalysis.map((analysis, idx) => {
+                            // Format datecode exactly like editor card
+                            const formatDateDDMMYY = (dateStr) => {
+                                if (!dateStr) return "";
+                                const [year, month, day] = dateStr.split("-");
+                                return `${day}${month}${year.slice(-2)}`;
+                            };
+                            const bbFormatted = formatDateDDMMYY(analysis.bb_date);
+                            const prodFormatted = formatDateDDMMYY(analysis.prod_date);
+                            const lineCode = masterData.linesById?.[analysis.line]?.line || '?';
+                            const dateCode = `BB${bbFormatted || "??"}${batch.batch_number || "??"}\n${prodFormatted || "??"}${lineCode}${analysis.prod_time ? analysis.prod_time.slice(0, 5) : "??"}`;
+                            
+                            const selectedGrade = masterData.gradesById?.[analysis.grade];
+                            const isComplete = analysis.prod_date && analysis.prod_time && analysis.co2 && analysis.t_acid && analysis.line && analysis.grade;
+                            
+                            return React.createElement('div', { 
+                                key: analysis.id || idx, 
+                                className: `rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 shadow-sm hover:shadow-md dark:shadow-none dark:hover:shadow-none transition-all duration-300 border-l-4 ${
+                                    isComplete ? 'border-l-green-500 dark:border-l-green-400' : 'border-l-amber-400 dark:border-l-amber-300'
+                                }`
+                            },
+                                // Title: time & date (exactly like editor card)
+                                React.createElement('div', { className: 'flex items-center justify-between mb-4' },
+                                    React.createElement('h1', { className: 'text-lg font-bold text-gray-900 dark:text-gray-100' },
+                                        (analysis.prod_time && analysis.prod_date) ? 
+                                            `${analysis.prod_time.slice(0, 5)} ${formatDateDDMMMYYYY(analysis.prod_date)}` : 
+                                            analysis.prod_date ? formatDateDDMMMYYYY(analysis.prod_date) : 'No Date'
                                     ),
-                                    React.createElement('div', null,
-                                        React.createElement('p', { className: 'text-gray-500 dark:text-gray-400' }, 'TA'),
-                                        React.createElement('p', { className: 'font-medium' }, analysis.t_acid || '-')
-                                    ),
-                                    analysis.brix && React.createElement('div', null,
-                                        React.createElement('p', { className: 'text-gray-500 dark:text-gray-400' }, 'Brix'),
-                                        React.createElement('p', { className: 'font-medium' }, analysis.brix)
-                                    )
-                                )
-                            ),
-                            // Datecode information section
-                            React.createElement('div', { className: 'mt-4 pt-3 border-t border-gray-200 dark:border-gray-600' },
-                                React.createElement('h4', { className: 'text-sm font-medium text-gray-700 dark:text-gray-300 mb-2' }, 'Date Code Information'),
-                                React.createElement('div', { className: 'bg-gray-50 dark:bg-gray-700 rounded-lg p-3' },
-                                    React.createElement('div', { className: 'grid grid-cols-2 gap-3 text-sm' },
-                                        React.createElement('div', null,
-                                            React.createElement('p', { className: 'text-gray-500 dark:text-gray-400' }, 'Production Date'),
-                                            React.createElement('p', { className: 'font-medium' }, 
-                                                analysis.prod_date ? formatDateDDMMYYYY(analysis.prod_date) : '-'
-                                            )
-                                        ),
-                                        React.createElement('div', null,
-                                            React.createElement('p', { className: 'text-gray-500 dark:text-gray-400' }, 'Production Time'),
-                                            React.createElement('p', { className: 'font-medium' }, 
-                                                analysis.prod_time ? analysis.prod_time.slice(0, 5) : '-'
-                                            )
-                                        ),
-                                        React.createElement('div', null,
-                                            React.createElement('p', { className: 'text-gray-500 dark:text-gray-400' }, 'Line'),
-                                            React.createElement('p', { className: 'font-medium' }, 
-                                                masterData.linesById?.[analysis.line]?.line || analysis.line || '-'
-                                            )
-                                        ),
-                                        analysis.bb_date && React.createElement('div', null,
-                                            React.createElement('p', { className: 'text-gray-500 dark:text-gray-400' }, 'Best Before Date'),
-                                            React.createElement('p', { className: 'font-medium' }, formatDateDDMMYYYY(analysis.bb_date))
+                                    // Grade display (like editor but read-only)
+                                    selectedGrade && React.createElement('div', { className: 'px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-lg' },
+                                        React.createElement('span', { className: 'text-sm font-medium text-gray-700 dark:text-gray-300' }, 
+                                            `${selectedGrade.grade} - ${selectedGrade.name}`
                                         )
                                     )
+                                ),
+                                
+                                // Spec values row (simple minimal text)
+                                React.createElement('div', { className: 'text-sm text-gray-600 dark:text-gray-400 mb-4' },
+                                    React.createElement('div', { className: 'flex flex-wrap gap-4' },
+                                        React.createElement('span', null, `CO₂: ${analysis.co2 || '-'}`),
+                                        React.createElement('span', null, `TA: ${analysis.t_acid || '-'}`),
+                                        analysis.brix && React.createElement('span', null, `Brix: ${analysis.brix}`),
+                                        React.createElement('span', null, `Line: ${masterData.linesById?.[analysis.line]?.line || analysis.line || '-'}`)
+                                    )
+                                ),
+                                
+                                // Date Code Information (exactly like editor card)
+                                React.createElement('div', { className: 'mt-4 p-3 rounded-xl bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-700 dark:to-gray-600 border border-gray-200 dark:border-gray-600' },
+                                    React.createElement('h3', { className: 'text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide mb-2 text-center' }, 'Date Code Information'),
+                                    React.createElement('p', { 
+                                        className: 'text-sm font-mono whitespace-pre-line text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 p-2 rounded-lg border text-center'
+                                    }, dateCode)
                                 )
                             )
-                        ))
+                        })
                     ) : React.createElement('p', { className: 'text-gray-500 dark:text-gray-400 text-center py-8' }, 'No hourly analysis data in this batch')
                 ),
                 

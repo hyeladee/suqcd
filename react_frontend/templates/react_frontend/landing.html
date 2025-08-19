@@ -95,7 +95,7 @@
             },
             {
                 title: 'Check Grade',
-                href: '/search-grade/',
+                href: '/check-grade/',
                 available: true
             }
         ];
@@ -112,7 +112,10 @@
         }
 
         return React.createElement('div', { className: 'min-h-screen bg-gradient-to-br from-blue-50 via-white to-green-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900' },
-            React.createElement('div', { className: 'relative min-h-screen flex items-center justify-center px-4' },
+            // Universal Navbar (show for all users, including unauthenticated)
+            React.createElement(window.SUQCD_NAVBAR.UniversalNavbar, { user, showNavbar: true }),
+            
+            React.createElement('div', { className: 'relative flex items-center justify-center px-4 pt-2 min-h-[calc(100vh-5rem)]' },
                 // Background decoration
                 React.createElement('div', { className: 'absolute inset-0 overflow-hidden pointer-events-none' },
                     React.createElement('div', { className: 'absolute -top-40 -right-40 w-80 h-80 bg-blue-200/20 dark:bg-blue-500/10 rounded-full blur-3xl' }),
@@ -120,16 +123,27 @@
                 ),
 
                 React.createElement('div', { className: 'relative z-10 w-full max-w-md mx-auto' },
-                    // Header with optional logout
-                    user && React.createElement('div', { className: 'text-center mb-8' },
-                        React.createElement('div', { className: 'inline-flex items-center gap-4 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm px-6 py-3 rounded-full shadow-lg border border-gray-200/50 dark:border-gray-700/50' },
+                    // Time-conscious greeting for authenticated users or title/subtitle for unauthenticated
+                    user ? React.createElement('div', { className: 'text-center mb-6' },
+                        React.createElement('div', { className: 'bg-white/90 dark:bg-gray-800/90 backdrop-blur-sm px-6 py-3 rounded-full shadow-lg border border-gray-200/50 dark:border-gray-700/50' },
                             React.createElement('p', { className: 'text-sm text-gray-700 dark:text-gray-300 font-medium' },
-                                `Welcome back, ${window.SUQCD_UTILS.getUserDisplayName(user)}`
-                            ),
-                            React.createElement('button', {
-                                onClick: handleLogout,
-                                className: 'text-sm text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-colors font-medium'
-                            }, 'Logout')
+                                (() => {
+                                    const hour = new Date().getHours();
+                                    const name = window.SUQCD_UTILS.getUserDisplayName(user);
+                                    let greeting;
+                                    if (hour < 12) greeting = 'Good morning';
+                                    else if (hour < 17) greeting = 'Good afternoon';
+                                    else greeting = 'Good evening';
+                                    return `${greeting}, ${name}!`;
+                                })()
+                            )
+                        )
+                    ) : React.createElement('div', { className: 'text-center mb-6' },
+                        React.createElement('h1', { className: 'text-3xl font-bold text-gray-900 dark:text-gray-100 mb-3' }, 
+                            'Welcome to 7up QC'
+                        ),
+                        React.createElement('p', { className: 'text-gray-600 dark:text-gray-400 leading-relaxed' }, 
+                            'Track shipments quality and hourly lab analysis with our comprehensive quality control system.'
                         )
                     ),
 
@@ -140,14 +154,6 @@
 
                     // Main card
                     React.createElement('div', { className: 'bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-2xl shadow-xl border border-gray-200/50 dark:border-gray-700/50 p-8' },
-                        React.createElement('div', { className: 'text-center mb-8' },
-                            React.createElement('h1', { className: 'text-3xl font-bold text-gray-900 dark:text-gray-100 mb-3' }, 
-                                'Welcome to 7up QC'
-                            ),
-                            React.createElement('p', { className: 'text-gray-600 dark:text-gray-400 leading-relaxed' }, 
-                                'Track shipments quality and hourly lab analysis with our comprehensive quality control system.'
-                            )
-                        ),
                         
                         user ? (
                             React.createElement('div', { className: 'space-y-3' },

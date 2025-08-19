@@ -32,6 +32,19 @@
     
     <!-- Custom CSS -->
     <style>
+        /* Prevent initial white flash by applying theme immediately */
+        html {
+            color-scheme: light dark;
+        }
+        html.dark {
+            background-color: rgb(17 24 39); /* gray-900 */
+            color: rgb(243 244 246); /* gray-100 */
+        }
+        html:not(.dark) {
+            background-color: rgb(249 250 251); /* gray-50 */
+            color: rgb(17 24 39); /* gray-900 */
+        }
+        
         @keyframes slideIn {
             from {
                 transform: translateX(100%);
@@ -45,9 +58,29 @@
         .animate-slide-in {
             animation: slideIn 0.3s ease-out;
         }
+        
+        /* Loading spinner styles */
+        .loading-spinner {
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
     </style>
+    
+    <!-- Initialize theme before any content loads to prevent white flash -->
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('theme') || 'system';
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const shouldUseDark = savedTheme === 'dark' || (savedTheme === 'system' && prefersDark);
+            document.documentElement.classList.toggle('dark', shouldUseDark);
+        })();
+    </script>
 </head>
-<body class="h-full bg-gray-50 dark:bg-gray-900">
+<body class="h-full bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 transition-colors duration-300">
     <!-- Global API Status Toast -->
     <div id="globalApiStatus" class="fixed top-20 right-4 z-[9999] px-4 py-3 rounded-lg shadow-lg text-white hidden">
         <div class="flex items-center gap-2">
@@ -230,24 +263,157 @@
             }
         }
 
-        // Theme Management
+        // Enhanced Theme Management
+        let currentTheme = localStorage.getItem('theme') || 'system';
+        let mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
         function initializeTheme() {
-            const savedTheme = localStorage.getItem('theme') || 'system';
-            applyTheme(savedTheme);
+            applyTheme(currentTheme);
+            // Listen for OS theme changes
+            mediaQuery.addEventListener('change', handleSystemThemeChange);
+        }
+
+        function handleSystemThemeChange(e) {
+            if (currentTheme === 'system') {
+                document.documentElement.classList.toggle('dark', e.matches);
+                // Dispatch event for components to react
+                window.dispatchEvent(new CustomEvent('theme:change', { detail: currentTheme }));
+            }
         }
 
         function applyTheme(theme) {
+            currentTheme = theme;
             if (theme === 'system') {
-                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                const prefersDark = mediaQuery.matches;
                 document.documentElement.classList.toggle('dark', prefersDark);
             } else {
                 document.documentElement.classList.toggle('dark', theme === 'dark');
             }
             localStorage.setItem('theme', theme);
+            // Dispatch event for components to react
+            window.dispatchEvent(new CustomEvent('theme:change', { detail: theme }));
+        }
+
+        function toggleTheme() {
+            const themes = ['light', 'dark', 'system'];
+            const currentIndex = themes.indexOf(currentTheme);
+            const nextTheme = themes[(currentIndex + 1) % themes.length];
+            applyTheme(nextTheme);
+        }
+
+        function getCurrentTheme() {
+            return currentTheme;
         }
 
         // Initialize on load
         document.addEventListener('DOMContentLoaded', initializeTheme);
+
+        // Expose theme functions globally
+        window.SUQCD_THEME = {
+            toggle: toggleTheme,
+            apply: applyTheme,
+            current: getCurrentTheme
+        };
+
+        // Enhanced offline caching system for master data
+        const CACHE_DURATION = {
+            MASTER_DATA: 4 * 60 * 60 * 1000, // 4 hours
+            USER_DATA: 30 * 60 * 1000,       // 30 minutes
+            DRAFT_DATA: 7 * 24 * 60 * 60 * 1000 // 7 days
+        };
+
+        const CacheManager = {
+            // Generic cache operations
+            set: function(key, data, duration = CACHE_DURATION.MASTER_DATA) {
+                try {
+                    const cacheItem = {
+                        data: data,
+                        timestamp: Date.now(),
+                        expires: Date.now() + duration
+                    };
+                    localStorage.setItem(key, JSON.stringify(cacheItem));
+                    return true;
+                } catch (e) {
+                    console.warn(`Failed to cache ${key}:`, e);
+                    return false;
+                }
+            },
+
+            get: function(key, maxAge = null) {
+                try {
+                    const cached = localStorage.getItem(key);
+                    if (!cached) return null;
+
+                    const cacheItem = JSON.parse(cached);
+                    const now = Date.now();
+                    
+                    // Check expiration
+                    if (cacheItem.expires && now > cacheItem.expires) {
+                        localStorage.removeItem(key);
+                        return null;
+                    }
+
+                    // Check custom max age
+                    if (maxAge && (now - cacheItem.timestamp > maxAge)) {
+                        return null;
+                    }
+
+                    return cacheItem.data;
+                } catch (e) {
+                    console.warn(`Failed to load cache ${key}:`, e);
+                    localStorage.removeItem(key);
+                    return null;
+                }
+            },
+
+            isValid: function(key, maxAge = null) {
+                const cached = this.get(key, maxAge);
+                return cached !== null;
+            },
+
+            remove: function(key) {
+                localStorage.removeItem(key);
+            },
+
+            clear: function() {
+                // Clear all SUQCD cache items
+                const keys = Object.keys(localStorage);
+                keys.forEach(key => {
+                    if (key.startsWith('suqcd_')) {
+                        localStorage.removeItem(key);
+                    }
+                });
+            }
+        };
+
+        // Auto-refresh master data in background when app becomes active
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && window.SUQCD_CACHE?.masterData?.isValid()) {
+                // Refresh in background if data is older than 1 hour
+                const cached = localStorage.getItem('suqcd_master_data_cache');
+                if (cached) {
+                    try {
+                        const cacheItem = JSON.parse(cached);
+                        const ageHours = (Date.now() - cacheItem.timestamp) / (1000 * 60 * 60);
+                        if (ageHours > 1) {
+                            setTimeout(() => {
+                                if (window.SUQCD_CACHE?.masterData?.backgroundRefresh) {
+                                    window.SUQCD_CACHE.masterData.backgroundRefresh();
+                                }
+                            }, 1000); // Delay to avoid blocking UI
+                        }
+                    } catch (e) {
+                        console.warn('Failed to check cache age:', e);
+                    }
+                }
+            }
+        });
+
+        // Expose caching utilities globally
+        window.SUQCD_CACHE = {
+            manager: CacheManager,
+            DURATION: CACHE_DURATION
+        };
 
         // Handle browser tab visibility changes to prevent white screen issues
         document.addEventListener('visibilitychange', () => {
@@ -380,9 +546,19 @@
 
         // Universal Navbar Component
         function UniversalNavbar({ user, showNavbar = true }) {
-            if (!showNavbar || !user) return null;
+            if (!showNavbar) return null;
 
+            const [theme, setTheme] = React.useState(window.SUQCD_THEME.current());
             const displayName = getUserDisplayName(user);
+
+            // Listen for theme changes
+            React.useEffect(() => {
+                const handleThemeChange = (e) => {
+                    setTheme(e.detail);
+                };
+                window.addEventListener('theme:change', handleThemeChange);
+                return () => window.removeEventListener('theme:change', handleThemeChange);
+            }, []);
 
             const handleLogout = async () => {
                 try {
@@ -392,6 +568,62 @@
                     console.error('Logout error:', error);
                     // Force logout anyway
                     window.location.href = '/login/';
+                }
+            };
+
+            const handleThemeToggle = () => {
+                window.SUQCD_THEME.toggle();
+            };
+
+            // Theme icons
+            const getThemeIcon = () => {
+                switch(theme) {
+                    case 'light':
+                        return React.createElement('svg', { 
+                            className: 'w-4 h-4',
+                            fill: 'none',
+                            stroke: 'currentColor',
+                            viewBox: '0 0 24 24'
+                        },
+                            React.createElement('path', {
+                                strokeLinecap: 'round',
+                                strokeLinejoin: 'round',
+                                strokeWidth: 2,
+                                d: 'M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z'
+                            })
+                        );
+                    case 'dark':
+                        return React.createElement('svg', { 
+                            className: 'w-4 h-4',
+                            fill: 'none',
+                            stroke: 'currentColor',
+                            viewBox: '0 0 24 24'
+                        },
+                            React.createElement('path', {
+                                strokeLinecap: 'round',
+                                strokeLinejoin: 'round',
+                                strokeWidth: 2,
+                                d: 'M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z'
+                            })
+                        );
+                    case 'system':
+                        return React.createElement('svg', { 
+                            className: 'w-4 h-4',
+                            viewBox: '0 0 24 24'
+                        },
+                            React.createElement('circle', {
+                                cx: '12',
+                                cy: '12',
+                                r: '9',
+                                fill: 'currentColor'
+                            }),
+                            React.createElement('path', {
+                                d: 'M12 3a9 9 0 0 0 0 18z',
+                                fill: 'white'
+                            })
+                        );
+                    default:
+                        return null;
                 }
             };
 
@@ -413,44 +645,54 @@
                             )
                         ),
 
-                        // Right side - User info and logout
-                        React.createElement('div', { className: 'flex items-center space-x-4' },
-                            // User greeting
-                            React.createElement('div', { className: 'hidden sm:flex items-center space-x-2 text-sm' },
-                                React.createElement('div', { className: 'w-8 h-8 bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-600 dark:to-gray-700 rounded-full flex items-center justify-center text-gray-700 dark:text-gray-300 font-medium border border-gray-200 dark:border-gray-600' },
-                                    displayName.charAt(0).toUpperCase()
-                                ),
-                                React.createElement('span', { className: 'text-gray-700 dark:text-gray-300 font-medium' },
-                                    `Hello, ${displayName}`
-                                )
-                            ),
-
-                            // Mobile user indicator
-                            React.createElement('div', { className: 'sm:hidden' },
-                                React.createElement('div', { className: 'w-8 h-8 bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-600 dark:to-gray-700 rounded-full flex items-center justify-center text-gray-700 dark:text-gray-300 font-medium border border-gray-200 dark:border-gray-600' },
-                                    displayName.charAt(0).toUpperCase()
-                                )
-                            ),
-
-                            // Logout button
+                        // Right side - Theme toggle, User info and logout
+                        React.createElement('div', { className: 'flex items-center space-x-3' },
+                            // Theme toggle button (always visible)
                             React.createElement('button', {
-                                onClick: handleLogout,
-                                className: 'inline-flex items-center px-3 py-2 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all duration-200 border border-gray-200 dark:border-gray-600 hover:border-red-300 dark:hover:border-red-600'
+                                onClick: handleThemeToggle,
+                                className: 'inline-flex items-center justify-center w-9 h-9 rounded-lg text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 transition-all duration-200 border border-gray-200 dark:border-gray-600',
+                                title: `Current theme: ${theme}. Click to cycle through light/dark/system.`
                             },
-                                React.createElement('svg', { 
-                                    className: 'w-4 h-4 mr-1.5',
-                                    fill: 'none',
-                                    stroke: 'currentColor',
-                                    viewBox: '0 0 24 24'
-                                },
-                                    React.createElement('path', {
-                                        strokeLinecap: 'round',
-                                        strokeLinejoin: 'round',
-                                        strokeWidth: 2,
-                                        d: 'M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1'
-                                    })
+                                getThemeIcon()
+                            ),
+
+                            // User-specific elements (only show if authenticated)
+                            user && React.createElement('div', { className: 'flex items-center space-x-3' },
+                                // User greeting
+                                React.createElement('div', { className: 'hidden sm:flex items-center space-x-2 text-sm' },
+                                    React.createElement('div', { className: 'w-8 h-8 bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-600 dark:to-gray-700 rounded-full flex items-center justify-center text-gray-700 dark:text-gray-300 font-medium border border-gray-200 dark:border-gray-600' },
+                                        displayName.charAt(0).toUpperCase()
+                                    ),
+                                    React.createElement('span', { className: 'text-gray-700 dark:text-gray-300 font-medium' },
+                                        `Hello, ${displayName}`
+                                    )
                                 ),
-                                React.createElement('span', { className: 'hidden sm:inline' }, 'Logout')
+
+                                // Mobile user name
+                                React.createElement('div', { className: 'sm:hidden text-sm font-medium text-gray-700 dark:text-gray-300' },
+                                    displayName
+                                ),
+
+                                // Logout button
+                                React.createElement('button', {
+                                    onClick: handleLogout,
+                                    className: 'inline-flex items-center px-3 py-2 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all duration-200 border border-gray-200 dark:border-gray-600 hover:border-red-300 dark:hover:border-red-600'
+                                },
+                                    React.createElement('svg', { 
+                                        className: 'w-4 h-4 mr-1.5',
+                                        fill: 'none',
+                                        stroke: 'currentColor',
+                                        viewBox: '0 0 24 24'
+                                    },
+                                        React.createElement('path', {
+                                            strokeLinecap: 'round',
+                                            strokeLinejoin: 'round',
+                                            strokeWidth: 2,
+                                            d: 'M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1'
+                                        })
+                                    ),
+                                    React.createElement('span', { className: 'hidden sm:inline' }, 'Logout')
+                                )
                             )
                         )
                     )

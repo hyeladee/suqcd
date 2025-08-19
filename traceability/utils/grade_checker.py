@@ -103,10 +103,6 @@ class GradeChecker:
         
         batch = matching_batches.first()
         
-        # Debug: Log what we found
-        print(f"Found batch: {batch.batch_number} (ID: {batch.id})")
-        print(f"Looking for hourly analysis: date={prod_date}, hour={target_hour}")
-        
         hourly_analyses = HourlyAnalysis.objects.filter(
             batch=batch,
             prod_date=prod_date,
@@ -114,13 +110,6 @@ class GradeChecker:
         ).select_related('grade').order_by('prod_time')
         
         if not hourly_analyses.exists():
-            # Debug: Show what hourly analyses exist for this batch and date
-            all_analyses = HourlyAnalysis.objects.filter(
-                batch=batch,
-                prod_date=prod_date
-            ).values('prod_time', 'prod_date')
-            print(f"Available hourly analyses for this batch/date: {list(all_analyses)}")
-            
             return {
                 'found': False,
                 'batch_id': batch.id,
@@ -128,7 +117,6 @@ class GradeChecker:
             }
         
         analysis = hourly_analyses.first()
-        print(f"Found hourly analysis: {analysis.prod_time} (ID: {analysis.id})")
         
         return {
             'found': True,
