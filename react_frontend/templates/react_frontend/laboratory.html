@@ -1422,20 +1422,20 @@
                         React.createElement('div', { className: 'grid grid-cols-2 gap-6' },
                             React.createElement('div', null,
                                 React.createElement('p', { className: 'text-sm text-gray-500 dark:text-gray-400' }, 'Flavour'),
-                                React.createElement('p', { className: 'text-lg font-semibold' }, 
+                                React.createElement('p', { className: 'text-sm font-semibold' }, 
                                     masterData.flavoursById?.[batch.flavour]?.display_name || batch.flavour || '-'
                                 )
                             ),
                             React.createElement('div', null,
                                 React.createElement('p', { className: 'text-sm text-gray-500 dark:text-gray-400' }, 'Batch Number'),
-                                React.createElement('p', { className: 'text-lg font-semibold' }, batch.batch_number || '-')
+                                React.createElement('p', { className: 'text-sm font-semibold' }, batch.batch_number || '-')
                             )
                         ),
                         // Start and Stop Time on same line
                         React.createElement('div', { className: 'grid grid-cols-2 gap-6' },
                             React.createElement('div', null,
                                 React.createElement('p', { className: 'text-sm text-gray-500 dark:text-gray-400' }, 'Start Time'),
-                                React.createElement('p', { className: 'text-lg font-semibold' }, 
+                                React.createElement('p', { className: 'text-sm font-semibold' }, 
                                     batch.start_datetime ? new Date(batch.start_datetime).toLocaleString('en-GB', { 
                                         day: '2-digit', month: 'short', year: 'numeric', 
                                         hour: '2-digit', minute: '2-digit', hour12: false 
@@ -1444,7 +1444,7 @@
                             ),
                             React.createElement('div', null,
                                 React.createElement('p', { className: 'text-sm text-gray-500 dark:text-gray-400' }, 'Stop Time'),
-                                React.createElement('p', { className: 'text-lg font-semibold' }, 
+                                React.createElement('p', { className: 'text-sm font-semibold' }, 
                                     batch.stop_datetime ? new Date(batch.stop_datetime).toLocaleString('en-GB', { 
                                         day: '2-digit', month: 'short', year: 'numeric', 
                                         hour: '2-digit', minute: '2-digit', hour12: false 
@@ -1455,7 +1455,7 @@
                         // All target/control values on same line
                         React.createElement('div', null,
                             React.createElement('p', { className: 'text-sm text-gray-500 dark:text-gray-400 mb-2' }, 'Target Control Values'),
-                            React.createElement('div', { className: 'flex flex-wrap gap-6 text-lg font-semibold text-gray-900 dark:text-gray-100' },
+                            React.createElement('div', { className: 'flex flex-wrap gap-6 text-sm font-semibold text-gray-900 dark:text-gray-100' },
                                 React.createElement('span', null, `TA: ${batch.control_ta || '-'}`),
                                 React.createElement('span', null, `CO₂: ${batch.control_co2 || '-'}`),
                                 batch.control_brix && React.createElement('span', null, `Brix: ${batch.control_brix}`)
