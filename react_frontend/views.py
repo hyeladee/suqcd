@@ -1,6 +1,7 @@
 from django.shortcuts import render
 from django.views.generic import TemplateView
-from authentication.utils import GroupRequiredMixin
+from django.http import JsonResponse
+from authentication.utils import GroupRequiredMixin, get_user_role_flags
 
 
 class ReactLandingPageView(TemplateView):
@@ -81,3 +82,49 @@ class ReactCheckGradePageView(TemplateView):
         context = super().get_context_data(**kwargs)
         context['title'] = 'Check Grade - SUQCD React'
         return context
+
+
+def debug_user_data(request):
+    """
+    Debug endpoint to see user data for main react frontend
+    """
+    # Debug information
+    debug_info = {
+        'path': request.path,
+        'method': request.method,
+        'user_is_authenticated': request.user.is_authenticated,
+        'user_id': getattr(request.user, 'id', None),
+        'user_username': getattr(request.user, 'username', None),
+        'session_key': request.session.session_key,
+        'session_items': dict(request.session.items()) if hasattr(request.session, 'items') else {},
+        'cookies': dict(request.COOKIES),
+        'frontend': 'main_react'
+    }
+    
+    if request.user.is_authenticated:
+        user_groups = list(request.user.groups.values_list('name', flat=True))
+        role_flags = get_user_role_flags(request.user)
+        
+        user_data = {
+            'id': request.user.id,
+            'username': request.user.username,
+            'email': request.user.email,
+            'first_name': request.user.first_name,
+            'last_name': request.user.last_name,
+            'groups': user_groups,
+            **role_flags,
+        }
+        
+        return JsonResponse({
+            'authenticated': True,
+            'user_data': user_data,
+            'available_groups': ['Manager', 'Laboratory', 'Traceability'],
+            'debug': debug_info
+        })
+    else:
+        return JsonResponse({
+            'authenticated': False,
+            'user_data': {},
+            'message': 'User not authenticated',
+            'debug': debug_info
+        })

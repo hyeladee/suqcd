@@ -4,6 +4,7 @@ from . import views
 app_name = "react_frontend"
 
 urlpatterns = [
+    path("debug-user/", views.debug_user_data, name="debug_user"),
     path("", views.ReactLandingPageView.as_view(), name="landing"),
     path("login/", views.ReactLoginPageView.as_view(), name="login"),
     path("signup/", views.ReactSignupPageView.as_view(), name="signup"),
