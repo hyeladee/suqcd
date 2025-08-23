@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Page - SUQCD v2</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f3f4f6;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .status {
+            background: #f9fafb;
+            padding: 15px;
+            border-radius: 4px;
+            border: 1px solid #e5e7eb;
+            margin: 10px 0;
+        }
+        .btn {
+            display: inline-block;
+            padding: 10px 15px;
+            margin: 5px;
+            background: #3b82f6;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+        }
+        .error { background: #fef2f2; border-color: #fecaca; color: #dc2626; }
+        .success { background: #f0fdf4; border-color: #bbf7d0; color: #16a34a; }
+        .info { background: #eff6ff; border-color: #bfdbfe; color: #2563eb; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Debug Page - No React</h1>
+        <p>This page uses plain HTML/JS to test if the issue is with React loading.</p>
+        
+        <div class="status info">
+            <strong>Current URL:</strong> <span id="current-url"></span>
+        </div>
+        
+        <div class="status" id="react-status">
+            Checking React availability...
+        </div>
+        
+        <div class="status" id="components-status">
+            Checking components...
+        </div>
+        
+        <h2>Test Links:</h2>
+        <a href="/v2/demo/" class="btn">Demo (Working)</a>
+        <a href="/v2/diagnostic/" class="btn">React Diagnostic</a>
+        <a href="/v2/" class="btn">Landing</a>
+        <a href="/v2/test/" class="btn">Test</a>
+        
+        <div style="margin-top: 20px;">
+            <button onclick="location.reload()" class="btn">Reload Page</button>
+            <button onclick="testReact()" class="btn">Test React Again</button>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('current-url').textContent = window.location.href;
+        
+        function testReact() {
+            const reactStatus = document.getElementById('react-status');
+            const componentsStatus = document.getElementById('components-status');
+            
+            // Test React
+            if (typeof React !== 'undefined') {
+                reactStatus.className = 'status success';
+                reactStatus.innerHTML = '<strong>✓ React loaded successfully</strong><br>Version: ' + React.version;
+            } else {
+                reactStatus.className = 'status error';
+                reactStatus.innerHTML = '<strong>✗ React not loaded</strong>';
+            }
+            
+            // Test Components
+            const checks = [];
+            checks.push('SUQCD_API: ' + (!!window.SUQCD_API));
+            checks.push('SUQCD_HOOKS: ' + (!!window.SUQCD_HOOKS));
+            checks.push('SUQCD_COMPONENTS: ' + (!!window.SUQCD_COMPONENTS));
+            checks.push('SUQCD_PAGES: ' + (!!window.SUQCD_PAGES));
+            
+            if (window.SUQCD_PAGES) {
+                checks.push('DemoPage: ' + (!!window.SUQCD_PAGES.DemoPage));
+                checks.push('DiagnosticPage: ' + (!!window.SUQCD_PAGES.DiagnosticPage));
+            }
+            
+            componentsStatus.className = 'status info';
+            componentsStatus.innerHTML = '<strong>Component Status:</strong><br>' + checks.join('<br>');
+        }
+        
+        // Run test on load
+        setTimeout(testReact, 1000);
+    </script>
+</body>
+</html>

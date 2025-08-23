@@ -1,0 +1,204 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SUQCD v2 Demo - Component Showcase</title>
+
+    <!-- Favicon -->    
+    <link rel="icon" href="{% static 'img/favicon.ico' %}" type="image/x-icon">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    animation: {
+                        'slide-in': 'slideIn 0.3s ease-out',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- React and Babel -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Theme initialization -->
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('theme') || 'system';
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const shouldUseDark = savedTheme === 'dark' || (savedTheme === 'system' && prefersDark);
+            document.documentElement.classList.toggle('dark', shouldUseDark);
+        })();
+    </script>
+</head>
+<body class="h-full bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100">
+    <main id="react-root" class="h-full">
+        <div class="flex items-center justify-center min-h-screen">
+            <div class="text-center">
+                <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
+                <p class="text-gray-600 dark:text-gray-400">Loading demo...</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Load some basic components for demo -->
+    <script src="{% static 'react_frontend_v2/utils/constants.jsx' %}" type="text/babel"></script>
+    
+    <script type="text/babel">
+        function DemoPage() {
+            const [currentTheme, setCurrentTheme] = React.useState('system');
+
+            const toggleTheme = () => {
+                const themes = ['light', 'dark', 'system'];
+                const currentIndex = themes.indexOf(currentTheme);
+                const nextTheme = themes[(currentIndex + 1) % themes.length];
+                setCurrentTheme(nextTheme);
+                
+                if (nextTheme === 'system') {
+                    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                    document.documentElement.classList.toggle('dark', prefersDark);
+                } else {
+                    document.documentElement.classList.toggle('dark', nextTheme === 'dark');
+                }
+                localStorage.setItem('theme', nextTheme);
+            };
+
+            const features = [
+                {
+                    title: "Modular Components",
+                    description: "25+ reusable components eliminate code duplication",
+                    icon: "🧩"
+                },
+                {
+                    title: "Unified Validation", 
+                    description: "Centralized form validation across all pages",
+                    icon: "✅"
+                },
+                {
+                    title: "Enhanced Performance",
+                    description: "Optimized loading and improved caching",
+                    icon: "⚡"
+                },
+                {
+                    title: "Better UX",
+                    description: "Consistent styling and interactions",
+                    icon: "🎨"
+                },
+                {
+                    title: "Developer Friendly",
+                    description: "Easy to maintain and extend",
+                    icon: "👩‍💻"
+                },
+                {
+                    title: "Future Proof",
+                    description: "Scalable architecture for growth",
+                    icon: "🚀"
+                }
+            ];
+
+            const pages = [
+                { name: "Landing", url: "/v2/", desc: "Enhanced home page with quick actions" },
+                { name: "Check Grade", url: "/v2/check-grade/", desc: "Streamlined grade checking interface" },
+                { name: "Laboratory", url: "/v2/laboratory/", desc: "Improved batch management" },
+                { name: "Shipments", url: "/v2/shipments/", desc: "Simplified shipment overview" },
+                { name: "Login", url: "/v2/login/", desc: "Enhanced authentication with validation" }
+            ];
+
+            return React.createElement('div', { className: 'min-h-screen bg-gradient-to-br from-blue-50 via-white to-green-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900' },
+                // Header
+                React.createElement('header', { className: 'sticky top-0 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border-b border-gray-200/50 dark:border-gray-700/50 shadow-sm' },
+                    React.createElement('div', { className: 'max-w-7xl mx-auto px-4 py-4' },
+                        React.createElement('div', { className: 'flex items-center justify-between' },
+                            React.createElement('div', { className: 'flex items-center space-x-3' },
+                                React.createElement('div', { className: 'w-10 h-10 bg-gradient-to-br from-blue-500 to-green-500 rounded-lg flex items-center justify-center text-white font-bold' }, 'v2'),
+                                React.createElement('div', null,
+                                    React.createElement('h1', { className: 'text-xl font-bold text-gray-900 dark:text-gray-100' }, 'SUQCD Frontend v2'),
+                                    React.createElement('p', { className: 'text-sm text-gray-600 dark:text-gray-400' }, 'Modular Component Architecture')
+                                )
+                            ),
+                            React.createElement('button', {
+                                onClick: toggleTheme,
+                                className: 'px-4 py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition-colors text-sm font-medium'
+                            }, `Theme: ${currentTheme}`)
+                        )
+                    )
+                ),
+
+                // Hero section
+                React.createElement('div', { className: 'max-w-7xl mx-auto px-4 py-16' },
+                    React.createElement('div', { className: 'text-center mb-16' },
+                        React.createElement('h2', { className: 'text-4xl font-bold text-gray-900 dark:text-gray-100 mb-4' }, 
+                            'Welcome to SUQCD v2'
+                        ),
+                        React.createElement('p', { className: 'text-xl text-gray-600 dark:text-gray-400 max-w-3xl mx-auto mb-8' }, 
+                            'A complete rewrite featuring modular components, enhanced UX, and zero breaking changes. Same functionality, better architecture.'
+                        ),
+                        React.createElement('div', { className: 'flex flex-col sm:flex-row gap-4 justify-center' },
+                            React.createElement('a', {
+                                href: '/v2/',
+                                className: 'px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors'
+                            }, 'Try v2 Now'),
+                            React.createElement('a', {
+                                href: '/',
+                                className: 'px-8 py-3 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-900 dark:text-gray-100 rounded-lg font-medium transition-colors'
+                            }, 'Compare with v1')
+                        )
+                    ),
+
+                    // Features grid
+                    React.createElement('div', { className: 'mb-16' },
+                        React.createElement('h3', { className: 'text-2xl font-bold text-gray-900 dark:text-gray-100 text-center mb-8' }, 
+                            'Key Improvements'
+                        ),
+                        React.createElement('div', { className: 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6' },
+                            features.map((feature, index) => 
+                                React.createElement('div', {
+                                    key: index,
+                                    className: 'bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow'
+                                },
+                                    React.createElement('div', { className: 'text-3xl mb-3' }, feature.icon),
+                                    React.createElement('h4', { className: 'text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2' }, feature.title),
+                                    React.createElement('p', { className: 'text-gray-600 dark:text-gray-400' }, feature.description)
+                                )
+                            )
+                        )
+                    ),
+
+                    // Pages showcase
+                    React.createElement('div', null,
+                        React.createElement('h3', { className: 'text-2xl font-bold text-gray-900 dark:text-gray-100 text-center mb-8' }, 
+                            'Explore v2 Pages'
+                        ),
+                        React.createElement('div', { className: 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' },
+                            pages.map((page, index) => 
+                                React.createElement('a', {
+                                    key: index,
+                                    href: page.url,
+                                    className: 'group block bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700 hover:border-blue-300 dark:hover:border-blue-600 transition-all hover:shadow-md'
+                                },
+                                    React.createElement('h4', { className: 'font-semibold text-gray-900 dark:text-gray-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 mb-1' }, page.name),
+                                    React.createElement('p', { className: 'text-sm text-gray-600 dark:text-gray-400 mb-2' }, page.desc),
+                                    React.createElement('span', { className: 'text-xs text-blue-600 dark:text-blue-400 font-mono' }, page.url)
+                                )
+                            )
+                        )
+                    )
+                )
+            );
+        }
+
+        // Mount the demo
+        const root = ReactDOM.createRoot(document.getElementById('react-root'));
+        root.render(React.createElement(DemoPage));
+    </script>
+</body>
+</html>

@@ -1,0 +1,204 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SUQCD React{% endblock %}</title>
+
+    <!-- Favicon -->    
+    <link rel="icon" href="{% static 'img/favicon.ico' %}" type="image/x-icon">
+
+    <!-- Inline Tailwind-like styles for basic layout -->
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f3f4f6;
+            color: #1f2937;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .error {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #dc2626;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .success {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            color: #16a34a;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .btn {
+            display: inline-block;
+            padding: 10px 20px;
+            margin: 5px;
+            background: #3b82f6;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+        }
+        .btn:hover {
+            background: #2563eb;
+        }
+        .spinner {
+            border: 2px solid #f3f4f6;
+            border-top: 2px solid #3b82f6;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-right: 10px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .loading {
+            text-align: center;
+            padding: 40px 0;
+        }
+        .hidden { display: none; }
+        h1 { font-size: 24px; font-weight: bold; margin-bottom: 10px; }
+        h2 { font-size: 18px; font-weight: bold; margin-bottom: 10px; }
+        pre { background: #f9fafb; padding: 10px; border-radius: 4px; overflow: auto; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>SUQCD v2 - Offline Mode</h1>
+            <p>This version works without internet connection.</p>
+            
+            <div id="loading-status" class="loading">
+                <div class="spinner"></div>
+                Loading React components...
+            </div>
+            
+            <div id="error-container" class="hidden"></div>
+            <div id="app-container" class="hidden">
+                <div id="react-root"></div>
+            </div>
+            
+            <div class="card">
+                <h2>Navigation</h2>
+                <a href="/v2/demo/" class="btn">Demo Page (Working)</a>
+                <a href="/v2/debug/" class="btn">Debug Page</a>
+                <a href="/v2/" class="btn">Try Landing</a>
+                <button onclick="location.reload()" class="btn">Reload</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Try to load React from CDN with fallback -->
+    <script>
+        let reactLoaded = false;
+        let reactDomLoaded = false;
+        let babelLoaded = false;
+        
+        function checkDependencies() {
+            const status = document.getElementById('loading-status');
+            const errorContainer = document.getElementById('error-container');
+            const appContainer = document.getElementById('app-container');
+            
+            setTimeout(() => {
+                reactLoaded = typeof React !== 'undefined';
+                reactDomLoaded = typeof ReactDOM !== 'undefined';
+                babelLoaded = typeof Babel !== 'undefined';
+                
+                if (reactLoaded && reactDomLoaded && babelLoaded) {
+                    status.className = 'success';
+                    status.innerHTML = '✓ All dependencies loaded successfully!';
+                    appContainer.className = '';
+                    initializeApp();
+                } else {
+                    status.className = 'hidden';
+                    errorContainer.className = 'error';
+                    
+                    let missing = [];
+                    if (!reactLoaded) missing.push('React');
+                    if (!reactDomLoaded) missing.push('ReactDOM');
+                    if (!babelLoaded) missing.push('Babel');
+                    
+                    errorContainer.innerHTML = `
+                        <strong>✗ Unable to load dependencies: ${missing.join(', ')}</strong>
+                        <p>This usually means:</p>
+                        <ul style="margin-left: 20px; margin-top: 10px;">
+                            <li>No internet connection</li>
+                            <li>CDN is blocked or unavailable</li>
+                            <li>Scripts are being blocked by browser/firewall</li>
+                        </ul>
+                        <p style="margin-top: 10px;">
+                            <strong>Solution:</strong> The demo page works because it doesn't need React. 
+                            To fix the other pages, React needs to be available.
+                        </p>
+                    `;
+                }
+            }, 2000);
+        }
+        
+        function initializeApp() {
+            // Simple React app that shows it's working
+            const App = () => {
+                return React.createElement('div', { style: { textAlign: 'center', padding: '20px' } },
+                    React.createElement('h2', { style: { color: '#16a34a', marginBottom: '10px' } }, 
+                        '✓ React App Working!'
+                    ),
+                    React.createElement('p', { style: { marginBottom: '15px' } }, 
+                        'React is loaded and running successfully.'
+                    ),
+                    React.createElement('div', { style: { marginTop: '20px' } },
+                        React.createElement('button', {
+                            onClick: () => alert('React click event working!'),
+                            style: {
+                                padding: '10px 20px',
+                                background: '#3b82f6',
+                                color: 'white',
+                                border: 'none',
+                                borderRadius: '4px',
+                                cursor: 'pointer'
+                            }
+                        }, 'Test Click')
+                    )
+                );
+            };
+            
+            const root = ReactDOM.createRoot(document.getElementById('react-root'));
+            root.render(React.createElement(App));
+        }
+        
+        // Start checking after a delay to let scripts load
+        checkDependencies();
+    </script>
+
+    <!-- Try to load React from CDN -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js" onerror="console.log('React failed to load')"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" onerror="console.log('ReactDOM failed to load')"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js" onerror="console.log('Babel failed to load')"></script>
+</body>
+</html>

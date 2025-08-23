@@ -1,0 +1,262 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SUQCD React{% endblock %}</title>
+
+    <!-- Favicon -->    
+    <link rel="icon" href="{% static 'img/favicon.ico' %}" type="image/x-icon">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    animation: {
+                        'slide-in': 'slideIn 0.3s ease-out',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- React and Babel from unpkg -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Custom CSS -->
+    <style>
+        /* Prevent initial white flash by applying theme immediately */
+        html {
+            color-scheme: light dark;
+        }
+        html.dark {
+            background-color: rgb(17 24 39); /* gray-900 */
+            color: rgb(243 244 246); /* gray-100 */
+        }
+        html:not(.dark) {
+            background-color: rgb(249 250 251); /* gray-50 */
+            color: rgb(17 24 39); /* gray-900 */
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        .animate-slide-in {
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        /* Loading spinner styles */
+        .loading-spinner {
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+    </style>
+    
+    <!-- Initialize theme before any content loads to prevent white flash -->
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('theme') || 'system';
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const shouldUseDark = savedTheme === 'dark' || (savedTheme === 'system' && prefersDark);
+            document.documentElement.classList.toggle('dark', shouldUseDark);
+        })();
+    </script>
+</head>
+<body class="h-full bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 transition-colors duration-300">
+    <!-- Global API Status Toast -->
+    <div id="globalApiStatus" class="fixed top-20 right-4 z-[9999] px-4 py-3 rounded-lg shadow-lg text-white hidden">
+        <div class="flex items-center gap-2">
+            <span id="globalApiStatusText"></span>
+            <button id="globalApiStatusClose" class="ml-2 text-white hover:text-gray-200">×</button>
+        </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <main id="react-root" class="h-full">
+        <!-- Loading Spinner -->
+        <div class="flex items-center justify-center min-h-screen">
+            <div class="text-center">
+                <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
+                <p class="text-gray-600 dark:text-gray-400">Loading...</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- User Data for React -->
+    <script>
+        window.SUQCD_USER_DATA = {{ request.user|yesno:"{},''" }};
+        {% if request.user.is_authenticated %}
+        window.SUQCD_USER_DATA = {
+            id: {{ request.user.id }},
+            username: "{{ request.user.username }}",
+            email: "{{ request.user.email }}",
+            groups: [{% for group in request.user.groups.all %}"{{ group.name }}"{% if not forloop.last %}, {% endif %}{% endfor %}]
+        };
+        {% endif %}
+    </script>
+
+    <!-- Global Utilities (from original base_react.html) -->
+    <script>
+        // CSRF Token
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        // Global Toast System
+        const globalApiStatusEl = document.getElementById('globalApiStatus');
+        const globalApiStatusText = document.getElementById('globalApiStatusText');
+        const globalApiStatusClose = document.getElementById('globalApiStatusClose');
+        let globalToastTimeout;
+
+        function showGlobalApi(message, isSuccess) {
+            if (!globalApiStatusEl || !globalApiStatusText) return;
+            globalApiStatusText.textContent = message;
+            globalApiStatusEl.classList.remove('hidden');
+            globalApiStatusEl.classList.toggle('bg-green-600', !!isSuccess);
+            globalApiStatusEl.classList.toggle('bg-red-600', !isSuccess);
+            clearTimeout(globalToastTimeout);
+            globalToastTimeout = setTimeout(() => {
+                globalApiStatusEl.classList.add('hidden');
+            }, 5000);
+        }
+
+        function showGlobalApiError(message) { showGlobalApi(message, false); }
+        function showGlobalApiSuccess(message) { showGlobalApi(message, true); }
+
+        if (globalApiStatusClose) {
+            globalApiStatusClose.addEventListener('click', () => globalApiStatusEl.classList.add('hidden'));
+        }
+
+        // Enhanced Theme Management
+        let currentTheme = localStorage.getItem('theme') || 'system';
+        let mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+        function initializeTheme() {
+            applyTheme(currentTheme);
+            // Listen for OS theme changes
+            mediaQuery.addEventListener('change', handleSystemThemeChange);
+        }
+
+        function handleSystemThemeChange(e) {
+            if (currentTheme === 'system') {
+                document.documentElement.classList.toggle('dark', e.matches);
+                // Dispatch event for components to react
+                window.dispatchEvent(new CustomEvent('theme:change', { detail: currentTheme }));
+            }
+        }
+
+        function applyTheme(theme) {
+            currentTheme = theme;
+            if (theme === 'system') {
+                const prefersDark = mediaQuery.matches;
+                document.documentElement.classList.toggle('dark', prefersDark);
+            } else {
+                document.documentElement.classList.toggle('dark', theme === 'dark');
+            }
+            localStorage.setItem('theme', theme);
+            // Dispatch event for components to react
+            window.dispatchEvent(new CustomEvent('theme:change', { detail: theme }));
+        }
+
+        function toggleTheme() {
+            const themes = ['light', 'dark', 'system'];
+            const currentIndex = themes.indexOf(currentTheme);
+            const nextTheme = themes[(currentIndex + 1) % themes.length];
+            applyTheme(nextTheme);
+        }
+
+        function getCurrentTheme() {
+            return currentTheme;
+        }
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', initializeTheme);
+
+        // Expose theme functions globally
+        window.SUQCD_THEME = {
+            toggle: toggleTheme,
+            apply: applyTheme,
+            current: getCurrentTheme
+        };
+    </script>
+
+    <!-- Load all component files -->
+    <script src="{% static 'react_frontend_v2/utils/constants.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/utils/api.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/utils/formatting.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/utils/validation.jsx' %}" type="text/babel"></script>
+    
+    <script src="{% static 'react_frontend_v2/hooks/useTheme.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/hooks/useToast.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/hooks/useSimpleAuth.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/hooks/useAuth.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/hooks/useMasterData.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/hooks/useLocalStorage.jsx' %}" type="text/babel"></script>
+    
+    <script src="{% static 'react_frontend_v2/components/ui/LoadingSpinner.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/components/ui/Button.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/components/ui/Input.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/components/ui/Select.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/components/ui/Card.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/components/ui/Toast.jsx' %}" type="text/babel"></script>
+    
+    <script src="{% static 'react_frontend_v2/components/forms/FloatingLabelInput.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/components/forms/DateInput.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/components/forms/TimeInput.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/components/forms/FormField.jsx' %}" type="text/babel"></script>
+    
+    <script src="{% static 'react_frontend_v2/components/business/DateCodeDisplay.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/components/business/GradeDisplay.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/components/business/MasterDataSelector.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/components/business/PalletCard.jsx' %}" type="text/babel"></script>
+    
+    <script src="{% static 'react_frontend_v2/components/layout/Navbar.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/components/layout/PageHeader.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/components/layout/PageLayout.jsx' %}" type="text/babel"></script>
+    
+    <script src="{% static 'react_frontend_v2/pages/CheckGradePage.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/pages/LoginPage.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/pages/SignupPage.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/pages/LaboratoryPage.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/pages/ShipmentsPage.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/pages/LandingPage.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/pages/SimpleLandingPage.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/pages/DemoPage.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/pages/TestPage.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/pages/SimpleLoginPage.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/pages/SimpleCheckGradePage.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/pages/SimpleTestPage.jsx' %}" type="text/babel"></script>
+    <script src="{% static 'react_frontend_v2/pages/DiagnosticPage.jsx' %}" type="text/babel"></script>
+    
+    <script src="{% static 'react_frontend_v2/app.jsx' %}" type="text/babel"></script>
+</body>
+</html>
