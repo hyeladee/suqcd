@@ -16,7 +16,7 @@ urlpatterns = [
     path("legacy/", include("legacy_frontend.urls", namespace="legacy_frontend")),
     # React Frontend URLs
     path("", include("react_frontend.urls", namespace="react_frontend")),
-    path("v2/", include("react_frontend_v2.urls", namespace="react_frontend_v2")),
+    path("v2/", include("react_v2.urls", namespace="react_v2")),
     # Authentication
     path("auth/", include("authentication.urls", namespace="auth")),
     # Backend APIs

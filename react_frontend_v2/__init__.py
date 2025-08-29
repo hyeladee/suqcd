@@ -1,1 +1,0 @@
-# React Frontend v2 Django App

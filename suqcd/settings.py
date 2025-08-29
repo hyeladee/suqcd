@@ -25,7 +25,7 @@ INSTALLED_APPS = [
     # Local apps
     "authentication.apps.AuthenticationConfig",
     "react_frontend.apps.ReactFrontendConfig",
-    "react_frontend_v2.apps.ReactFrontendV2Config",
+    "react_v2.apps.ReactV2Config",
     "legacy_frontend.apps.LegacyFrontendConfig",
     "traceability.apps.TraceabilityConfig",
     "laboratory.apps.LaboratoryConfig",
