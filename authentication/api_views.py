@@ -243,7 +243,7 @@ def password_reset_request_api(request):
     
     # Create reset URL
     current_site = get_current_site(request)
-    reset_url = f"http://{current_site.domain}/react/password-reset/confirm/{uid}/{token}/"
+    reset_url = f"http://{current_site.domain}/password-reset/confirm/{uid}/{token}/"
     
     # Send email (simplified for development)
     display_name = get_user_display_name(user)
