@@ -1,0 +1,387 @@
+{% extends 'react_v2/base_v2.html' %}
+{% load static %}
+
+{% block title %}Shipments - SUQCD v2{% endblock %}
+
+{% block react_script %}
+<script type="text/babel">
+    // Shipments Page Component (Modular V2)
+    const ShipmentsPage = (() => {
+        const { UniversalNavbar } = window.SUQCD_NAVBAR;
+        const { LoadingPage, DataTable, FormField, FormButton, Modal, ConfirmModal } = window.SUQCD_COMPONENTS;
+
+        // API Configuration
+        const API_ENDPOINTS = {
+            shipments: '/api/trace/shipments/',
+            grades: '/api/trace/grades/',
+            lines: '/api/trace/lines/',
+            truckTypes: '/api/trace/truck-types/',
+            flavours: '/api/trace/flavours/',
+            states: '/api/trace/states/',
+            checkGrade: '/api/trace/check-grade/',
+        };
+
+        function ShipmentsPage() {
+            const [user, setUser] = React.useState(null);
+            const [loading, setLoading] = React.useState(true);
+            const [authLoading, setAuthLoading] = React.useState(true);
+
+            React.useEffect(() => {
+                checkAuth();
+            }, []);
+
+            const checkAuth = async () => {
+                try {
+                    const isAuth = await window.SUQCD_AUTH.isAuthenticated();
+                    if (isAuth) {
+                        const response = await window.SUQCD_AUTH.getCurrentUser();
+                        setUser(response.user);
+                        
+                        // Check permissions
+                        if (!response.user.is_manager && !response.user.is_traceability) {
+                            window.location.href = '/v2/?error=403';
+                            return;
+                        }
+                    } else {
+                        window.location.href = '/v2/login/';
+                        return;
+                    }
+                } catch (error) {
+                    console.error('Authentication check failed:', error);
+                    window.location.href = '/v2/login/';
+                    return;
+                }
+                setAuthLoading(false);
+            };
+
+            if (authLoading) {
+                return React.createElement(LoadingPage, { 
+                    message: 'Checking authentication...',
+                    showNavbar: false
+                });
+            }
+
+            if (!user) {
+                return null; // Will redirect
+            }
+
+            return React.createElement('div', { 
+                className: 'min-h-screen bg-gray-50 dark:bg-gray-900' 
+            },
+                React.createElement(UniversalNavbar, { user, showNavbar: true }),
+                React.createElement('div', { 
+                    className: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8' 
+                },
+                    React.createElement(ShipmentsContent, { user })
+                )
+            );
+        }
+
+        function ShipmentsContent({ user }) {
+            const [shipments, setShipments] = React.useState([]);
+            const [masterData, setMasterData] = React.useState({});
+            const [loading, setLoading] = React.useState(true);
+            const [showCreateModal, setShowCreateModal] = React.useState(false);
+
+            React.useEffect(() => {
+                loadData();
+            }, []);
+
+            const loadData = async () => {
+                try {
+                    const [shipmentsRes, masterRes] = await Promise.all([
+                        loadShipments(),
+                        loadMasterData()
+                    ]);
+                    setShipments(shipmentsRes);
+                    setMasterData(masterRes);
+                } catch (error) {
+                    console.error('Failed to load data:', error);
+                    window.SUQCD_UTILS.showGlobalApiError('Failed to load shipments data');
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            const loadShipments = async () => {
+                const response = await window.SUQCD_API.fetchWithAuth(API_ENDPOINTS.shipments);
+                return Array.isArray(response) ? response : (response?.results || []);
+            };
+
+            const loadMasterData = async () => {
+                // Check cache first
+                const cached = window.SUQCD_CACHE.manager.get('suqcd_master_data_shipments');
+                if (cached) {
+                    return cached;
+                }
+
+                const [grades, lines, truckTypes, flavours, states] = await Promise.all([
+                    window.SUQCD_API.fetchWithAuth(API_ENDPOINTS.grades),
+                    window.SUQCD_API.fetchWithAuth(API_ENDPOINTS.lines),
+                    window.SUQCD_API.fetchWithAuth(API_ENDPOINTS.truckTypes),
+                    window.SUQCD_API.fetchWithAuth(API_ENDPOINTS.flavours),
+                    window.SUQCD_API.fetchWithAuth(API_ENDPOINTS.states)
+                ]);
+
+                const normalize = (data) => Array.isArray(data) ? data : (data?.results || []);
+                const masterData = {
+                    grades: normalize(grades),
+                    lines: normalize(lines),
+                    truckTypes: normalize(truckTypes),
+                    flavours: normalize(flavours),
+                    states: normalize(states)
+                };
+
+                // Cache for 1 hour
+                window.SUQCD_CACHE.manager.set('suqcd_master_data_shipments', masterData);
+                return masterData;
+            };
+
+            const handleCreateShipment = async (shipmentData) => {
+                try {
+                    const response = await window.SUQCD_API.fetchWithAuth(API_ENDPOINTS.shipments, {
+                        method: 'POST',
+                        body: JSON.stringify(shipmentData)
+                    });
+                    
+                    setShipments(prev => [response, ...prev]);
+                    setShowCreateModal(false);
+                    window.SUQCD_UTILS.showGlobalApiSuccess('Shipment created successfully');
+                } catch (error) {
+                    console.error('Failed to create shipment:', error);
+                    throw error;
+                }
+            };
+
+            const handleDeleteShipment = async (shipmentId) => {
+                try {
+                    await window.SUQCD_API.fetchWithAuth(`${API_ENDPOINTS.shipments}${shipmentId}/`, {
+                        method: 'DELETE'
+                    });
+                    
+                    setShipments(prev => prev.filter(s => s.id !== shipmentId));
+                    window.SUQCD_UTILS.showGlobalApiSuccess('Shipment deleted successfully');
+                } catch (error) {
+                    console.error('Failed to delete shipment:', error);
+                    window.SUQCD_UTILS.showGlobalApiError('Failed to delete shipment');
+                }
+            };
+
+            if (loading) {
+                return React.createElement(LoadingPage, { 
+                    message: 'Loading shipments...',
+                    showNavbar: false
+                });
+            }
+
+            const columns = [
+                { key: 'id', title: 'ID' },
+                { 
+                    key: 'loading_date', 
+                    title: 'Loading Date',
+                    render: (value) => window.SUQCD_UTILS.formatDate(value)
+                },
+                { key: 'truck_number', title: 'Truck Number' },
+                { key: 'dealer', title: 'Dealer' },
+                { 
+                    key: 'state', 
+                    title: 'State',
+                    render: (value) => masterData.states?.find(s => s.id === value)?.state || value
+                },
+                { key: 'pallet_quantity', title: 'Pallets' },
+                {
+                    key: 'actions',
+                    title: 'Actions',
+                    render: (_, shipment) => React.createElement('div', { className: 'flex gap-2' },
+                        React.createElement('button', {
+                            onClick: () => handleDeleteShipment(shipment.id),
+                            className: 'text-red-600 hover:text-red-800 text-sm'
+                        }, 'Delete')
+                    )
+                }
+            ];
+
+            return React.createElement('div', { className: 'space-y-6' },
+                React.createElement('div', { className: 'flex justify-between items-center' },
+                    React.createElement('h1', { 
+                        className: 'text-3xl font-bold text-gray-900 dark:text-gray-100' 
+                    }, 'Shipments'),
+                    React.createElement(FormButton, {
+                        onClick: () => setShowCreateModal(true),
+                        variant: 'primary'
+                    }, 'Create New Shipment')
+                ),
+
+                React.createElement(DataTable, {
+                    columns,
+                    data: shipments,
+                    loading: false,
+                    emptyMessage: 'No shipments found. Create your first shipment to get started.'
+                }),
+
+                React.createElement(CreateShipmentModal, {
+                    isOpen: showCreateModal,
+                    onClose: () => setShowCreateModal(false),
+                    onSubmit: handleCreateShipment,
+                    masterData
+                })
+            );
+        }
+
+        function CreateShipmentModal({ isOpen, onClose, onSubmit, masterData }) {
+            const [formData, setFormData] = React.useState({
+                loading_date: window.SUQCD_DATETIME.getCurrentDateISO(),
+                truck_number: '',
+                dealer: '',
+                state: '',
+                truck_type: '',
+                pallet_quantity: ''
+            });
+            const [loading, setLoading] = React.useState(false);
+            const [error, setError] = React.useState('');
+
+            const handleChange = (e) => {
+                setFormData({
+                    ...formData,
+                    [e.target.name]: e.target.value
+                });
+                if (error) setError('');
+            };
+
+            const handleSubmit = async (e) => {
+                e.preventDefault();
+                
+                if (!formData.loading_date || !formData.truck_number || !formData.dealer || !formData.state) {
+                    setError('Please fill in all required fields');
+                    return;
+                }
+
+                setLoading(true);
+                setError('');
+
+                try {
+                    await onSubmit(formData);
+                    // Reset form
+                    setFormData({
+                        loading_date: window.SUQCD_DATETIME.getCurrentDateISO(),
+                        truck_number: '',
+                        dealer: '',
+                        state: '',
+                        truck_type: '',
+                        pallet_quantity: ''
+                    });
+                } catch (err) {
+                    setError(err.message || 'Failed to create shipment');
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            return React.createElement(Modal, {
+                isOpen,
+                onClose,
+                title: 'Create New Shipment',
+                size: 'md'
+            },
+                React.createElement('form', { onSubmit: handleSubmit },
+                    React.createElement('div', { className: 'space-y-4' },
+                        error && React.createElement('div', { 
+                            className: 'p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm' 
+                        }, error),
+
+                        React.createElement(FormField, {
+                            label: 'Loading Date',
+                            type: 'date',
+                            name: 'loading_date',
+                            value: formData.loading_date,
+                            onChange: handleChange,
+                            required: true,
+                            disabled: loading
+                        }),
+
+                        React.createElement(FormField, {
+                            label: 'Truck Number',
+                            type: 'text',
+                            name: 'truck_number',
+                            value: formData.truck_number,
+                            onChange: handleChange,
+                            required: true,
+                            disabled: loading,
+                            placeholder: 'Enter truck number'
+                        }),
+
+                        React.createElement(FormField, {
+                            label: 'Dealer',
+                            type: 'text',
+                            name: 'dealer',
+                            value: formData.dealer,
+                            onChange: handleChange,
+                            required: true,
+                            disabled: loading,
+                            placeholder: 'Enter dealer name'
+                        }),
+
+                        React.createElement(FormField, {
+                            label: 'State',
+                            type: 'select',
+                            name: 'state',
+                            value: formData.state,
+                            onChange: handleChange,
+                            required: true,
+                            disabled: loading,
+                            options: masterData.states?.map(s => ({
+                                value: s.id,
+                                label: s.state
+                            })) || []
+                        }),
+
+                        React.createElement(FormField, {
+                            label: 'Truck Type',
+                            type: 'select',
+                            name: 'truck_type',
+                            value: formData.truck_type,
+                            onChange: handleChange,
+                            disabled: loading,
+                            options: masterData.truckTypes?.map(t => ({
+                                value: t.id,
+                                label: t.truck_type
+                            })) || []
+                        }),
+
+                        React.createElement(FormField, {
+                            label: 'Pallet Quantity',
+                            type: 'number',
+                            name: 'pallet_quantity',
+                            value: formData.pallet_quantity,
+                            onChange: handleChange,
+                            disabled: loading,
+                            placeholder: 'Enter number of pallets'
+                        }),
+
+                        React.createElement('div', { className: 'flex justify-end space-x-3 pt-4' },
+                            React.createElement(FormButton, {
+                                type: 'button',
+                                onClick: onClose,
+                                variant: 'secondary',
+                                disabled: loading
+                            }, 'Cancel'),
+
+                            React.createElement(FormButton, {
+                                type: 'submit',
+                                loading,
+                                variant: 'primary'
+                            }, loading ? 'Creating...' : 'Create Shipment')
+                        )
+                    )
+                )
+            );
+        }
+
+        return ShipmentsPage;
+    })();
+
+    // Mount the app
+    const root = ReactDOM.createRoot(document.getElementById('react-root'));
+    root.render(React.createElement(ShipmentsPage));
+</script>
+{% endblock %}

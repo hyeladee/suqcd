@@ -1,0 +1,55 @@
+<!-- Loading Components -->
+<script type="text/babel">
+    const { LoadingSpinner, LoadingCard, LoadingPage } = (() => {
+        
+        function LoadingSpinner({ size = 'md', color = 'blue' }) {
+            const sizeClasses = {
+                sm: 'h-4 w-4 border-2',
+                md: 'h-8 w-8 border-2',
+                lg: 'h-12 w-12 border-2',
+                xl: 'h-16 w-16 border-4'
+            };
+
+            const colorClasses = {
+                blue: 'border-blue-500',
+                green: 'border-green-500',
+                red: 'border-red-500',
+                gray: 'border-gray-500'
+            };
+
+            return React.createElement('div', {
+                className: `animate-spin rounded-full ${sizeClasses[size]} border-t-transparent ${colorClasses[color]}`
+            });
+        }
+
+        function LoadingCard({ message = 'Loading...', className = '' }) {
+            return React.createElement('div', { 
+                className: `bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-xl shadow-lg border border-gray-200/50 dark:border-gray-700/50 p-8 text-center ${className}` 
+            },
+                React.createElement(LoadingSpinner, { size: 'lg' }),
+                React.createElement('p', { 
+                    className: 'text-gray-600 dark:text-gray-400 mt-4 font-medium' 
+                }, message)
+            );
+        }
+
+        function LoadingPage({ message = 'Loading...', showNavbar = false, user = null }) {
+            return React.createElement('div', { className: 'min-h-screen bg-gradient-to-br from-blue-50 via-white to-green-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900' },
+                showNavbar && React.createElement(window.SUQCD_NAVBAR.UniversalNavbar, { user }),
+                React.createElement('div', { className: `flex items-center justify-center ${showNavbar ? 'min-h-[calc(100vh-5rem)]' : 'min-h-screen'} px-4` },
+                    React.createElement(LoadingCard, { message, className: 'max-w-md mx-auto' })
+                )
+            );
+        }
+
+        // Expose loading components globally
+        window.SUQCD_COMPONENTS = {
+            ...window.SUQCD_COMPONENTS,
+            LoadingSpinner,
+            LoadingCard,
+            LoadingPage
+        };
+
+        return { LoadingSpinner, LoadingCard, LoadingPage };
+    })();
+</script>

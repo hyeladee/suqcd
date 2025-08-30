@@ -1,0 +1,54 @@
+<!-- Theme Management -->
+<script>
+    // Enhanced Theme Management
+    let currentTheme = localStorage.getItem('theme') || 'system';
+    let mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+    function initializeTheme() {
+        applyTheme(currentTheme);
+        // Listen for OS theme changes
+        mediaQuery.addEventListener('change', handleSystemThemeChange);
+    }
+
+    function handleSystemThemeChange(e) {
+        if (currentTheme === 'system') {
+            document.documentElement.classList.toggle('dark', e.matches);
+            // Dispatch event for components to react
+            window.dispatchEvent(new CustomEvent('theme:change', { detail: currentTheme }));
+        }
+    }
+
+    function applyTheme(theme) {
+        currentTheme = theme;
+        if (theme === 'system') {
+            const prefersDark = mediaQuery.matches;
+            document.documentElement.classList.toggle('dark', prefersDark);
+        } else {
+            document.documentElement.classList.toggle('dark', theme === 'dark');
+        }
+        localStorage.setItem('theme', theme);
+        // Dispatch event for components to react
+        window.dispatchEvent(new CustomEvent('theme:change', { detail: theme }));
+    }
+
+    function toggleTheme() {
+        const themes = ['light', 'dark', 'system'];
+        const currentIndex = themes.indexOf(currentTheme);
+        const nextTheme = themes[(currentIndex + 1) % themes.length];
+        applyTheme(nextTheme);
+    }
+
+    function getCurrentTheme() {
+        return currentTheme;
+    }
+
+    // Initialize on load
+    document.addEventListener('DOMContentLoaded', initializeTheme);
+
+    // Expose theme functions globally
+    window.SUQCD_THEME = {
+        toggle: toggleTheme,
+        apply: applyTheme,
+        current: getCurrentTheme
+    };
+</script>

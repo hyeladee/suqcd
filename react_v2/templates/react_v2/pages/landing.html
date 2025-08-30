@@ -1,0 +1,221 @@
+{% extends 'react_v2/base_v2.html' %}
+{% load static %}
+
+{% block title %}Welcome - 7up QC{% endblock %}
+
+{% block react_script %}
+<script type="text/babel">
+    // Landing Page Component (Modular V2)
+    const LandingPage = (() => {
+        const { UniversalNavbar } = window.SUQCD_NAVBAR;
+        const { LoadingPage } = window.SUQCD_COMPONENTS;
+        const { getUserDisplayName } = window.SUQCD_UTILS;
+
+        function LandingPage() {
+            const [user, setUser] = React.useState(null);
+            const [loading, setLoading] = React.useState(true);
+            const [error, setError] = React.useState('');
+
+            React.useEffect(() => {
+                // Check for error in URL params
+                const urlParams = new URLSearchParams(window.location.search);
+                const errorCode = urlParams.get('error');
+                if (errorCode === '403') {
+                    setError('Access denied. You don\'t have permission to access that page.');
+                }
+            }, []);
+
+            React.useEffect(() => {
+                // Check if user is authenticated using JWT tokens
+                const checkAuth = async () => {
+                    try {
+                        // Check authentication status with error suppression for landing page
+                        const isAuth = await window.SUQCD_AUTH.isAuthenticated(true);
+                        if (isAuth) {
+                            const response = await window.SUQCD_AUTH.getCurrentUser(true);
+                            setUser(response.user);
+                        }
+                    } catch (error) {
+                        // Silently handle auth check failures on landing page
+                        // No need to show error toasts for unauthenticated users
+                        console.log('User not authenticated, showing login options');
+                    }
+                    setLoading(false);
+                };
+
+                checkAuth();
+
+                // Listen for auth events
+                const handleLogin = (event) => {
+                    setUser(event.detail);
+                };
+
+                const handleLogout = () => {
+                    setUser(null);
+                };
+
+                window.addEventListener('auth:login', handleLogin);
+                window.addEventListener('auth:logout', handleLogout);
+
+                return () => {
+                    window.removeEventListener('auth:login', handleLogin);
+                    window.removeEventListener('auth:logout', handleLogout);
+                };
+            }, []);
+
+            // Check user permissions
+            const isManager = user?.is_manager || false;
+            const isLaboratory = user?.is_laboratory || false;
+            const isTraceability = user?.is_traceability || false;
+
+            // Navigation buttons data
+            const navigationButtons = [
+                {
+                    title: 'Dashboard',
+                    href: '/admin-dashboard/',
+                    available: isManager
+                },
+                {
+                    title: 'Traceability',
+                    href: '/v2/shipments/',
+                    available: isManager || isTraceability
+                },
+                {
+                    title: 'Lab Analysis',
+                    href: '/v2/laboratory/',
+                    available: isManager || isLaboratory
+                },
+                {
+                    title: 'Trace Batch',
+                    href: '/search-batch/',
+                    available: isManager
+                },
+                {
+                    title: 'Check Grade',
+                    href: '/v2/check-grade/',
+                    available: true
+                }
+            ];
+
+            const availableButtons = navigationButtons.filter(button => button.available);
+
+            if (loading) {
+                return React.createElement(LoadingPage, { 
+                    message: 'Loading...', 
+                    showNavbar: false 
+                });
+            }
+
+            return React.createElement('div', { 
+                className: 'min-h-screen bg-gradient-to-br from-blue-50 via-white to-green-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900' 
+            },
+                // Universal Navbar (show for all users, including unauthenticated)
+                React.createElement(UniversalNavbar, { user, showNavbar: true }),
+                
+                React.createElement('div', { 
+                    className: 'relative flex items-center justify-center px-4 pt-2 min-h-[calc(100vh-5rem)]' 
+                },
+                    // Background decoration
+                    React.createElement('div', { 
+                        className: 'absolute inset-0 overflow-hidden pointer-events-none' 
+                    },
+                        React.createElement('div', { 
+                            className: 'absolute -top-40 -right-40 w-80 h-80 bg-blue-200/20 dark:bg-blue-500/10 rounded-full blur-3xl' 
+                        }),
+                        React.createElement('div', { 
+                            className: 'absolute -bottom-40 -left-40 w-80 h-80 bg-green-200/20 dark:bg-green-500/10 rounded-full blur-3xl' 
+                        })
+                    ),
+
+                    React.createElement('div', { 
+                        className: 'relative z-10 w-full max-w-md mx-auto' 
+                    },
+                        // Time-conscious greeting for authenticated users or title/subtitle for unauthenticated
+                        user ? React.createElement(AuthenticatedGreeting, { user }) : React.createElement(UnauthenticatedWelcome),
+
+                        // Error message
+                        error && React.createElement(window.SUQCD_COMPONENTS.ErrorMessage, { 
+                            message: error,
+                            className: 'mb-6'
+                        }),
+
+                        // Main card
+                        React.createElement('div', { 
+                            className: 'bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-2xl shadow-xl border border-gray-200/50 dark:border-gray-700/50 p-8' 
+                        },
+                            user 
+                                ? React.createElement(AuthenticatedButtons, { buttons: availableButtons })
+                                : React.createElement(UnauthenticatedButtons)
+                        )
+                    )
+                )
+            );
+        }
+
+        // Sub-components
+        function AuthenticatedGreeting({ user }) {
+            return React.createElement('div', { className: 'text-center mb-6' },
+                React.createElement('div', { 
+                    className: 'bg-white/90 dark:bg-gray-800/90 backdrop-blur-sm px-6 py-3 rounded-full shadow-lg border border-gray-200/50 dark:border-gray-700/50' 
+                },
+                    React.createElement('p', { 
+                        className: 'text-sm text-gray-700 dark:text-gray-300 font-medium' 
+                    },
+                        (() => {
+                            const hour = new Date().getHours();
+                            const name = getUserDisplayName(user);
+                            let greeting;
+                            if (hour < 12) greeting = 'Good morning';
+                            else if (hour < 17) greeting = 'Good afternoon';
+                            else greeting = 'Good evening';
+                            return `${greeting}, ${name}!`;
+                        })()
+                    )
+                )
+            );
+        }
+
+        function UnauthenticatedWelcome() {
+            return React.createElement('div', { className: 'text-center mb-6' },
+                React.createElement('h1', { 
+                    className: 'text-3xl font-bold text-gray-900 dark:text-gray-100 mb-3' 
+                }, 'Welcome to 7up QC'),
+                React.createElement('p', { 
+                    className: 'text-gray-600 dark:text-gray-400 leading-relaxed' 
+                }, 'Track shipments quality and hourly lab analysis with our comprehensive quality control system.')
+            );
+        }
+
+        function AuthenticatedButtons({ buttons }) {
+            return React.createElement('div', { className: 'space-y-3' },
+                buttons.map(button =>
+                    React.createElement('a', {
+                        key: button.title,
+                        href: button.href,
+                        className: 'block w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 dark:from-blue-700 dark:to-blue-800 dark:hover:from-blue-600 dark:hover:to-blue-700 text-white px-6 py-4 rounded-xl text-lg font-medium transition-all duration-200 shadow-lg hover:shadow-xl transform hover:scale-[1.02] border-0'
+                    }, button.title)
+                )
+            );
+        }
+
+        function UnauthenticatedButtons() {
+            return React.createElement('div', { className: 'space-y-4' },
+                React.createElement('a', {
+                    href: '/v2/login/',
+                    className: 'block w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white px-6 py-4 rounded-xl font-medium transition-all duration-200 shadow-lg hover:shadow-xl transform hover:scale-[1.02] text-center'
+                }, 'Sign In to Your Account'),
+                React.createElement('a', {
+                    href: '/v2/signup/',
+                    className: 'block w-full bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white px-6 py-4 rounded-xl font-medium transition-all duration-200 shadow-lg hover:shadow-xl transform hover:scale-[1.02] text-center'
+                }, 'Create New Account')
+            );
+        }
+
+        return LandingPage;
+    })();
+
+    // Mount the app
+    const root = ReactDOM.createRoot(document.getElementById('react-root'));
+    root.render(React.createElement(LandingPage));
+</script>
+{% endblock %}

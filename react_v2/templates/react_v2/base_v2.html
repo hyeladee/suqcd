@@ -1,0 +1,146 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SUQCD v2{% endblock %}</title>
+
+    <!-- Favicon -->    
+    <link rel="icon" href="{% static 'img/favicon.ico' %}" type="image/x-icon">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    animation: {
+                        'slide-in': 'slideIn 0.3s ease-out',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- React and Babel from unpkg -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Custom CSS -->
+    <style>
+        /* Prevent initial white flash by applying theme immediately */
+        html {
+            color-scheme: light dark;
+        }
+        html.dark {
+            background-color: rgb(17 24 39); /* gray-900 */
+            color: rgb(243 244 246); /* gray-100 */
+        }
+        html:not(.dark) {
+            background-color: rgb(249 250 251); /* gray-50 */
+            color: rgb(17 24 39); /* gray-900 */
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        .animate-slide-in {
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        /* Loading spinner styles */
+        .loading-spinner {
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+    </style>
+    
+    <!-- Initialize theme before any content loads to prevent white flash -->
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('theme') || 'system';
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const shouldUseDark = savedTheme === 'dark' || (savedTheme === 'system' && prefersDark);
+            document.documentElement.classList.toggle('dark', shouldUseDark);
+        })();
+    </script>
+</head>
+<body class="h-full bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 transition-colors duration-300">
+    <!-- Global API Status Toast -->
+    <div id="globalApiStatus" class="fixed top-20 right-4 z-[9999] px-4 py-3 rounded-lg shadow-lg text-white hidden">
+        <div class="flex items-center gap-2">
+            <span id="globalApiStatusText"></span>
+            <button id="globalApiStatusClose" class="ml-2 text-white hover:text-gray-200">×</button>
+        </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <main id="react-root" class="h-full">
+        <!-- Loading Spinner -->
+        <div class="flex items-center justify-center min-h-screen">
+            <div class="text-center">
+                <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
+                <p class="text-gray-600 dark:text-gray-400">Loading...</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- User Data for React -->
+    <script>
+        window.SUQCD_USER_DATA = {{ request.user|yesno:"{},''" }};
+        {% if request.user.is_authenticated %}
+        window.SUQCD_USER_DATA = {
+            id: {{ request.user.id }},
+            username: "{{ request.user.username }}",
+            email: "{{ request.user.email }}",
+            groups: [{% for group in request.user.groups.all %}"{{ group.name }}"{% if not forloop.last %}, {% endif %}{% endfor %}]
+        };
+        {% endif %}
+    </script>
+
+    <!-- Core Utilities -->
+    {% include 'react_v2/utils/core.html' %}
+    
+    <!-- Theme Management -->
+    {% include 'react_v2/utils/theme.html' %}
+    
+    <!-- API Management -->
+    {% include 'react_v2/utils/api.html' %}
+    
+    <!-- Authentication -->
+    {% include 'react_v2/utils/auth.html' %}
+    
+    <!-- Cache Management -->
+    {% include 'react_v2/utils/cache.html' %}
+    
+    <!-- Date/Time Utilities -->
+    {% include 'react_v2/utils/datetime.html' %}
+    
+    <!-- Common Components -->
+    {% include 'react_v2/components/navbar.html' %}
+    {% include 'react_v2/components/loading.html' %}
+    {% include 'react_v2/components/form.html' %}
+    {% include 'react_v2/components/modal.html' %}
+    {% include 'react_v2/components/table.html' %}
+
+    <!-- Page-specific components and logic -->
+    {% block react_script %}
+    <!-- Page-specific React component will be loaded here -->
+    {% endblock %}
+</body>
+</html>

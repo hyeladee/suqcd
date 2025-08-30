@@ -1,0 +1,169 @@
+<!-- Core Utilities -->
+<script>
+    // CSRF Token
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // Global Toast System
+    const globalApiStatusEl = document.getElementById('globalApiStatus');
+    const globalApiStatusText = document.getElementById('globalApiStatusText');
+    const globalApiStatusClose = document.getElementById('globalApiStatusClose');
+    let globalToastTimeout;
+
+    function showGlobalApi(message, isSuccess) {
+        if (!globalApiStatusEl || !globalApiStatusText) return;
+        globalApiStatusText.textContent = message;
+        globalApiStatusEl.classList.remove('hidden');
+        globalApiStatusEl.classList.toggle('bg-green-600', !!isSuccess);
+        globalApiStatusEl.classList.toggle('bg-red-600', !isSuccess);
+        clearTimeout(globalToastTimeout);
+        globalToastTimeout = setTimeout(() => {
+            globalApiStatusEl.classList.add('hidden');
+        }, 5000);
+    }
+
+    function showGlobalApiError(message) { showGlobalApi(message, false); }
+    function showGlobalApiSuccess(message) { showGlobalApi(message, true); }
+
+    if (globalApiStatusClose) {
+        globalApiStatusClose.addEventListener('click', () => globalApiStatusEl.classList.add('hidden'));
+    }
+
+    // User display utility
+    function getUserDisplayName(user) {
+        if (!user) return '';
+        
+        let displayName = '';
+        if (user.first_name && user.first_name.trim()) {
+            displayName = user.first_name.trim();
+        } else if (user.username) {
+            displayName = user.username;
+        }
+        
+        // Capitalize first letter
+        if (displayName) {
+            return displayName.charAt(0).toUpperCase() + displayName.slice(1).toLowerCase();
+        }
+        
+        return '';
+    }
+
+    // Format utilities
+    function formatDate(date) {
+        if (!date) return '';
+        return new Intl.DateTimeFormat('en-US', {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric'
+        }).format(new Date(date));
+    }
+
+    function formatDateTime(datetime) {
+        if (!datetime) return '';
+        return new Intl.DateTimeFormat('en-US', {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        }).format(new Date(datetime));
+    }
+
+    // Validation utilities
+    function validateEmail(email) {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    }
+
+    function validatePassword(password) {
+        return password && password.length >= 8;
+    }
+
+    // Error handling utility
+    function getUserFriendlyErrorMessage(status, errorData) {
+        // First check if the API already provided a user-friendly error message
+        if (errorData && errorData.error) {
+            return errorData.error;
+        }
+        
+        // Extract message from various error data formats
+        let detail = '';
+        if (typeof errorData === 'string') {
+            detail = errorData;
+        } else if (errorData && errorData.detail) {
+            detail = errorData.detail;
+        } else if (errorData && errorData.message) {
+            detail = errorData.message;
+        } else if (Array.isArray(errorData) && errorData.length > 0) {
+            const first = errorData[0];
+            detail = typeof first === 'string' ? first : '';
+        } else if (typeof errorData === 'object' && errorData !== null) {
+            // Extract field-specific errors
+            const parts = [];
+            for (const [k, v] of Object.entries(errorData)) {
+                if (Array.isArray(v) && v.length > 0) {
+                    parts.push(typeof v[0] === 'string' ? v[0] : '');
+                } else if (typeof v === 'string') {
+                    parts.push(v);
+                }
+            }
+            if (parts.length) detail = parts.join('; ');
+        }
+        
+        // If we have a clean detail message without technical jargon, use it
+        if (detail && !detail.includes('HTTP') && !detail.includes('status') && !detail.includes('code')) {
+            return detail;
+        }
+        
+        // Otherwise, provide user-friendly messages based on status code
+        switch (status) {
+            case 400:
+                return 'Invalid request. Please check your input and try again.';
+            case 401:
+                return 'Authentication required. Please log in and try again.';
+            case 403:
+                return 'You do not have permission to perform this action.';
+            case 404:
+                return 'The requested resource was not found.';
+            case 409:
+                return 'This action conflicts with existing data.';
+            case 422:
+                return 'Invalid data provided. Please check your input.';
+            case 429:
+                return 'Too many requests. Please wait a moment and try again.';
+            case 500:
+                return 'A server error occurred. Please try again later.';
+            case 502:
+            case 503:
+            case 504:
+                return 'The service is temporarily unavailable. Please try again later.';
+            default:
+                return 'An unexpected error occurred. Please try again later.';
+        }
+    }
+
+    // Expose core utilities globally
+    window.SUQCD_UTILS = {
+        getCookie,
+        showGlobalApi,
+        showGlobalApiError,
+        showGlobalApiSuccess,
+        getUserDisplayName,
+        formatDate,
+        formatDateTime,
+        validateEmail,
+        validatePassword,
+        getUserFriendlyErrorMessage
+    };
+</script>

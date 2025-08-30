@@ -1,0 +1,171 @@
+<!-- Authentication -->
+<script>
+    // Token management
+    const AUTH_STORAGE_KEY = 'suqcd_auth';
+    
+    function getAuthTokens() {
+        try {
+            const auth = localStorage.getItem(AUTH_STORAGE_KEY);
+            return auth ? JSON.parse(auth) : null;
+        } catch (e) {
+            localStorage.removeItem(AUTH_STORAGE_KEY);
+            return null;
+        }
+    }
+    
+    function setAuthTokens(tokens) {
+        localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(tokens));
+    }
+    
+    function removeAuthTokens() {
+        localStorage.removeItem(AUTH_STORAGE_KEY);
+    }
+    
+    function isTokenExpired(token) {
+        if (!token) return true;
+        try {
+            const payload = JSON.parse(atob(token.split('.')[1]));
+            return Date.now() >= payload.exp * 1000;
+        } catch (e) {
+            return true;
+        }
+    }
+    
+    // Authentication API functions
+    async function loginUser(username, password) {
+        console.log('Attempting login for user:', username);
+        try {
+            const response = await window.SUQCD_API.fetch('/api/auth/login/', {
+                method: 'POST',
+                body: JSON.stringify({ username, password })
+            });
+            
+            if (response.access) {
+                console.log('Login successful for user:', username);
+                setAuthTokens({
+                    access: response.access,
+                    refresh: response.refresh
+                });
+                window.dispatchEvent(new CustomEvent('auth:login', { detail: response.user }));
+                return response;
+            }
+            console.error('Login failed for user:', username, 'Response:', response);
+            throw new Error(response.error || 'Login failed');
+        } catch (error) {
+            console.error('Login error for user:', username, error);
+            throw error;
+        }
+    }
+    
+    async function signupUser(userData) {
+        console.log('Attempting signup for user:', userData.username);
+        try {
+            const response = await window.SUQCD_API.fetch('/api/auth/signup/', {
+                method: 'POST',
+                body: JSON.stringify(userData)
+            });
+            
+            if (response.access) {
+                console.log('Signup successful for user:', userData.username);
+                setAuthTokens({
+                    access: response.access,
+                    refresh: response.refresh
+                });
+                window.dispatchEvent(new CustomEvent('auth:login', { detail: response.user }));
+                return response;
+            }
+            console.error('Signup failed for user:', userData.username, 'Response:', response);
+            throw new Error(response.error || 'Signup failed');
+        } catch (error) {
+            console.error('Signup error for user:', userData.username, error);
+            throw error;
+        }
+    }
+    
+    async function logoutUser() {
+        console.log('Logging out user...');
+        const auth = getAuthTokens();
+        if (auth && auth.refresh) {
+            try {
+                await window.SUQCD_API.fetchWithAuth('/api/auth/logout/', {
+                    method: 'POST',
+                    body: JSON.stringify({ refresh: auth.refresh })
+                });
+                console.log('Logout API call successful');
+            } catch (e) {
+                console.warn('Logout API call failed (ignoring):', e);
+                // Ignore logout API errors
+            }
+        }
+        removeAuthTokens();
+        window.dispatchEvent(new CustomEvent('auth:logout'));
+        console.log('User logged out successfully');
+    }
+    
+    async function getCurrentUser(suppressErrors = false) {
+        console.log('Getting current user profile...');
+        try {
+            // First try with JWT authentication
+            const response = await window.SUQCD_API.fetchWithAuth('/api/auth/profile/', suppressErrors ? { suppressGlobalError: true } : {});
+            console.log('Current user profile retrieved successfully');
+            return response;
+        } catch (error) {
+            console.log('JWT auth failed, trying session auth fallback...');
+            // If JWT auth fails, try session-based auth as fallback
+            try {
+                const sessionResponse = await window.SUQCD_API.fetch('/api/auth/profile/', suppressErrors ? { suppressGlobalError: true } : {});
+                console.log('Current user profile retrieved via session auth');
+                return sessionResponse;
+            } catch (sessionError) {
+                if (!suppressErrors) {
+                    console.error('Both JWT and session auth failed:', sessionError);
+                }
+                removeAuthTokens();
+                throw sessionError;
+            }
+        }
+    }
+
+    async function requestPasswordReset(email) {
+        return await window.SUQCD_API.fetch('/api/auth/password-reset/', {
+            method: 'POST',
+            body: JSON.stringify({ email })
+        });
+    }
+
+    async function confirmPasswordReset(uid, token, password) {
+        return await window.SUQCD_API.fetch('/api/auth/password-reset/confirm/', {
+            method: 'POST',
+            body: JSON.stringify({ uid, token, password })
+        });
+    }
+    
+    // Expose authentication functions globally
+    window.SUQCD_AUTH = {
+        login: loginUser,
+        signup: signupUser,
+        logout: logoutUser,
+        getCurrentUser: getCurrentUser,
+        requestPasswordReset: requestPasswordReset,
+        confirmPasswordReset: confirmPasswordReset,
+        getTokens: getAuthTokens,
+        setTokens: setAuthTokens,
+        removeTokens: removeAuthTokens,
+        isTokenExpired: isTokenExpired,
+        isAuthenticated: async (suppressErrors = false) => {
+            // First check JWT tokens
+            const auth = getAuthTokens();
+            if (auth && auth.access && !isTokenExpired(auth.access)) {
+                return true;
+            }
+            
+            // If no valid JWT tokens, try session-based auth
+            try {
+                await window.SUQCD_API.fetch('/api/auth/profile/', suppressErrors ? { suppressGlobalError: true } : {});
+                return true;
+            } catch (error) {
+                return false;
+            }
+        }
+    };
+</script>
