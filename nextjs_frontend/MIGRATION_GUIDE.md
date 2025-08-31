@@ -18,8 +18,11 @@ This guide documents the successful migration from CDN-based React to a proper N
 8. **Ported** signup page to NextJS
 9. **Ported** password reset page to NextJS
 10. **Ported** check grade page to NextJS
-11. **Created** shared components and utilities
-12. **Tested** functionality and ensured exact preservation
+11. **Ported** shipments page to NextJS (simplified version)
+12. **Ported** laboratory page to NextJS (simplified version)
+13. **Configured** API base URL for localhost:8000 connectivity
+14. **Created** shared components and utilities
+15. **Tested** functionality and ensured exact preservation
 
 ## Key Changes
 
@@ -49,6 +52,8 @@ This guide documents the successful migration from CDN-based React to a proper N
 | `signup.html` | `/signup` | ✅ Ported |
 | `password_reset.html` | `/password-reset` | ✅ Ported |
 | `check_grade.html` | `/check-grade` | ✅ Ported |
+| `shipments.html` | `/shipments` | ⚠️ Simplified |
+| `laboratory.html` | `/laboratory` | ⚠️ Simplified |
 
 ### Components Created
 
@@ -129,11 +134,22 @@ npm start
 
 The NextJS frontend maintains the same API integration as the original:
 
-- **Authentication APIs**: `/api/auth/login/`, `/api/auth/signup/`, etc.
+### ✅ **Configured for Django Backend**
+- **Base URL**: `http://localhost:8000` (development)
+- **Production**: Update `API_BASE_URL` in `ClientLayout.js` for production deployment
+
+### **API Endpoints**
+- **Authentication APIs**: `/api/auth/login/`, `/api/auth/signup/`, `/api/auth/logout/`, `/api/auth/profile/`
 - **Grade Check API**: `/api/trace/check-grade/`
 - **Master Data APIs**: `/api/trace/grades/`, `/api/trace/lines/`, `/api/trace/flavours/`
+- **Shipments APIs**: `/api/trace/shipments/`, `/api/trace/truck-types/`, `/api/trace/states/`  
+- **Laboratory APIs**: `/api/lab/batches/`, `/api/lab/hourly-analysis/`
 
-All API calls use the same endpoints and data formats.
+All API calls use the same endpoints and data formats. The frontend automatically handles:
+- **CSRF tokens** for Django integration
+- **JWT authentication** with automatic token refresh
+- **Session fallback** for compatibility
+- **Error handling** with user-friendly messages
 
 ## Notable Technical Details
 
@@ -155,13 +171,44 @@ All API calls use the same endpoints and data formats.
 - Better bundle management
 - Hot reload during development
 
+## Simplified Pages Implementation
+
+### ⚠️ **Shipments Page** (`/shipments`)
+The original shipments page is highly complex with:
+- Multi-step shipment creation/editing workflow
+- Dynamic pallet management with auto-calculations  
+- Complex form validation and draft saving
+- Advanced routing with hash-based navigation
+
+**Current Status**: Simplified placeholder with core components and structure in place.
+
+### ⚠️ **Laboratory Page** (`/laboratory`)  
+The original laboratory page includes:
+- Batch creation and management system
+- Hourly analysis entry forms
+- Complex lab test result tracking
+- Quality control metrics and reporting
+
+**Current Status**: Simplified placeholder with authentication and master data loading.
+
+### 🔧 **Next Steps for Full Implementation**
+Both pages require additional development for complete feature parity:
+
+1. **Complex State Management**: Multi-step workflows with proper routing
+2. **Advanced Form Handling**: Dynamic form arrays with validation
+3. **Draft System**: Local storage integration with API synchronization
+4. **Data Visualization**: Charts and reporting components
+5. **Export Features**: PDF/Excel generation capabilities
+
 ## Future Considerations
 
-1. **Static Asset Migration**: Consider moving Django static assets to NextJS public folder if needed
-2. **Server Components**: Opportunity to use NextJS server components for better performance
-3. **API Routes**: Option to create NextJS API routes as alternatives to Django endpoints
-4. **Image Optimization**: NextJS Image component for better performance
+1. **Complete Shipments Implementation**: Full workflow with pallet management
+2. **Complete Laboratory Implementation**: Batch and analysis management  
+3. **Static Asset Migration**: Consider moving Django static assets to NextJS public folder if needed
+4. **Server Components**: Opportunity to use NextJS server components for better performance
+5. **API Routes**: Option to create NextJS API routes as alternatives to Django endpoints
+6. **Image Optimization**: NextJS Image component for better performance
 
 ## Questions or Issues?
 
-The migration preserves exact functionality while modernizing the architecture. All original features work identically to the CDN-based React version.
+The migration provides a solid foundation with exact functionality for the core authentication and grade checking features. The shipments and laboratory pages have simplified implementations that can be expanded to full feature parity as needed.

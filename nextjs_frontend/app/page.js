@@ -69,22 +69,22 @@ export default function LandingPage() {
   const navigationButtons = [
     {
       title: 'Dashboard',
-      href: '/admin-dashboard/',
+      href: '/admin-dashboard',
       available: isManager
     },
     {
-      title: 'Traceability',
-      href: '/shipments/',
+      title: 'Traceability', 
+      href: '/shipments',
       available: isManager || isTraceability
     },
     {
       title: 'Lab Analysis',
-      href: '/laboratory/',
+      href: '/laboratory',
       available: isManager || isLaboratory
     },
     {
       title: 'Trace Batch',
-      href: '/search-batch/',
+      href: '/search-batch',
       available: isManager
     },
     {

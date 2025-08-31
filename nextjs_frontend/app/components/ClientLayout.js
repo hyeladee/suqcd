@@ -26,8 +26,22 @@ export default function ClientLayout({ children }) {
       return cookieValue;
     }
 
+    // API Configuration
+    const API_BASE_URL = process.env.NODE_ENV === 'production' 
+      ? 'https://your-production-domain.com'  // Update this for production
+      : 'http://localhost:8000';
+
+    // Helper function to ensure full URL
+    const getFullUrl = (endpoint) => {
+      if (endpoint.startsWith('http')) {
+        return endpoint;
+      }
+      return `${API_BASE_URL}${endpoint.startsWith('/') ? endpoint : '/' + endpoint}`;
+    };
+
     // Global API Function
     async function fetchFromAPI(endpoint, options = {}) {
+      const fullUrl = getFullUrl(endpoint);
       const csrftoken = getCookie('csrftoken');
       const defaultHeaders = { 'Content-Type': 'application/json' };
 
@@ -39,7 +53,7 @@ export default function ClientLayout({ children }) {
       options.credentials = 'include';
 
       try {
-        const response = await fetch(endpoint, options);
+        const response = await fetch(fullUrl, options);
         if (!response.ok) {
           let errorData;
           try { 
@@ -52,7 +66,7 @@ export default function ClientLayout({ children }) {
           let userMessage = getUserFriendlyErrorMessage(response.status, errorData);
           
           // Log technical details for debugging
-          console.error(`API Error ${response.status} from ${endpoint}:`, errorData);
+          console.error(`API Error ${response.status} from ${fullUrl}:`, errorData);
           
           const err = new Error(userMessage);
           err.status = response.status;
@@ -62,7 +76,7 @@ export default function ClientLayout({ children }) {
         if (response.status === 204) return null;
         return response.json();
       } catch (error) {
-        console.error(`Fetch error from ${endpoint}:`, error);
+        console.error(`Fetch error from ${fullUrl}:`, error);
         if (!(options && options.suppressGlobalError && (error.status === 404 || error.status === 400 || error.status === 403))) {
           showGlobalApiError(error.message);
         }
@@ -477,7 +491,7 @@ export default function ClientLayout({ children }) {
           console.log('Access token expired, attempting refresh...');
           // Try to refresh token
           try {
-            const refreshResponse = await fetch('/api/auth/token/refresh/', {
+            const refreshResponse = await fetch(getFullUrl('/api/auth/token/refresh/'), {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ refresh: auth.refresh })
