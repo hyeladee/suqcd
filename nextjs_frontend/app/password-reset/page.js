@@ -93,7 +93,7 @@ export default function PasswordResetPage() {
                 Reset Password
               </h1>
               <p className="text-gray-600 dark:text-gray-400">
-                Enter your email address and we'll send you password reset instructions
+                Enter your email address and we&apos;ll send you password reset instructions
               </p>
             </div>
 

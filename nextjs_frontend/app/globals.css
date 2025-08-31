@@ -4,13 +4,26 @@
 html {
   color-scheme: light dark;
 }
-html.dark {
-  background-color: rgb(17 24 39); /* gray-900 */
-  color: rgb(243 244 246); /* gray-100 */
+
+/* Apply theme classes immediately to prevent flashing */
+:root {
+  --background: rgb(249 250 251);
+  --foreground: rgb(17 24 39);
 }
-html:not(.dark) {
-  background-color: rgb(249 250 251); /* gray-50 */
-  color: rgb(17 24 39); /* gray-900 */
+
+html.dark {
+  --background: rgb(17 24 39);
+  --foreground: rgb(243 244 246);
+}
+
+html {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
 }
 
 @keyframes slideIn {

@@ -27,9 +27,10 @@ export default function ClientLayout({ children }) {
     }
 
     // API Configuration
-    const API_BASE_URL = process.env.NODE_ENV === 'production' 
-      ? 'https://your-production-domain.com'  // Update this for production
-      : 'http://localhost:8000';
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 
+      (process.env.NODE_ENV === 'production' 
+        ? 'https://7up.fly.dev'
+        : 'http://localhost:8000');
 
     // Helper function to ensure full URL
     const getFullUrl = (endpoint) => {
