@@ -155,27 +155,18 @@ REST_FRAMEWORK = {
 
 # CSRF Configuration for Cross-Domain Frontend
 CSRF_TRUSTED_ORIGINS = [
-    "https://7up.fly.dev", 
     "http://localhost:3000",
-    "http://localhost:3001", 
     "http://127.0.0.1:3000",
-    "http://127.0.0.1:3001",
-    # Add your production frontend domain here
+    "https://7up.fly.dev",
     "https://qc7up.pages.dev",
-    'https://c1d79e53.qc7up.pages.dev',
 ]
 
 # CORS Configuration for API Access
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:3000",
-    "http://localhost:3001", 
     "http://127.0.0.1:3000",
-    "http://127.0.0.1:3001",
-    "http://localhost:8001",  # Django dev server
-    "http://127.0.0.1:8001",
-    # Add your production frontend domain here
+    "https://7up.fly.dev",
     "https://qc7up.pages.dev",
-    'https://c1d79e53.qc7up.pages.dev',
 ]
 
 CORS_ALLOW_CREDENTIALS = True
