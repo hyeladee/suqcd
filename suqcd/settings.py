@@ -162,6 +162,7 @@ CSRF_TRUSTED_ORIGINS = [
     "http://127.0.0.1:3001",
     # Add your production frontend domain here
     "https://qc7up.pages.dev",
+    'https://c1d79e53.qc7up.pages.dev',
 ]
 
 # CORS Configuration for API Access
@@ -174,6 +175,7 @@ CORS_ALLOWED_ORIGINS = [
     "http://127.0.0.1:8001",
     # Add your production frontend domain here
     "https://qc7up.pages.dev",
+    'https://c1d79e53.qc7up.pages.dev',
 ]
 
 CORS_ALLOW_CREDENTIALS = True
