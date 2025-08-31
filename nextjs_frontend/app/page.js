@@ -1,103 +1,195 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              app/page.js
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+import { useState, useEffect } from 'react';
+import UniversalNavbar from './components/UniversalNavbar';
+import Link from 'next/link';
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+export default function LandingPage() {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    // Check for error in URL params
+    const urlParams = new URLSearchParams(window.location.search);
+    const errorCode = urlParams.get('error');
+    if (errorCode === '403') {
+      setError('Access denied. You don\'t have permission to access that page.');
+    }
+  }, []);
+
+  useEffect(() => {
+    // Check if user is authenticated using JWT tokens
+    const checkAuth = async () => {
+      try {
+        // Check authentication status with error suppression for landing page
+        if (typeof window !== 'undefined' && window.SUQCD_AUTH) {
+          const isAuth = await window.SUQCD_AUTH.isAuthenticated(true);
+          if (isAuth) {
+            const response = await window.SUQCD_AUTH.getCurrentUser(true);
+            setUser(response.user);
+          }
+        }
+      } catch (error) {
+        // Silently handle auth check failures on landing page
+        // No need to show error toasts for unauthenticated users
+        console.log('User not authenticated, showing login options');
+      }
+      setLoading(false);
+    };
+
+    checkAuth();
+
+    // Listen for auth events
+    const handleLogin = (event) => {
+      setUser(event.detail);
+    };
+
+    const handleLogout = () => {
+      setUser(null);
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('auth:login', handleLogin);
+      window.addEventListener('auth:logout', handleLogout);
+
+      return () => {
+        window.removeEventListener('auth:login', handleLogin);
+        window.removeEventListener('auth:logout', handleLogout);
+      };
+    }
+  }, []);
+
+  // Check user permissions
+  const isManager = user?.is_manager || false;
+  const isLaboratory = user?.is_laboratory || false;
+  const isTraceability = user?.is_traceability || false;
+
+  // Navigation buttons data
+  const navigationButtons = [
+    {
+      title: 'Dashboard',
+      href: '/admin-dashboard/',
+      available: isManager
+    },
+    {
+      title: 'Traceability',
+      href: '/shipments/',
+      available: isManager || isTraceability
+    },
+    {
+      title: 'Lab Analysis',
+      href: '/laboratory/',
+      available: isManager || isLaboratory
+    },
+    {
+      title: 'Trace Batch',
+      href: '/search-batch/',
+      available: isManager
+    },
+    {
+      title: 'Check Grade',
+      href: '/check-grade',
+      available: true
+    }
+  ];
+
+  const availableButtons = navigationButtons.filter(button => button.available);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
+          <p className="text-gray-600 dark:text-gray-400">Loading...</p>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-green-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
+      {/* Universal Navbar (show for all users, including unauthenticated) */}
+      <UniversalNavbar user={user} showNavbar={true} />
+      
+      <div className="relative flex items-center justify-center px-4 pt-2 min-h-[calc(100vh-5rem)]">
+        {/* Background decoration */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute -top-40 -right-40 w-80 h-80 bg-blue-200/20 dark:bg-blue-500/10 rounded-full blur-3xl"></div>
+          <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-green-200/20 dark:bg-green-500/10 rounded-full blur-3xl"></div>
+        </div>
+
+        <div className="relative z-10 w-full max-w-md mx-auto">
+          {/* Time-conscious greeting for authenticated users or title/subtitle for unauthenticated */}
+          {user ? (
+            <div className="text-center mb-6">
+              <div className="bg-white/90 dark:bg-gray-800/90 backdrop-blur-sm px-6 py-3 rounded-full shadow-lg border border-gray-200/50 dark:border-gray-700/50">
+                <p className="text-sm text-gray-700 dark:text-gray-300 font-medium">
+                  {(() => {
+                    const hour = new Date().getHours();
+                    const name = typeof window !== 'undefined' && window.SUQCD_UTILS 
+                      ? window.SUQCD_UTILS.getUserDisplayName(user) 
+                      : '';
+                    let greeting;
+                    if (hour < 12) greeting = 'Good morning';
+                    else if (hour < 17) greeting = 'Good afternoon';
+                    else greeting = 'Good evening';
+                    return `${greeting}, ${name}!`;
+                  })()} 
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="text-center mb-6">
+              <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-3">
+                Welcome to 7up QC
+              </h1>
+              <p className="text-gray-600 dark:text-gray-400 leading-relaxed">
+                Track shipments quality and hourly lab analysis with our comprehensive quality control system.
+              </p>
+            </div>
+          )}
+
+          {/* Error message */}
+          {error && (
+            <div className="mb-6 p-4 bg-red-50/80 dark:bg-red-900/20 backdrop-blur-sm border border-red-200/50 dark:border-red-800/50 rounded-xl text-red-700 dark:text-red-300 text-sm text-center shadow-lg">
+              {error}
+            </div>
+          )}
+
+          {/* Main card */}
+          <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-2xl shadow-xl border border-gray-200/50 dark:border-gray-700/50 p-8">
+            {user ? (
+              <div className="space-y-3">
+                {availableButtons.map(button => (
+                  <Link
+                    key={button.title}
+                    href={button.href}
+                    className="block w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 dark:from-blue-700 dark:to-blue-800 dark:hover:from-blue-600 dark:hover:to-blue-700 text-white px-6 py-4 rounded-xl text-lg font-medium transition-all duration-200 shadow-lg hover:shadow-xl transform hover:scale-[1.02] border-0 text-center"
+                  >
+                    {button.title}
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <Link
+                  href="/login"
+                  className="block w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white px-6 py-4 rounded-xl font-medium transition-all duration-200 shadow-lg hover:shadow-xl transform hover:scale-[1.02] text-center"
+                >
+                  Sign In to Your Account
+                </Link>
+                <Link
+                  href="/signup"
+                  className="block w-full bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white px-6 py-4 rounded-xl font-medium transition-all duration-200 shadow-lg hover:shadow-xl transform hover:scale-[1.02] text-center"
+                >
+                  Create New Account
+                </Link>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
