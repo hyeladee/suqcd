@@ -174,6 +174,13 @@ function CheckGradeApp() {
       if (typeof window !== 'undefined' && window.fetchFromAPIWithAuth) {
         const response = await window.fetchFromAPIWithAuth(`${API_ENDPOINTS.checkGrade}?${params.toString()}`, {
           suppressGlobalError: true
+        }).catch(error => {
+          // Handle expected 404s gracefully - grade not found is normal
+          if (error.status === 404) {
+            console.log('No grade found for the provided parameters');
+            return null;
+          }
+          throw error;
         });
 
         if (response && response.grade) {

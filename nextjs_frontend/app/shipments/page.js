@@ -444,6 +444,241 @@ function PalletCard({ id, serial, onDelete, onDuplicate, focusOnRender, initialD
   );
 }
 
+// ViewShipment Component (complete React frontend version)
+function ViewShipment({ shipmentId, onBack, masterData }) {
+  const [shipment, setShipment] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const loadShipment = async () => {
+      try {
+        // Try local storage first
+        const drafts = JSON.parse(localStorage.getItem('shipmentDrafts') || '[]');
+        const localShipment = drafts.find(s => s.id === shipmentId);
+        
+        if (localShipment) {
+          setShipment(localShipment);
+          setLoading(false);
+          return;
+        }
+
+        // Try API
+        if (typeof window !== 'undefined' && window.fetchFromAPIWithAuth) {
+          const res = await window.fetchFromAPIWithAuth(`${API_ENDPOINTS.shipments}${shipmentId}/`);
+          setShipment(res);
+          setLoading(false);
+          return;
+        }
+      } catch (e) {
+        // fall back to local
+      }
+
+      // Not found
+      setShipment(null);
+      setLoading(false);
+    };
+
+    loadShipment();
+  }, [shipmentId]);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
+          <p className="text-gray-600 dark:text-gray-400">Loading shipment...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!shipment) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <p className="text-gray-600 dark:text-gray-400">Shipment not found</p>
+          <button
+            onClick={onBack}
+            className="mt-4 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium transition-colors"
+          >
+            Back to List
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const pallets = shipment.pallets || shipment.cards || [];
+
+  return (
+    <div className="min-h-full">
+      {/* Header */}
+      <div className="sticky top-0 bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm border-b border-gray-200/50 dark:border-gray-700/50 z-10">
+        <div className="max-w-7xl mx-auto px-4 py-3">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={onBack}
+              className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-400 rounded-lg transition-colors"
+            >
+              ← Back
+            </button>
+            <div>
+              <h1 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                {`${shipment.truck_number || shipment.truckNumber || 'No Truck'} - ${shipment.dealer || 'No Dealer'}`}
+              </h1>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 py-6">
+        <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6 shadow-sm dark:shadow-none mb-6">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Shipment Information</h2>
+          
+          {/* Row 1: Loading Date and Grade */}
+          <div className="grid grid-cols-2 gap-4 mb-4">
+            <div>
+              <p className="text-sm text-gray-600 dark:text-gray-300 mb-1">Loading Date</p>
+              <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                {shipment.loading_date ? formatDateDDMMYYYY(shipment.loading_date) : 
+                 (shipment.loadingDate ? formatDateDDMMYYYY(shipment.loadingDate) : '-')}
+              </p>
+            </div>
+            <div>
+              <p className="text-sm text-gray-600 dark:text-gray-300 mb-1">Grade</p>
+              <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                {(() => {
+                  const gradeObj = masterData.gradesById?.[shipment.grade];
+                  return gradeObj ? `${gradeObj.grade} - ${gradeObj.name}` : (shipment.grade || '-');
+                })()}
+              </p>
+            </div>
+          </div>
+          
+          {/* Row 2: Truck Number, Truck Type, Quantity */}
+          <div className="grid grid-cols-5 gap-4 mb-4">
+            <div className="col-span-2">
+              <p className="text-sm text-gray-600 dark:text-gray-300 mb-1">Truck Number</p>
+              <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 font-mono">
+                {shipment.truck_number || shipment.truckNumber || '-'}
+              </p>
+            </div>
+            <div className="col-span-2">
+              <p className="text-sm text-gray-600 dark:text-gray-300 mb-1">Truck Type</p>
+              <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                {masterData.truckTypesById?.[shipment.truck_type || shipment.truckType]?.type || '-'}
+              </p>
+            </div>
+            <div className="col-span-1">
+              <p className="text-sm text-gray-600 dark:text-gray-300 mb-1">Quantity</p>
+              <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 text-center">
+                {shipment.pallet_quantity || shipment.palletQuantity || '-'}
+              </p>
+            </div>
+          </div>
+          
+          {/* Row 3: Dealer, State, Address */}
+          <div className="grid grid-cols-3 lg:grid-cols-12 gap-4 mb-4">
+            <div className="col-span-2 lg:col-span-6">
+              <p className="text-sm text-gray-600 dark:text-gray-300 mb-1">Dealer</p>
+              <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{shipment.dealer || '-'}</p>
+            </div>
+            <div className="col-span-1 lg:col-span-3">
+              <p className="text-sm text-gray-600 dark:text-gray-300 mb-1">State</p>
+              <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                {masterData.statesById?.[shipment.state]?.state || '-'}
+              </p>
+            </div>
+            <div className="col-span-3 lg:col-span-3">
+              <p className="text-sm text-gray-600 dark:text-gray-300 mb-1">Address</p>
+              <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                {shipment.Address || shipment.destination || '-'}
+              </p>
+            </div>
+          </div>
+          
+          {/* Remarks section */}
+          {shipment.remarks && (
+            <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
+              <p className="text-sm text-gray-500 dark:text-gray-400 mb-2">Remarks</p>
+              <p className="text-sm text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-gray-700/50 rounded-md p-3">
+                {shipment.remarks}
+              </p>
+            </div>
+          )}
+        </div>
+
+        <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6 shadow-sm dark:shadow-none">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">{`Pallets (${pallets.length})`}</h2>
+          {pallets.length > 0 ? (
+            <div className="grid gap-4 grid-cols-1 lg:grid-cols-2">
+              {pallets.map((p, idx) => (
+                <div key={p.id || idx} className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                      {masterData.flavoursById?.[p.flavour || p.initialData?.flavour]?.display_name || 'Unknown Flavour'}
+                    </h3>
+                    <span className="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs">
+                      {`Grade: ${masterData.gradesById?.[p.grade || p.initialData?.grade]?.grade || p.grade || p.initialData?.grade || '-'}`}
+                    </span>
+                  </div>
+                  <div className="mt-3 p-3 rounded-lg bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-700 dark:to-gray-600 border border-gray-200 dark:border-gray-600">
+                    <h4 className="text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide mb-2 text-center">Date Code Information</h4>
+                    <DatecodeDisplay
+                      batchNumber={p.batch_number || p.initialData?.batchNumber}
+                      line={p.line || p.initialData?.line}
+                      productionDate={p.prod_date || p.initialData?.productionDate}
+                      expiryDate={p.bb_date || p.initialData?.expiryDate}
+                      productionTime={(p.prod_time || p.initialData?.productionTime || '').toString().slice(0,5)}
+                      masterData={masterData}
+                      className="text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 p-2 rounded-lg border text-center"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-gray-500 dark:text-gray-400 text-center py-8">No pallets in this shipment</p>
+          )}
+        </div>
+        
+        {/* Action Buttons */}
+        <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6 shadow-sm dark:shadow-none mt-6">
+          <div className="flex flex-col sm:flex-row gap-3 sm:justify-end">
+            <button
+              onClick={async () => {
+                if (!window.confirm('Delete this shipment?')) return;
+                if (typeof shipmentId === 'number') {
+                  try { 
+                    if (typeof window !== 'undefined' && window.fetchFromAPIWithAuth) {
+                      await window.fetchFromAPIWithAuth(`${API_ENDPOINTS.shipments}${shipmentId}/`, { method: 'DELETE' }); 
+                      onBack(); 
+                    }
+                  } catch(e) {}
+                } else {
+                  const drafts = JSON.parse(localStorage.getItem('shipmentDrafts') || '[]');
+                  const filtered = drafts.filter(d => d.id !== shipmentId);
+                  localStorage.setItem('shipmentDrafts', JSON.stringify(filtered));
+                  onBack();
+                }
+              }}
+              className="px-4 py-2.5 bg-red-50 hover:bg-red-100 dark:bg-red-900/20 dark:hover:bg-red-800/30 text-red-700 dark:text-red-300 rounded-lg transition-colors text-sm font-medium border border-red-200 dark:border-red-700 order-1"
+            >
+              Delete
+            </button>
+            <button
+              onClick={() => window.location.hash = `#edit/${shipment.id || shipmentId}`}
+              className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 text-white rounded-lg transition-colors text-sm font-medium border border-blue-600 dark:border-blue-700 order-2"
+            >
+              Edit
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // Utility function to detect shipment type (from React frontend)
 function getShipmentType(shipmentId, draftData = null) {
   if (!shipmentId) return { isNew: true, isApiShipment: false, isDraft: false, originalShipmentId: null };
@@ -789,12 +1024,12 @@ function ShipmentEditor({ shipmentId, onBack, masterData }) {
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 py-6">
-        {/* Shipment Details Form */}
+        {/* Shipment Details Form - Exact React Frontend Layout */}
         <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6 shadow-sm dark:shadow-none mb-6">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Shipment Details</h2>
           
-          {/* Basic Form Fields */}
-          <div className="grid grid-cols-2 gap-4 mb-4">
+          {/* Row 1: Loading Date and Grade (1/2 each) */}
+          <div className="grid grid-cols-2 gap-3 mb-4">
             <div className="relative">
               <label className="absolute -top-2 left-3 text-sm bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20">
                 Loading Date
@@ -808,20 +1043,68 @@ function ShipmentEditor({ shipmentId, onBack, masterData }) {
             </div>
             <div className="relative">
               <label className="absolute -top-2 left-3 text-sm bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20">
+                Grade
+              </label>
+              <select
+                value={shipmentData.grade}
+                onChange={(e) => handleInputChange('grade', e.target.value)}
+                className="w-full rounded-lg border border-gray-300 dark:border-gray-600 p-2.5 text-base bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+              >
+                <option value="">Select Grade</option>
+                {masterData.grades.map(g => (
+                  <option key={g.id} value={g.id}>{`${g.grade} - ${g.name}`}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Row 2: Truck Number, Truck Type, Quantity (2/5, 2/5, 1/5) */}
+          <div className="grid grid-cols-5 gap-3 mb-4">
+            <div className="relative col-span-2">
+              <label className="absolute -top-2 left-3 text-sm bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20">
                 Truck Number
               </label>
               <input
                 type="text"
                 value={shipmentData.truckNumber}
                 onChange={(e) => handleInputChange('truckNumber', e.target.value)}
-                className="w-full rounded-lg border border-gray-300 dark:border-gray-600 p-2.5 text-base bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+                className="w-full rounded-lg border border-gray-300 dark:border-gray-600 p-3 text-base bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors font-mono"
                 placeholder="ABC-123"
+              />
+            </div>
+            <div className="relative col-span-2">
+              <label className="absolute -top-2 left-3 text-sm bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20">
+                Truck Type
+              </label>
+              <select
+                value={shipmentData.truckType}
+                onChange={(e) => handleInputChange('truckType', e.target.value)}
+                className="w-full rounded-lg border border-gray-300 dark:border-gray-600 p-2.5 text-base bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+              >
+                <option value="">Select Type</option>
+                {masterData.truckTypes.map(t => (
+                  <option key={t.id} value={t.id}>{t.type}</option>
+                ))}
+              </select>
+            </div>
+            <div className="relative col-span-1">
+              <label className="absolute -top-2 left-3 text-sm bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20">
+                Qty
+              </label>
+              <input
+                type="number"
+                value={shipmentData.palletQuantity}
+                onChange={(e) => handleInputChange('palletQuantity', e.target.value)}
+                className="w-full rounded-lg border border-gray-300 dark:border-gray-600 p-3 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors text-center"
+                placeholder="0"
+                min="1"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="relative">
+          {/* Row 3: Dealer, State, Address (keeping same proportions as before) */}
+          <div className="grid grid-cols-3 lg:grid-cols-12 gap-3 mb-4">
+            <div className="relative col-span-2 lg:col-span-6">
               <label className="absolute -top-2 left-3 text-sm bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20">
                 Dealer
               </label>
@@ -833,7 +1116,22 @@ function ShipmentEditor({ shipmentId, onBack, masterData }) {
                 placeholder="Dealer name"
               />
             </div>
-            <div className="relative">
+            <div className="relative col-span-1 lg:col-span-3">
+              <label className="absolute -top-2 left-3 text-sm bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20">
+                State
+              </label>
+              <select
+                value={shipmentData.state}
+                onChange={(e) => handleInputChange('state', e.target.value)}
+                className="w-full rounded-lg border border-gray-300 dark:border-gray-600 p-2.5 text-base bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+              >
+                <option value="">Select State</option>
+                {masterData.states.map(s => (
+                  <option key={s.id} value={s.id}>{s.state}</option>
+                ))}
+              </select>
+            </div>
+            <div className="relative col-span-3 lg:col-span-3">
               <label className="absolute -top-2 left-3 text-sm bg-white dark:bg-gray-800 px-1 text-gray-600 dark:text-gray-300 z-20">
                 Address
               </label>
@@ -845,6 +1143,20 @@ function ShipmentEditor({ shipmentId, onBack, masterData }) {
                 placeholder="Delivery address"
               />
             </div>
+          </div>
+
+          {/* Row 4: Remarks (full width as text input) */}
+          <div className="relative">
+            <label className="absolute -top-2 left-3 text-xs bg-white dark:bg-gray-800 px-1 text-gray-500 z-10">
+              Remarks
+            </label>
+            <input
+              type="text"
+              value={shipmentData.remarks}
+              onChange={(e) => handleInputChange('remarks', e.target.value)}
+              className="w-full rounded-lg border border-gray-300 dark:border-gray-600 p-3 text-sm bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+              placeholder="Brief additional notes..."
+            />
           </div>
         </div>
 
@@ -1270,25 +1582,11 @@ function ShipmentsApp() {
         )}
         
         {currentView === 'view' && (
-          <div className="max-w-7xl mx-auto px-4 py-6">
-            <div className="text-center py-16">
-              <div className="w-20 h-20 mx-auto mb-4 bg-gray-200 dark:bg-gray-700 rounded-full flex items-center justify-center">
-                <span className="text-3xl">👁️</span>
-              </div>
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-3">
-                View Shipment - Coming Soon
-              </h1>
-              <p className="text-gray-600 dark:text-gray-400 mb-6">
-                The ViewShipment component will display detailed shipment information.
-              </p>
-              <button
-                onClick={handleBack}
-                className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium transition-colors"
-              >
-                Back to List
-              </button>
-            </div>
-          </div>
+          <ViewShipment 
+            shipmentId={selectedShipmentId}
+            onBack={handleBack}
+            masterData={masterData}
+          />
         )}
       </div>
     </div>

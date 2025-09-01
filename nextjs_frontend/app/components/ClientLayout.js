@@ -66,8 +66,10 @@ export default function ClientLayout({ children }) {
           // Get user-friendly error message
           let userMessage = getUserFriendlyErrorMessage(response.status, errorData);
           
-          // Log technical details for debugging
-          console.error(`API Error ${response.status} from ${fullUrl}:`, errorData);
+          // Only log errors that aren't suppressed or are unexpected
+          if (!options.suppressGlobalError || response.status >= 500) {
+            console.error(`API Error ${response.status} from ${fullUrl}:`, errorData);
+          }
           
           const err = new Error(userMessage);
           err.status = response.status;
