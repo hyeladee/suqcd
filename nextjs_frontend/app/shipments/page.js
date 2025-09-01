@@ -1280,23 +1280,33 @@ function ShipmentList({ onNewShipment, onEditShipment, onViewShipment, masterDat
   const drafts = typeof window !== 'undefined' ? JSON.parse(localStorage.getItem('shipmentDrafts') || '[]') : [];
 
   const ShipmentItem = ({ shipment, type }) => {
-    const palletCount = (shipment.pallets?.length) || (shipment.cards?.length) || shipment.pallet_quantity || 0;
+    // Get sub-text information (exactly like React version)
+    const palletQty = (shipment.pallets?.length ?? shipment.cards?.length) || shipment.pallet_quantity || shipment.palletQuantity || 0;
     
-    // Get grade display
-    const gradeDisplay = shipment.grade?.name || 
+    // Access data directly using lookup objects (exactly like React version)
+    const gradeDisplay = shipment.grade?.name || shipment.grade?.grade || 
                         masterData.gradesById?.[shipment.grade]?.name || 
-                        'N/A';
+                        masterData.gradesById?.[shipment.grade]?.grade || '-';
+    const stateDisplay = shipment.state?.state || 
+                        masterData.statesById?.[shipment.state]?.state || '-';
+    const truckTypeDisplay = (shipment.truck_type?.type || shipment.truckType?.type) || 
+                            masterData.truckTypesById?.[shipment.truck_type || shipment.truckType]?.type || 'Unknown';
 
+    // Determine title based on type (exactly like React version)
     const getTitle = () => {
-      const truckNumber = shipment.truck_number || shipment.truckNumber || 'No Truck Number';
+      const truckNumber = shipment.truck_number || shipment.truckNumber || 'No Truck';
       const dealer = shipment.dealer || 'No Dealer';
       
-      const loadingDate = shipment.loading_date || shipment.loadingDate;
-      const dateDisplay = loadingDate 
-        ? formatDateDDMMYYYY(loadingDate) 
-        : 'No Date';
-      
-      return `${truckNumber} --> ${dealer} (${dateDisplay})`;
+      if (type === 'draft') {
+        // For drafts: [truck number] ([loading date]) --> [dealer]
+        const loadingDate = shipment.loading_date 
+          ? formatDateDDMMYYYY(shipment.loading_date) 
+          : (shipment.loadingDate ? formatDateDDMMYYYY(shipment.loadingDate) : 'No Date');
+        return `${truckNumber} (${loadingDate}) --> ${dealer}`;
+      } else {
+        // For submitted: [truck number] --> [dealer]
+        return `${truckNumber} --> ${dealer}`;
+      }
     };
     
     return (
@@ -1310,10 +1320,11 @@ function ShipmentList({ onNewShipment, onEditShipment, onViewShipment, masterDat
               {getTitle()}
             </h3>
             <div className="flex flex-wrap gap-2 sm:gap-4 text-sm text-gray-600 dark:text-gray-300">
-              <span>{`Pallets: ${palletCount}`}</span>
+              <span>{`Pallet: ${palletQty}`}</span>
               <span>{`Grade: ${gradeDisplay}`}</span>
-              {shipment.Address && <span className="hidden md:inline">{`Address: ${shipment.Address}`}</span>}
-              {type === 'draft' && <span className="text-amber-600 dark:text-amber-400 font-medium">Draft</span>}
+              <span>{`State: ${stateDisplay}`}</span>
+              <span className="hidden md:inline">{`Truck Type: ${truckTypeDisplay}`}</span>
+              <span className="hidden md:inline">{`Address: ${shipment.Address || shipment.address || shipment.destination || '-'}`}</span>
             </div>
           </div>
           <div className="flex flex-row gap-2 sm:ml-4">

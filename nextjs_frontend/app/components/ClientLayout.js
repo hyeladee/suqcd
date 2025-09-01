@@ -182,11 +182,7 @@ export default function ClientLayout({ children }) {
 
     function handleSystemThemeChange(e) {
       if (currentTheme === 'system') {
-        if (e.matches) {
-          document.documentElement.classList.add('dark');
-        } else {
-          document.documentElement.classList.remove('dark');
-        }
+        document.documentElement.classList.toggle('dark', e.matches);
         // Dispatch event for components to react
         window.dispatchEvent(new CustomEvent('theme:change', { detail: currentTheme }));
       }
@@ -196,15 +192,9 @@ export default function ClientLayout({ children }) {
       currentTheme = theme;
       if (theme === 'system') {
         const prefersDark = mediaQuery.matches;
-        if (prefersDark) {
-          document.documentElement.classList.add('dark');
-        } else {
-          document.documentElement.classList.remove('dark');
-        }
-      } else if (theme === 'dark') {
-        document.documentElement.classList.add('dark');
+        document.documentElement.classList.toggle('dark', prefersDark);
       } else {
-        document.documentElement.classList.remove('dark');
+        document.documentElement.classList.toggle('dark', theme === 'dark');
       }
       localStorage.setItem('theme', theme);
       // Dispatch event for components to react
