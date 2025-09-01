@@ -3,6 +3,25 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 
+// User display utility
+function getUserDisplayName(user) {
+  if (!user) return '';
+  
+  let displayName = '';
+  if (user.first_name && user.first_name.trim()) {
+    displayName = user.first_name.trim();
+  } else if (user.username) {
+    displayName = user.username;
+  }
+  
+  // Capitalize first letter
+  if (displayName) {
+    return displayName.charAt(0).toUpperCase() + displayName.slice(1).toLowerCase();
+  }
+  
+  return '';
+}
+
 export default function UniversalNavbar({ user, showNavbar = true }) {
   const [theme, setTheme] = useState('system');
   
@@ -25,9 +44,7 @@ export default function UniversalNavbar({ user, showNavbar = true }) {
 
   if (!showNavbar) return null;
 
-  const displayName = typeof window !== 'undefined' && window.SUQCD_UTILS 
-    ? window.SUQCD_UTILS.getUserDisplayName(user) 
-    : '';
+  const displayName = getUserDisplayName(user);
 
   const handleLogout = async () => {
     try {

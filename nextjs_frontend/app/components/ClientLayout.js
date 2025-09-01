@@ -446,7 +446,7 @@ export default function ClientLayout({ children }) {
       return '';
     }
 
-    // Expose globally
+    // Expose utilities globally  
     window.SUQCD_UTILS = { getUserDisplayName };
 
     // --- AUTHENTICATION UTILITIES ---
