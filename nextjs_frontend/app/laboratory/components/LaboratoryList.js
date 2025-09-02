@@ -53,7 +53,7 @@ export default function LaboratoryList({ onNewBatch, onEditBatch, onViewBatch, m
 
   useEffect(() => {
     loadBatches();
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadBatches = async (pageNum = 1) => {
     setLoading(true);

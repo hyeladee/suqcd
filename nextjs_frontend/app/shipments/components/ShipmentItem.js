@@ -109,7 +109,7 @@ export default function ShipmentItem({ shipment, type, onEdit, onView, masterDat
             </span>
             {shipment.remarks && (
               <span className="text-gray-500 dark:text-gray-400 italic">
-                "{shipment.remarks}"
+                &ldquo;{shipment.remarks}&rdquo;
               </span>
             )}
           </div>

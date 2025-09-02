@@ -1179,7 +1179,8 @@ function ShipmentEditor({ shipmentId, onBack, masterData }) {
 }
 
 // Shipment List Component (full React frontend version)
-function ShipmentList({ onNewShipment, onEditShipment, onViewShipment, masterData }) {
+// REMOVED: function ShipmentList - now using modular component
+function OldShipmentList({ onNewShipment, onEditShipment, onViewShipment, masterData }) {
   const { showToast } = useToast();
   const [shipments, setShipments] = useState([]);
   const [loading, setLoading] = useState(false);

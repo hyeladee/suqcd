@@ -49,7 +49,7 @@ export default function ShipmentList({ onNewShipment, onEditShipment, onViewShip
 
   useEffect(() => {
     loadShipments();
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadShipments = async (pageNum = 1) => {
     setLoading(true);
