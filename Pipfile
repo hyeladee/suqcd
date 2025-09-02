@@ -15,9 +15,9 @@ python-dateutil = "*"
 psycopg = "*"
 djangorestframework-simplejwt = "*"
 django-cors-headers = "*"
-django-security = "*"
+#django-security = "*"
 
 [dev-packages]
 
 [requires]
-python_version = "3.13"
+python_version = "3.12"
