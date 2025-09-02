@@ -1441,24 +1441,38 @@ function ShipmentsApp() {
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        if (typeof window !== 'undefined' && window.SUQCD_AUTH) {
-          const isAuth = await window.SUQCD_AUTH.isAuthenticated();
-          if (!isAuth) {
-            window.location.href = '/login/';
-            return;
-          }
+        // Wait for globals to be ready
+        const waitForGlobals = () => {
+          return new Promise((resolve) => {
+            const checkGlobals = () => {
+              if (typeof window !== 'undefined' && window.SUQCD_AUTH) {
+                resolve();
+              } else {
+                setTimeout(checkGlobals, 50);
+              }
+            };
+            checkGlobals();
+          });
+        };
 
-          const response = await window.SUQCD_AUTH.getCurrentUser();
-          const userData = response.user;
-          
-          // Check if user has required permissions (Traceability or Manager)
-          if (!userData.is_traceability && !userData.is_manager) {
-            window.location.href = '/?error=403';
-            return;
-          }
-          
-          setUser(userData);
+        await waitForGlobals();
+
+        const isAuth = await window.SUQCD_AUTH.isAuthenticated();
+        if (!isAuth) {
+          window.location.href = '/login/';
+          return;
         }
+
+        const response = await window.SUQCD_AUTH.getCurrentUser();
+        const userData = response.user;
+        
+        // Check if user has required permissions (Traceability or Manager)
+        if (!userData.is_traceability && !userData.is_manager) {
+          window.location.href = '/?error=403';
+          return;
+        }
+        
+        setUser(userData);
       } catch (error) {
         console.error('Auth check failed:', error);
         window.location.href = '/login/';

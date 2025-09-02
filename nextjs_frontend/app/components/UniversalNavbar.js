@@ -24,12 +24,21 @@ function getUserDisplayName(user) {
 
 export default function UniversalNavbar({ user, showNavbar = true }) {
   const [theme, setTheme] = useState('system');
+  const [globalsReady, setGlobalsReady] = useState(false);
   
   useEffect(() => {
-    // Initialize theme
-    if (typeof window !== 'undefined' && window.SUQCD_THEME) {
-      setTheme(window.SUQCD_THEME.current());
-    }
+    // Check if globals are ready and initialize
+    const checkGlobals = () => {
+      if (typeof window !== 'undefined' && window.SUQCD_THEME && window.SUQCD_AUTH) {
+        setGlobalsReady(true);
+        setTheme(window.SUQCD_THEME.current());
+      } else {
+        // Retry if globals aren't ready yet
+        setTimeout(checkGlobals, 50);
+      }
+    };
+    
+    checkGlobals();
 
     // Listen for theme changes
     const handleThemeChange = (e) => {
@@ -44,12 +53,18 @@ export default function UniversalNavbar({ user, showNavbar = true }) {
 
   if (!showNavbar) return null;
 
-  const displayName = getUserDisplayName(user);
+  const displayName = typeof window !== 'undefined' && window.SUQCD_UTILS 
+    ? window.SUQCD_UTILS.getUserDisplayName(user)
+    : (user?.first_name || user?.username || '');
 
   const handleLogout = async () => {
     try {
-      if (typeof window !== 'undefined' && window.SUQCD_AUTH) {
+      if (globalsReady && window.SUQCD_AUTH) {
         await window.SUQCD_AUTH.logout();
+        window.location.href = '/login/';
+      } else {
+        // Fallback if globals aren't ready
+        console.warn('Auth not ready, forcing logout');
         window.location.href = '/login/';
       }
     } catch (error) {
@@ -60,8 +75,10 @@ export default function UniversalNavbar({ user, showNavbar = true }) {
   };
 
   const handleThemeToggle = () => {
-    if (typeof window !== 'undefined' && window.SUQCD_THEME) {
+    if (globalsReady && window.SUQCD_THEME) {
       window.SUQCD_THEME.toggle();
+    } else {
+      console.warn('Theme toggle not ready');
     }
   };
 

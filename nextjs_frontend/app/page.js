@@ -22,13 +22,27 @@ export default function LandingPage() {
     // Check if user is authenticated using JWT tokens
     const checkAuth = async () => {
       try {
+        // Wait for globals to be ready
+        const waitForGlobals = () => {
+          return new Promise((resolve) => {
+            const checkGlobals = () => {
+              if (typeof window !== 'undefined' && window.SUQCD_AUTH) {
+                resolve();
+              } else {
+                setTimeout(checkGlobals, 50);
+              }
+            };
+            checkGlobals();
+          });
+        };
+
+        await waitForGlobals();
+        
         // Check authentication status with error suppression for landing page
-        if (typeof window !== 'undefined' && window.SUQCD_AUTH) {
-          const isAuth = await window.SUQCD_AUTH.isAuthenticated(true);
-          if (isAuth) {
-            const response = await window.SUQCD_AUTH.getCurrentUser(true);
-            setUser(response.user);
-          }
+        const isAuth = await window.SUQCD_AUTH.isAuthenticated(true);
+        if (isAuth) {
+          const response = await window.SUQCD_AUTH.getCurrentUser(true);
+          setUser(response.user);
         }
       } catch (error) {
         // Silently handle auth check failures on landing page
@@ -129,7 +143,7 @@ export default function LandingPage() {
                     const hour = new Date().getHours();
                     const name = typeof window !== 'undefined' && window.SUQCD_UTILS 
                       ? window.SUQCD_UTILS.getUserDisplayName(user) 
-                      : '';
+                      : (user?.first_name || user?.username || '');
                     let greeting;
                     if (hour < 12) greeting = 'Good morning';
                     else if (hour < 17) greeting = 'Good afternoon';
