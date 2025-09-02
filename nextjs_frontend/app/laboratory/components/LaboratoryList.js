@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useToast } from '../../../components/ToastContext';
+import { useToast } from './ToastContext';
 import BatchItem from './BatchItem';
 import BatchGroupHeader from './BatchGroupHeader';
 
