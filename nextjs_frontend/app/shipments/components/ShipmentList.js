@@ -81,6 +81,23 @@ export default function ShipmentList({ onNewShipment, onEditShipment, onViewShip
     }
   };
 
+  const handleDelete = async (shipment) => {
+    if (!window.confirm(`Are you sure you want to delete shipment ${shipment.truck_number}?`)) return;
+
+    try {
+      if (typeof window !== 'undefined' && window.fetchFromAPIWithAuth) {
+        await window.fetchFromAPIWithAuth(`${API_ENDPOINTS.shipments}${shipment.id}/`, { method: 'DELETE' });
+        setShipments(prev => prev.filter(s => s.id !== shipment.id));
+        if (typeof window !== 'undefined' && window.showGlobalApiSuccess) {
+          window.showGlobalApiSuccess('Shipment deleted successfully');
+        }
+      }
+    } catch (error) {
+      console.error('Failed to delete shipment:', error);
+      showToast('Failed to delete shipment', 'error');
+    }
+  };
+
   // Get drafts from localStorage
   const getDrafts = () => {
     try {
@@ -131,6 +148,11 @@ export default function ShipmentList({ onNewShipment, onEditShipment, onViewShip
                     type="draft"
                     onEdit={onEditShipment}
                     onView={onViewShipment}
+                    onDelete={() => {
+                      const drafts = getDrafts().filter(d => d.id !== draft.id);
+                      localStorage.setItem('shipmentDrafts', JSON.stringify(drafts));
+                      window.location.reload();
+                    }}
                     masterData={masterData}
                   />
                 ))}
@@ -162,6 +184,7 @@ export default function ShipmentList({ onNewShipment, onEditShipment, onViewShip
                       type="api"
                       onEdit={onEditShipment}
                       onView={onViewShipment}
+                      onDelete={() => handleDelete(shipment)}
                       masterData={masterData}
                     />
                   ))}

@@ -85,6 +85,23 @@ export default function LaboratoryList({ onNewBatch, onEditBatch, onViewBatch, m
     }
   };
 
+  const handleDelete = async (batch) => {
+    if (!window.confirm(`Are you sure you want to delete batch ${batch.batch_number}?`)) return;
+
+    try {
+      if (typeof window !== 'undefined' && window.fetchFromAPIWithAuth) {
+        await window.fetchFromAPIWithAuth(`${API_ENDPOINTS.batches}${batch.id}/`, { method: 'DELETE' });
+        setBatches(prev => prev.filter(b => b.id !== batch.id));
+        if (typeof window !== 'undefined' && window.showGlobalApiSuccess) {
+          window.showGlobalApiSuccess('Batch deleted successfully');
+        }
+      }
+    } catch (error) {
+      console.error('Failed to delete batch:', error);
+      showToast('Failed to delete batch', 'error');
+    }
+  };
+
   // Get drafts from localStorage
   const getDrafts = () => {
     try {
@@ -135,6 +152,11 @@ export default function LaboratoryList({ onNewBatch, onEditBatch, onViewBatch, m
                     type="draft"
                     onEdit={onEditBatch}
                     onView={onViewBatch}
+                    onDelete={() => {
+                      const drafts = getDrafts().filter(d => d.id !== draft.id);
+                      localStorage.setItem('batchDrafts', JSON.stringify(drafts));
+                      window.location.reload();
+                    }}
                     masterData={masterData}
                   />
                 ))}
@@ -166,6 +188,7 @@ export default function LaboratoryList({ onNewBatch, onEditBatch, onViewBatch, m
                       type="submitted"
                       onEdit={onEditBatch}
                       onView={onViewBatch}
+                      onDelete={() => handleDelete(batch)}
                       masterData={masterData}
                     />
                   ))}

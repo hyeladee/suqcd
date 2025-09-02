@@ -6,7 +6,7 @@ function formatDateDDMMYYYY(dateStr) {
   return `${day}/${month}/${year}`;
 }
 
-export default function BatchItem({ batch, type, onEdit, onView, masterData }) {
+export default function BatchItem({ batch, type, onEdit, onView, onDelete, masterData }) {
   const flavourDisplay = (() => {
     const flavourObj = masterData.flavoursById?.[batch.flavour];
     return flavourObj ? flavourObj.display_name : (batch.flavour || 'Unknown Flavour');
@@ -95,10 +95,24 @@ export default function BatchItem({ batch, type, onEdit, onView, masterData }) {
 
         {/* Action buttons */}
         <div className="flex gap-2 flex-shrink-0">
+          {onDelete && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                const itemName = type === 'draft' ? 'draft' : 'batch';
+                const identifier = batch.batch_number || 'this item';
+                if (!window.confirm(`Are you sure you want to delete this ${itemName} (${identifier})?`)) return;
+                onDelete();
+              }}
+              className="px-3 py-1.5 bg-red-50 hover:bg-red-100 dark:bg-red-900/20 dark:hover:bg-red-800/30 text-red-700 dark:text-red-300 rounded-md transition-colors text-xs font-medium border border-red-200 dark:border-red-700"
+            >
+              Delete
+            </button>
+          )}
           {type !== 'draft' && (
             <button
               onClick={handleEdit}
-              className="px-3 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg text-sm font-medium hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+              className="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/20 dark:hover:bg-blue-800/30 text-blue-700 dark:text-blue-300 rounded-md transition-colors text-xs font-medium border border-blue-200 dark:border-blue-700"
             >
               Edit
             </button>
