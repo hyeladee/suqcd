@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '../contexts/AuthContext';
 
 export default function SignupPage() {
   const [formData, setFormData] = useState({
@@ -16,6 +17,7 @@ export default function SignupPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const router = useRouter();
+  const { signup } = useAuth();
 
   const handleChange = (e) => {
     setFormData({
@@ -48,11 +50,8 @@ export default function SignupPage() {
     setError('');
 
     try {
-      if (typeof window !== 'undefined' && window.SUQCD_AUTH) {
-        await window.SUQCD_AUTH.signup(formData);
-        // Redirect to main page on success
-        router.push('/');
-      }
+      await signup(formData);
+      router.push('/');
     } catch (err) {
       setError(err.message || 'Signup failed');
     } finally {

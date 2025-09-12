@@ -2,11 +2,12 @@
 
 import { useState, useEffect } from 'react';
 import UniversalNavbar from './components/UniversalNavbar';
+import { useAuth } from './contexts/AuthContext';
+import { getUserDisplayName } from './utils/format';
 import Link from 'next/link';
 
 export default function LandingPage() {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const { user, loading } = useAuth();
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -15,62 +16,6 @@ export default function LandingPage() {
     const errorCode = urlParams.get('error');
     if (errorCode === '403') {
       setError('Access denied. You don\'t have permission to access that page.');
-    }
-  }, []);
-
-  useEffect(() => {
-    // Check if user is authenticated using JWT tokens
-    const checkAuth = async () => {
-      try {
-        // Wait for globals to be ready
-        const waitForGlobals = () => {
-          return new Promise((resolve) => {
-            const checkGlobals = () => {
-              if (typeof window !== 'undefined' && window.SUQCD_AUTH) {
-                resolve();
-              } else {
-                setTimeout(checkGlobals, 50);
-              }
-            };
-            checkGlobals();
-          });
-        };
-
-        await waitForGlobals();
-        
-        // Check authentication status with error suppression for landing page
-        const isAuth = await window.SUQCD_AUTH.isAuthenticated(true);
-        if (isAuth) {
-          const response = await window.SUQCD_AUTH.getCurrentUser(true);
-          setUser(response.user);
-        }
-      } catch (error) {
-        // Silently handle auth check failures on landing page
-        // No need to show error toasts for unauthenticated users
-        console.log('User not authenticated, showing login options');
-      }
-      setLoading(false);
-    };
-
-    checkAuth();
-
-    // Listen for auth events
-    const handleLogin = (event) => {
-      setUser(event.detail);
-    };
-
-    const handleLogout = () => {
-      setUser(null);
-    };
-
-    if (typeof window !== 'undefined') {
-      window.addEventListener('auth:login', handleLogin);
-      window.addEventListener('auth:logout', handleLogout);
-
-      return () => {
-        window.removeEventListener('auth:login', handleLogin);
-        window.removeEventListener('auth:logout', handleLogout);
-      };
     }
   }, []);
 
@@ -124,7 +69,7 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-green-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
       {/* Universal Navbar (show for all users, including unauthenticated) */}
-      <UniversalNavbar user={user} showNavbar={true} />
+      <UniversalNavbar showNavbar={true} />
       
       <div className="relative flex items-center justify-center px-4 pt-2 min-h-[calc(100vh-5rem)]">
         {/* Background decoration */}
@@ -141,9 +86,7 @@ export default function LandingPage() {
                 <p className="text-sm text-gray-700 dark:text-gray-300 font-medium">
                   {(() => {
                     const hour = new Date().getHours();
-                    const name = typeof window !== 'undefined' && window.SUQCD_UTILS 
-                      ? window.SUQCD_UTILS.getUserDisplayName(user) 
-                      : (user?.first_name || user?.username || '');
+                    const name = getUserDisplayName(user);
                     let greeting;
                     if (hour < 12) greeting = 'Good morning';
                     else if (hour < 17) greeting = 'Good afternoon';

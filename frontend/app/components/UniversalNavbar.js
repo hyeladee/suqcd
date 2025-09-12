@@ -1,84 +1,25 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useTheme } from '../contexts/ThemeContext';
+import { useAuth } from '../contexts/AuthContext';
+import { getUserDisplayName } from '../utils/format';
 import Link from 'next/link';
 
-// User display utility
-function getUserDisplayName(user) {
-  if (!user) return '';
-  
-  let displayName = '';
-  if (user.first_name && user.first_name.trim()) {
-    displayName = user.first_name.trim();
-  } else if (user.username) {
-    displayName = user.username;
-  }
-  
-  // Capitalize first letter
-  if (displayName) {
-    return displayName.charAt(0).toUpperCase() + displayName.slice(1).toLowerCase();
-  }
-  
-  return '';
-}
-
-export default function UniversalNavbar({ user, showNavbar = true }) {
-  const [theme, setTheme] = useState('system');
-  const [globalsReady, setGlobalsReady] = useState(false);
-  
-  useEffect(() => {
-    // Check if globals are ready and initialize
-    const checkGlobals = () => {
-      if (typeof window !== 'undefined' && window.SUQCD_THEME && window.SUQCD_AUTH) {
-        setGlobalsReady(true);
-        setTheme(window.SUQCD_THEME.current());
-      } else {
-        // Retry if globals aren't ready yet
-        setTimeout(checkGlobals, 50);
-      }
-    };
-    
-    checkGlobals();
-
-    // Listen for theme changes
-    const handleThemeChange = (e) => {
-      setTheme(e.detail);
-    };
-    
-    if (typeof window !== 'undefined') {
-      window.addEventListener('theme:change', handleThemeChange);
-      return () => window.removeEventListener('theme:change', handleThemeChange);
-    }
-  }, []);
+export default function UniversalNavbar({ showNavbar = true }) {
+  const { theme, toggleTheme } = useTheme();
+  const { user, logout } = useAuth();
 
   if (!showNavbar) return null;
 
-  const displayName = typeof window !== 'undefined' && window.SUQCD_UTILS 
-    ? window.SUQCD_UTILS.getUserDisplayName(user)
-    : (user?.first_name || user?.username || '');
+  const displayName = getUserDisplayName(user);
 
   const handleLogout = async () => {
     try {
-      if (globalsReady && window.SUQCD_AUTH) {
-        await window.SUQCD_AUTH.logout();
-        window.location.href = '/login/';
-      } else {
-        // Fallback if globals aren't ready
-        console.warn('Auth not ready, forcing logout');
-        window.location.href = '/login/';
-      }
+      await logout();
+      window.location.href = '/login';
     } catch (error) {
       console.error('Logout error:', error);
-      // Force logout anyway
-      window.location.href = '/login/';
-    }
-  };
-
-  const handleThemeToggle = () => {
-    if (globalsReady && window.SUQCD_THEME) {
-      window.SUQCD_THEME.toggle();
-    } else {
-      console.warn('Theme toggle not ready');
+      window.location.href = '/login';
     }
   };
 
@@ -161,7 +102,7 @@ export default function UniversalNavbar({ user, showNavbar = true }) {
           <div className="flex items-center space-x-3">
             {/* Theme toggle button (always visible) */}
             <button
-              onClick={handleThemeToggle}
+              onClick={toggleTheme}
               className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 transition-all duration-200 border border-gray-200 dark:border-gray-600"
               title={`Current theme: ${theme}. Click to cycle through light/dark/system.`}
             >

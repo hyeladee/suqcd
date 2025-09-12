@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '../contexts/AuthContext';
 
 export default function LoginPage() {
   const [formData, setFormData] = useState({
@@ -12,6 +13,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const router = useRouter();
+  const { login } = useAuth();
 
   const handleChange = (e) => {
     setFormData({
@@ -33,11 +35,8 @@ export default function LoginPage() {
     setError('');
 
     try {
-      if (typeof window !== 'undefined' && window.SUQCD_AUTH) {
-        await window.SUQCD_AUTH.login(formData.username, formData.password);
-        // Redirect to main page on success
-        router.push('/');
-      }
+      await login(formData.username, formData.password);
+      router.push('/');
     } catch (err) {
       setError(err.message || 'Login failed');
     } finally {
