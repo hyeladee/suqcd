@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import UniversalNavbar from '../components/UniversalNavbar';
 
 export default function PasswordResetPage() {
   const [email, setEmail] = useState('');
@@ -44,6 +45,7 @@ export default function PasswordResetPage() {
   if (success) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-green-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
+        <UniversalNavbar showNavbar={true} />
         <div className="relative min-h-screen flex items-center justify-center px-4">
           {/* Background decoration */}
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
@@ -79,6 +81,7 @@ export default function PasswordResetPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-green-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
+      <UniversalNavbar showNavbar={true} />
       <div className="relative min-h-screen flex items-center justify-center px-4">
         {/* Background decoration */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">

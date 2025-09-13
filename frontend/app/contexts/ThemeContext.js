@@ -15,16 +15,22 @@ export function useTheme() {
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState('system');
   const [resolvedTheme, setResolvedTheme] = useState('light');
+  const [isInitialized, setIsInitialized] = useState(false);
 
-  // Initialize theme
+  // Initialize theme on client side only
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+    
     const savedTheme = localStorage.getItem('theme') || 'system';
     setTheme(savedTheme);
-    applyTheme(savedTheme);
+    applyThemeToDOM(savedTheme);
+    setIsInitialized(true);
   }, []);
 
   // Listen for system theme changes
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+    
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
     
     const handleSystemThemeChange = (e) => {
@@ -39,9 +45,8 @@ export function ThemeProvider({ children }) {
     return () => mediaQuery.removeEventListener('change', handleSystemThemeChange);
   }, [theme]);
 
-  const applyTheme = (newTheme) => {
-    setTheme(newTheme);
-    localStorage.setItem('theme', newTheme);
+  const applyThemeToDOM = (newTheme) => {
+    if (typeof window === 'undefined') return;
     
     if (newTheme === 'system') {
       const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -52,6 +57,14 @@ export function ThemeProvider({ children }) {
       document.documentElement.classList.toggle('dark', isDark);
       setResolvedTheme(newTheme);
     }
+  };
+
+  const applyTheme = (newTheme) => {
+    setTheme(newTheme);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('theme', newTheme);
+    }
+    applyThemeToDOM(newTheme);
 
     // Dispatch event for backwards compatibility
     if (typeof window !== 'undefined') {
@@ -70,7 +83,8 @@ export function ThemeProvider({ children }) {
     theme,
     resolvedTheme,
     setTheme: applyTheme,
-    toggleTheme
+    toggleTheme,
+    isInitialized
   };
 
   return (
