@@ -293,7 +293,7 @@ export default function CheckGradePage() {
             </li>
             <li className="flex items-start gap-2">
               <span className="text-blue-500 dark:text-blue-400 mt-0.5">•</span>
-              <span>Click "Check Grade" to search for grade information</span>
+              <span>Click &quot;Check Grade&quot; to search for grade information</span>
             </li>
           </ul>
         </div>
