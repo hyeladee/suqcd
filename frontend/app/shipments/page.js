@@ -8,31 +8,139 @@ import ShipmentList from './components/ShipmentList';
 import ShipmentEditor from './components/ShipmentEditor';
 import ShipmentViewer from './components/ShipmentViewer';
 
+// App state persistence utilities
+const APP_STATE_KEY = 'suqcd_shipments_app_state';
+
+function saveAppState(view, shipmentId) {
+    try {
+        const state = {
+            currentView: view,
+            selectedShipmentId: shipmentId,
+            timestamp: Date.now(),
+            url: window.location.hash
+        };
+        localStorage.setItem(APP_STATE_KEY, JSON.stringify(state));
+    } catch (e) {
+        console.warn('Failed to save app state:', e);
+    }
+}
+
+function loadAppState() {
+    try {
+        const saved = localStorage.getItem(APP_STATE_KEY);
+        if (saved) {
+            const state = JSON.parse(saved);
+            // Only restore if less than 1 hour old
+            if (state.timestamp && (Date.now() - state.timestamp < 60 * 60 * 1000)) {
+                return state;
+            }
+        }
+    } catch (e) {
+        console.warn('Failed to load app state:', e);
+        localStorage.removeItem(APP_STATE_KEY);
+    }
+    return null;
+}
+
+// Cleanup old drafts on app start
+function cleanupOldDrafts() {
+    try {
+        const drafts = JSON.parse(localStorage.getItem('shipmentDrafts') || '[]');
+        const oneWeekAgo = new Date();
+        oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
+        
+        const cleaned = drafts.filter(draft => {
+            const lastModified = new Date(draft.lastModified || draft.updated_at || 0);
+            return lastModified > oneWeekAgo;
+        });
+        
+        if (cleaned.length !== drafts.length) {
+            localStorage.setItem('shipmentDrafts', JSON.stringify(cleaned));
+            console.log(`Cleaned up ${drafts.length - cleaned.length} old drafts`);
+        }
+    } catch (error) {
+        console.error('Error cleaning up drafts:', error);
+    }
+}
+
 // Main Shipments App Component
 function ShipmentsApp() {
   const { user } = useAuth();
   const { masterData, loading } = useMasterData();
   const [currentView, setCurrentView] = useState('list');
   const [selectedShipmentId, setSelectedShipmentId] = useState(null);
+  const [stateRestored, setStateRestored] = useState(false);
+
+  // Cleanup old drafts on component mount
+  useEffect(() => {
+    cleanupOldDrafts();
+  }, []);
+
+  // Restore state from localStorage on first load
+  useEffect(() => {
+    if (!stateRestored && !loading) {
+      const savedState = loadAppState();
+      if (savedState && savedState.url === window.location.hash) {
+        setCurrentView(savedState.currentView);
+        setSelectedShipmentId(savedState.selectedShipmentId);
+        console.log('Restored app state from localStorage:', savedState);
+      }
+      setStateRestored(true);
+    }
+  }, [loading, stateRestored]);
+
+  // Handle URL hash routing exactly like React frontend
+  useEffect(() => {
+    const handleHashChange = () => {
+      const hash = window.location.hash.slice(1); // Remove #
+      let newView = 'list';
+      let newShipmentId = null;
+      
+      if (hash === '') {
+        newView = 'list';
+        newShipmentId = null;
+      } else if (hash === 'new') {
+        newView = 'editor';
+        newShipmentId = null;
+      } else if (hash.startsWith('edit/')) {
+        const id = hash.replace('edit/', '');
+        newView = 'editor';
+        newShipmentId = id;
+      } else if (hash.startsWith('view/')) {
+        const id = hash.replace('view/', '');
+        newView = 'view';
+        newShipmentId = id;
+      } else {
+        newView = 'list';
+        newShipmentId = null;
+      }
+      
+      setCurrentView(newView);
+      setSelectedShipmentId(newShipmentId);
+      
+      // Save state to localStorage
+      saveAppState(newView, newShipmentId);
+    };
+
+    handleHashChange();
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
 
   const handleNewShipment = () => {
-    setSelectedShipmentId(null);
-    setCurrentView('editor');
+    window.location.hash = '#new';
   };
 
   const handleEditShipment = (id) => {
-    setSelectedShipmentId(id);
-    setCurrentView('editor');
+    window.location.hash = `#edit/${id}`;
   };
 
   const handleViewShipment = (id) => {
-    setSelectedShipmentId(id);
-    setCurrentView('view');
+    window.location.hash = `#view/${id}`;
   };
 
   const handleBack = () => {
-    setSelectedShipmentId(null);
-    setCurrentView('list');
+    window.location.hash = '';
   };
 
   // Check user permissions

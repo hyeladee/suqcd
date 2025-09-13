@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useToast } from '../../components/Toast';
-import { fetchFromAPIWithAuth } from '../../utils/auth';
+// Use global API functions from window.fetchFromAPIWithAuth
 import PalletCard from './PalletCard';
 
 // API Configuration
@@ -81,7 +81,7 @@ export default function ShipmentEditor({ shipmentId, onBack, masterData }) {
       }
 
       // Try to load from API
-      const response = await fetchFromAPIWithAuth(`${API_ENDPOINTS.shipments}${shipmentId}/`);
+      const response = await window.fetchFromAPIWithAuth(`${API_ENDPOINTS.shipments}${shipmentId}/`);
       setShipmentData({
         truckNumber: response.truck_number || '',
         loadingDate: response.loading_date || '',
@@ -296,12 +296,12 @@ export default function ShipmentEditor({ shipmentId, onBack, masterData }) {
       
       if (shouldUpdate) {
         const targetId = originalShipmentId || parseInt(shipmentId);
-        submitted = await fetchFromAPIWithAuth(`${API_ENDPOINTS.shipments}${targetId}/`, { 
+        submitted = await window.fetchFromAPIWithAuth(`${API_ENDPOINTS.shipments}${targetId}/`, { 
           method: 'PUT', 
           body: JSON.stringify(payload) 
         });
       } else {
-        submitted = await fetchFromAPIWithAuth(API_ENDPOINTS.shipments, { 
+        submitted = await window.fetchFromAPIWithAuth(API_ENDPOINTS.shipments, { 
           method: 'POST', 
           body: JSON.stringify(payload) 
         });
@@ -340,7 +340,7 @@ export default function ShipmentEditor({ shipmentId, onBack, masterData }) {
     try {
       if (isApiShipment) {
         const numericId = parseInt(shipmentId);
-        await fetchFromAPIWithAuth(`${API_ENDPOINTS.shipments}${numericId}/`, { method: 'DELETE' });
+        await window.fetchFromAPIWithAuth(`${API_ENDPOINTS.shipments}${numericId}/`, { method: 'DELETE' });
         showToast('Shipment deleted successfully', 'success');
       } else {
         const drafts = JSON.parse(localStorage.getItem('shipmentDrafts') || '[]');

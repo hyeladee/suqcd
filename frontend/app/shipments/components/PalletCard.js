@@ -2,8 +2,8 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { formatDateDDMMYY, formatDateDDMMYYYY } from '../../utils/format';
-import { computeBestBeforeDate } from '../../utils/expiry';
-import { fetchFromAPIWithAuth } from '../../utils/auth';
+// Use global expiry calculation function from window.SUQCD_EXPIRY
+// Use global API functions from window.fetchFromAPIWithAuth
 import DatecodeDisplay from './DatecodeDisplay';
 
 const API_ENDPOINTS = {
@@ -42,7 +42,8 @@ export default function PalletCard({
       const flavourObj = masterData.flavoursById?.[parseInt(flavour)];
       if (flavourObj) {
         try {
-          const bbDate = computeBestBeforeDate(flavourObj, productionDate);
+          // Use frontend expiry logic from global SUQCD_EXPIRY
+          const bbDate = window.SUQCD_EXPIRY.computeBestBeforeDate(flavourObj, productionDate);
           setExpiryDate(bbDate);
         } catch (error) {
           console.error('Error calculating expiry:', error);
@@ -66,7 +67,7 @@ export default function PalletCard({
         time: time
       });
 
-      fetchFromAPIWithAuth(`${API_ENDPOINTS.checkGrade}?${params.toString()}`, {
+      window.fetchFromAPIWithAuth(`${API_ENDPOINTS.checkGrade}?${params.toString()}`, {
         suppressGlobalError: true
       }).then(response => {
         if (response && response.grade) {

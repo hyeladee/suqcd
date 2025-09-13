@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useToast } from '../../components/Toast';
-import { fetchFromAPIWithAuth } from '../../utils/auth';
+// Use global API functions from window.fetchFromAPIWithAuth
 import { formatDateDDMMYYYY, formatDateDDMMMYYYY } from '../../utils/format';
 
 // API Configuration
@@ -24,7 +24,7 @@ export default function ShipmentList({ onViewShipment, onEditShipment, onNewShip
   const loadShipments = async (pageNum = 1) => {
     setLoading(true);
     try {
-      const response = await fetchFromAPIWithAuth(`${API_ENDPOINTS.shipments}?page=${pageNum}`);
+      const response = await window.fetchFromAPIWithAuth(`${API_ENDPOINTS.shipments}?page=${pageNum}`);
       
       if (pageNum === 1) {
         setShipments(response.results || []);
@@ -52,7 +52,7 @@ export default function ShipmentList({ onViewShipment, onEditShipment, onNewShip
     if (!window.confirm(`Are you sure you want to delete shipment ${shipment.truck_number}?`)) return;
 
     try {
-      await fetchFromAPIWithAuth(`${API_ENDPOINTS.shipments}${shipment.id}/`, { method: 'DELETE' });
+      await window.fetchFromAPIWithAuth(`${API_ENDPOINTS.shipments}${shipment.id}/`, { method: 'DELETE' });
       setShipments(prev => prev.filter(s => s.id !== shipment.id));
       showToast('Shipment deleted successfully', 'success');
     } catch (error) {

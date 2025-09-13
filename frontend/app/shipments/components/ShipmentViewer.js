@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useToast } from '../../components/Toast';
-import { fetchFromAPIWithAuth } from '../../utils/auth';
+// Use global API functions from window.fetchFromAPIWithAuth
 import { formatDateDDMMYYYY, formatDateDDMMMYYYY } from '../../utils/format';
 import DatecodeDisplay from './DatecodeDisplay';
 
@@ -35,7 +35,7 @@ export default function ShipmentViewer({ shipmentId, onBack, onEdit, masterData 
       }
 
       // Load from API
-      const response = await fetchFromAPIWithAuth(`${API_ENDPOINTS.shipments}${shipmentId}/`);
+      const response = await window.fetchFromAPIWithAuth(`${API_ENDPOINTS.shipments}${shipmentId}/`);
       setShipment(response);
     } catch (error) {
       console.error('Failed to load shipment:', error);
@@ -59,7 +59,7 @@ export default function ShipmentViewer({ shipmentId, onBack, onEdit, masterData 
         localStorage.setItem('shipmentDrafts', JSON.stringify(filtered));
         showToast('Draft deleted successfully', 'success');
       } else {
-        await fetchFromAPIWithAuth(`${API_ENDPOINTS.shipments}${shipmentId}/`, { method: 'DELETE' });
+        await window.fetchFromAPIWithAuth(`${API_ENDPOINTS.shipments}${shipmentId}/`, { method: 'DELETE' });
         showToast('Shipment deleted successfully', 'success');
       }
       onBack();
