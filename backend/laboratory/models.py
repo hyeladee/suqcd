@@ -53,7 +53,7 @@ class Brix(TestsRange):
 """
 
 class Batch(models.Model):
-    start_datetime = models.DateTimeField(help_text="Batch start date and time.")
+    start_datetime = models.DateTimeField(null=True, blank=True, help_text="Batch start date and time.")
     stop_datetime = models.DateTimeField(
         null=True, blank=True, help_text="Batch stop date and time (optional)."
     )
@@ -86,21 +86,25 @@ class Batch(models.Model):
         max_digits=5,
         decimal_places=2,
         help_text="Minimum Titratable Acid.",
+        null=True, blank=True,
     )
     max_ta = models.DecimalField(
         max_digits=5,
         decimal_places=2,
         help_text="Control Titratable Acid.",
+        null=True, blank=True,
     )
     min_co2 = models.DecimalField(
         max_digits=5,
         decimal_places=2,
         help_text="Minimum CO2.",
+        null=True, blank=True,
     )
     max_co2 = models.DecimalField(
         max_digits=5,
         decimal_places=2,
         help_text="Maximum CO2.",
+        null=True, blank=True,
     )
     min_brix = models.DecimalField(
         max_digits=5,
@@ -154,13 +158,15 @@ class HourlyAnalysis(models.Model):
         max_digits=5,
         decimal_places=2,
         validators=[MinValueValidator(0)],
-        help_text="Measured CO₂ (non-negative)."
+        help_text="Measured CO₂ (non-negative).",
+        null=True, blank=True,
     )
     t_acid = models.DecimalField(
         max_digits=5,
         decimal_places=2,
         validators=[MinValueValidator(0)],
         help_text="Measured Titratable Acid (non-negative).",
+        null=True, blank=True,
     )
     brix = models.DecimalField(
         max_digits=5,
