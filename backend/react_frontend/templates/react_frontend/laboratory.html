@@ -688,10 +688,10 @@
                 return;
             }
 
-            if (!batchData.startTime) {
-                showToast('Start time is required', 'error');
-                return;
-            }
+            //if (!batchData.startTime) {
+            //    showToast('Start time is required', 'error');
+            //    return;
+            //}
 
             if (analysisCards.length === 0) {
                 showToast('At least one lab log is required', 'error');
@@ -699,10 +699,10 @@
             }
 
             // Validate required range fields
-            if (!batchData.minTA || !batchData.maxTA || !batchData.minCO2 || !batchData.maxCO2) {
-                showToast('All target range fields (Min/Max TA and CO₂) are required', 'error');
-                return;
-            }
+            //if (!batchData.minTA || !batchData.maxTA || !batchData.minCO2 || !batchData.maxCO2) {
+            //    showToast('All target range fields (Min/Max TA and CO₂) are required', 'error');
+            //    return;
+            //}
 
             // Completeness check
             for (let i = 0; i < analysisCards.length; i++) {
