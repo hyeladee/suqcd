@@ -1,0 +1,26 @@
+# Local Dev
+gunicorn suqcd.wsgi:application
+uvicorn suqcd.asgi:application
+
+# Gunicorn (production)
+gunicorn suqcd.wsgi:application --workers 3 --bind 0.0.0.0:8000
+
+# Uvicorn (ASGI Django, if using async or Channels)
+uvicorn suqcd.asgi:application --host 0.0.0.0 --port 8000 --workers 3
+
+
+
+
+### FastAPI
+
+# Simple Local Dev
+uvicorn suqcd:app
+
+# Local dev (with auto reload)
+uvicorn suqcd:app --reload --host 0.0.0.0 --port 8000
+
+# Production
+uvicorn suqcd:app --host 0.0.0.0 --port 8000 --workers 3
+
+# Or via Gunicorn (production-grade process manager)
+gunicorn suqcd:app -k uvicorn.workers.UvicornWorker --workers 3 --bind 0.0.0.0:8000

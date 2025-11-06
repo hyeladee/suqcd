@@ -9,15 +9,15 @@ tzdata = "*"
 uvicorn = "*"
 python-dotenv = "*"
 dj-database-url = "*"
-whitenoise = {extras = ["brotli"], version = "*"}
+whitenoise = "*"
 djangorestframework = "*"
 python-dateutil = "*"
 psycopg = "*"
 djangorestframework-simplejwt = "*"
 django-cors-headers = "*"
-#django-security = "*"
+gunicorn = "*"
 
 [dev-packages]
 
 [requires]
-python_version = "3.12"
+python_version = "3.14"
