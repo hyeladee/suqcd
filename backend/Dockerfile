@@ -48,4 +48,4 @@ ENV DJANGO_SETTINGS_MODULE=suqcd.settings
 EXPOSE 8000
 
 # Run app with Uvicorn
-CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py collectstatic --noinput && uvicorn suqcd.asgi:application --host 0.0.0.0 --port 8000"]
+CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py collectstatic --noinput && gunicorn suqcd.wsgi:application --host 0.0.0.0 --port 8000"]
