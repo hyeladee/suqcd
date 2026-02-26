@@ -1,30 +1,31 @@
-@import "tailwindcss";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-/* Toast animation exactly like the original */
-@keyframes slideIn {
-  from {
-    transform: translateX(100%);
-    opacity: 0;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-.animate-slide-in {
-  animation: slideIn 0.3s ease-out;
-}
-
-/* Theme initialization (prevent flash) */
+/* Prevent initial white flash by applying theme immediately */
 html {
   color-scheme: light dark;
 }
+
 html.dark {
   background-color: rgb(17 24 39); /* gray-900 */
   color: rgb(243 244 246); /* gray-100 */
 }
+
 html:not(.dark) {
   background-color: rgb(249 250 251); /* gray-50 */
   color: rgb(17 24 39); /* gray-900 */
+}
+
+body {
+  min-height: 100%;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.loading-spinner {
+  animation: spin 1s linear infinite;
 }
